@@ -1,0 +1,26 @@
+id: building_emergency
+version: 1
+trigger_rule: R3
+match: {heating: central}
+scope: building
+owner_team: guest_comm_de_at
+pick_person: on_call
+priority: urgent
+steps:
+  - ask whether anyone is in danger; if yes the guest calls the emergency services and Guest Communication calls the Property Management lead on duty
+  - check if it is the building (neighbours affected, water from the ceiling, lift, house door) or only this flat; only this flat goes to the repair card
+  - send the guest a first message within 5 minutes saying what happens next
+  - call the building management emergency line from the building knowledge entry and log every call
+  - no answer or no plan within 15 minutes - call again
+  - no plan within 60 minutes - the Property Management lead decides about spending money or a move
+  - nobody from Arbio or the cleaning partner touches heating, hot water, the lift or the building wiring
+  # TODO(mentor): confirm we also warn other guests staying in or arriving at the same building
+  - tell the other guests staying in or arriving at the building
+  - at the end of the night shift mark the case solved, contained or open and hand it over; the local team confirms ownership in the morning
+guest_line: "We know about the problem in the building and are working on it with the building management. We will update you at least every 30 minutes."
+# No plan after 60 minutes moves the decision to the PM lead (HOW_WE_WORK §11 step 5).
+escalate_when: {not_accepted_minutes: 60, to: property_management_lead}
+update_guest_every_minutes: 30
+done_when: [building_fix_confirmed, guests_told]
+close_as: closed
+source: "HOW_WE_WORK §11; kne-354d3eb61abf; bld-c4dd6b9eba2c notes"
