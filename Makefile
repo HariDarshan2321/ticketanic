@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 DATA_REPO := https://github.com/Namainchick/arbio-bbh-2026.git
 
-.PHONY: setup dev dev-api dev-web test lint format openapi fetch-data demo build up deploy-api
+.PHONY: setup dev dev-api dev-web test smoke lint format openapi fetch-data demo build up deploy-api
 
 setup: ## Install API and web dependencies, create .env
 	@test -f .env || cp .env.example .env
@@ -20,6 +20,9 @@ dev-web:
 test: ## API tests + web typecheck
 	cd api && uv run pytest
 	cd web && pnpm typecheck
+
+smoke: ## Read-only checks against a deployed API (API_BASE, defaults to Cloud Run)
+	cd api && uv run python -m scripts.smoke
 
 lint: ## ruff + eslint
 	cd api && uv run ruff check . && uv run ruff format --check .
