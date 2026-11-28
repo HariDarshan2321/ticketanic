@@ -5,19 +5,31 @@ from fastapi import APIRouter, Query
 
 from app import fixtures
 from app.contracts import RadarResponse
-from app.routers._stub import require_fixtures
-from app.settings import SNAPSHOT_AT
+from app.settings import SNAPSHOT_AT, get_settings
 
 router = APIRouter(tags=["engine"])
 
 
 @router.get("/radar", response_model=RadarResponse)
 def get_radar(t: Annotated[datetime | None, Query(description="Replay time.")] = None):
-    # TODO(E11): open cases at t from case_events instead of fixtures.
-    require_fixtures("E11")
-    cases = fixtures.summaries()
+    if get_settings().use_fixtures:
+        cases = fixtures.summaries()
+        return RadarResponse(
+            t=t or SNAPSHOT_AT,
+            above=[c for c in cases if c.lane == "above"],
+            below=[c for c in cases if c.lane == "below"],
+        )
+    from app.engine.cases import cases_at, masked, summary
+    from app.engine.clock import get_clock
+
+    clock = get_clock()
+    clock.ensure_started()
+    at = t or clock.state().t
+    open_cases = [summary(masked(c)) for c in cases_at(clock.store, at) if c.status == "open"]
+    order = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
+    open_cases.sort(key=lambda c: (order[c.priority], c.due_at or at, c.case_id))
     return RadarResponse(
-        t=t or SNAPSHOT_AT,
-        above=[c for c in cases if c.lane == "above"],
-        below=[c for c in cases if c.lane == "below"],
+        t=at,
+        above=[c for c in open_cases if c.lane == "above"],
+        below=[c for c in open_cases if c.lane == "below"],
     )
