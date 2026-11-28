@@ -2,11 +2,10 @@
 
 from datetime import datetime
 
-from app.agent.learn import get_kb_store
 from app.engine.actions import escalate_due
 from app.engine.cases import apply_hits, cases_at
 from app.engine.email_facts import ingest_emails
-from app.engine.learning import draft_kb_fixes
+from app.engine.learning import draft_kb_fixes, kb_store_for
 from app.engine.replan import replan
 from app.engine.store import Store
 from app.rules.runner import run_rules
@@ -17,7 +16,7 @@ def run_pipeline(store: Store, t: datetime) -> list[str]:
     ingest_emails(store, t, store.memo.setdefault("emails", set()))
     hits = run_rules(store, t)
     changed = apply_hits(store, t, hits)
-    draft_kb_fixes(store, hits, get_kb_store())
+    draft_kb_fixes(store, hits, kb_store_for(store))
     changed += replan(store, t)
     changed += escalate_due(store, t, cases_at(store, t))
     return sorted(set(changed))

@@ -7,11 +7,23 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from app.agent import learn
+from app.agent.kb_clickhouse import ClickHouseCardStore, ClickHouseKBStore
 from app.agent.kb_store import CardStore, KBStore
 from app.contracts import Case, Fact, KBFix
 from app.engine.store import Store
 from app.extract.gemini import GeminiClient
 from app.rules.runner import Hit
+from app.settings import get_settings
+
+
+def kb_store_for(store: Store) -> KBStore:
+    """Fixture mode keeps the shared in-memory store; real mode reads the engine's database."""
+    return learn.get_kb_store() if get_settings().use_fixtures else ClickHouseKBStore(store)
+
+
+def card_store_for(store: Store) -> CardStore:
+    return learn.get_card_store() if get_settings().use_fixtures else ClickHouseCardStore(store)
+
 
 log = logging.getLogger(__name__)
 KB_RULES = frozenset({"R2", "R3", "R4"})

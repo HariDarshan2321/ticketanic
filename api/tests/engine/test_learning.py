@@ -51,8 +51,8 @@ def stores():
 @pytest.fixture
 def wired(monkeypatch: pytest.MonkeyPatch, stores):
     kb, cards = stores
-    monkeypatch.setattr("app.engine.pipeline.get_kb_store", lambda: kb)
-    monkeypatch.setattr(actions, "get_card_store", lambda: cards)
+    monkeypatch.setattr("app.engine.pipeline.kb_store_for", lambda _s: kb)
+    monkeypatch.setattr(actions, "card_store_for", lambda _s: cards)
     return kb, cards
 
 
