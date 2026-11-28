@@ -49,7 +49,7 @@ SELECT
   map(
     'title', concat(any(s.guest_name), ': auto-reply promised the ', lower(b.amenity),
                     ', it is ', replaceAll(b.status, '_', ' ')),
-    'amenity', b.amenity,
+    'amenity', if(lower(b.amenity) = 'router', 'wifi', lower(b.amenity)),
     'owner_team', any(team.name),
     'priority', 'high'
   ) AS data

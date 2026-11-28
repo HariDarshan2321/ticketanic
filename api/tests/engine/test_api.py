@@ -26,8 +26,13 @@ def test_radar_shows_the_studio_case_from_the_data_pack(client, real):
     assert studio[0]["card_id"] == "lock_battery_before_arrival"
 
 
+def _lock_case(client) -> str:
+    below = client.get("/radar").json()["below"]
+    return next(c["case_id"] for c in below if c["card_id"] == "lock_battery_before_arrival")
+
+
 def test_case_detail_and_sources_mask_codes(client, real):
-    case_id = client.get("/radar").json()["below"][0]["case_id"]
+    case_id = _lock_case(client)
     case = client.get(f"/cases/{case_id}")
     assert case.status_code == 200
     assert len(case.json()["evidence"]) >= 5
@@ -51,7 +56,7 @@ def test_replay_jump_and_unknown_case(client, real):
 
 
 def test_dispatch_escalate_close_over_http(client, real):
-    case_id = next(c["case_id"] for c in client.get("/radar").json()["below"] if c["card_id"])
+    case_id = _lock_case(client)
     sent = client.post(f"/cases/{case_id}/dispatch", json={})
     assert sent.status_code == 200 and sent.json()["mocked"] is True
     escalated = client.post(f"/cases/{case_id}/escalate", json={"reason": "does not answer"})

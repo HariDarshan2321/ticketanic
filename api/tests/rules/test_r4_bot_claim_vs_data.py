@@ -12,7 +12,7 @@ def _r4(store, t):
 
 def test_auto_reply_promised_a_broken_washing_machine(loaded_store):
     [hit] = _r4(loaded_store, SNAPSHOT)
-    assert hit.scope_ids == [CARLOS] and hit.data["amenity"] == "Washing machine"
+    assert hit.scope_ids == [CARLOS] and hit.data["amenity"] == "washing machine"
     assert {e.source_file for e in hit.evidence} == {"conversations.json", "units.json"}
     assert hit.data["owner_team"] == "guest_comm_de_at"
 
