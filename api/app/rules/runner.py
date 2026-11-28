@@ -21,6 +21,7 @@ log = logging.getLogger(__name__)
 R1_PROVIDER = "vendor_b"  # the lock that loses its keypad link when the battery is low
 R1_BATTERY_BELOW = 20
 R2_ATTRIBUTES = ("backup_code", "wifi_ssid", "door_code")
+R3_SERVICES = ("heating", "hot_water", "water", "electricity", "lift", "internet")
 
 
 class Hit(Contract):
@@ -55,6 +56,11 @@ RULES: tuple[Rule, ...] = (
         },
     ),
     Rule("R2", "r2_source_conflict.sql", lambda t: {"t": t, "attributes": list(R2_ATTRIBUTES)}),
+    Rule(
+        "R3",
+        "r3_email_changes_fact.sql",
+        lambda t: {"t": t, "services": list(R3_SERVICES), "tz": str(BERLIN)},
+    ),
     Rule(
         "E9",
         "e9_unread_chats.sql",

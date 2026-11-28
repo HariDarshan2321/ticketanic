@@ -107,6 +107,10 @@ class _Builder:
                 self.fact(rid, "parent", self.h.parent(rid), ts, name)
                 self.fact(rid, "notes", notes, ts, name)
                 self.fact(rid, "max_occupancy", r.get("maxOccupancy"), ts, name)
+                address = profile.get("address") or {}
+                if address.get("street"):
+                    street = f"{address['street']} {address.get('houseNumber') or ''}".strip()
+                    self.fact(rid, "address", street, ts, name)
                 self.fact(
                     rid, "wifi_ssid", (profile.get("wifiDetails") or {}).get("ssid"), ts, name
                 )

@@ -231,7 +231,7 @@ def _open(w: _Writer, case_id: str, hit: Hit, h: Hierarchy) -> None:
     person = pick_person(w.store, card, w.t) if card else None
     anchor = hit.data.get("unit_id") or hit.scope_ids[0]
     city = h.find(anchor, "city")
-    priority: Priority = card.priority if card else "medium"
+    priority: Priority = card.priority if card else hit.data.get("priority") or "medium"
     escalate_at = (
         (w.t + timedelta(minutes=card.escalate_when.not_accepted_minutes)).isoformat()
         if card and card.escalate_when
