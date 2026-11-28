@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 DATA_REPO := https://github.com/Namainchick/arbio-bbh-2026.git
 
-.PHONY: setup dev dev-api dev-web test lint format openapi fetch-data demo build up
+.PHONY: setup dev dev-api dev-web test lint format openapi fetch-data demo build up deploy-api
 
 setup: ## Install API and web dependencies, create .env
 	@test -f .env || cp .env.example .env
@@ -44,3 +44,6 @@ fetch-data: ## Clone the Arbio data pack into data/arbio (gitignored)
 
 demo: ## Reset ClickHouse and load the data pack; restart the API to reset the clock to Sat 10:00
 	cd api && uv run python -m app.loader.load
+
+deploy-api: ## Deploy the API to Cloud Run (needs GCP_PROJECT; secrets go to Secret Manager)
+	scripts/deploy-api.sh

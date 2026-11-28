@@ -267,7 +267,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Voice Token */
+        /**
+         * Voice Token
+         * @description Single-use Gradium token for one browser WebSocket; `mock-` token when no key is set.
+         */
         get: operations["voice_token_voice_token_get"];
         put?: never;
         post?: never;
@@ -967,6 +970,11 @@ export interface components {
             stt_url: string;
             /** Tts Url */
             tts_url: string;
+            /**
+             * Mocked
+             * @default false
+             */
+            mocked?: boolean;
         };
         /** WebhookAck */
         WebhookAck: {
@@ -1003,7 +1011,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "transcript" | "tip" | "agent_reply" | "handover" | "mode";
+            type: "transcript" | "transcript_partial" | "agent_text" | "agent_audio" | "agent_reply" | "tip" | "handover" | "mode" | "error";
             /**
              * Text
              * @default null
@@ -1016,6 +1024,23 @@ export interface components {
              * @default null
              */
             mode?: ("auto" | "assist") | null;
+            /**
+             * Audio
+             * @description base64 PCM16 mono (agent_audio)
+             * @default null
+             */
+            audio?: string | null;
+            /**
+             * Sample Rate
+             * @default null
+             */
+            sample_rate?: number | null;
+            /**
+             * Latency Ms
+             * @description guest stopped -> first agent output
+             * @default null
+             */
+            latency_ms?: number | null;
         };
         /**
          * LiveTip

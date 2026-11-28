@@ -1,31 +1,27 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app import fixtures
+from app.agent import learn
+from app.agent.kb_store import CardStore
 from app.contracts import ApprovalRequest, ApprovalStatus, CardRecord
-from app.routers._stub import not_found, require_fixtures
-from app.settings import SNAPSHOT_AT
+from app.routers._stub import not_found
 
 router = APIRouter(prefix="/cards", tags=["agent"])
 
+Store = Annotated[CardStore, Depends(learn.get_card_store)]
+
 
 @router.get("", response_model=list[CardRecord])
-def list_cards(status: Annotated[ApprovalStatus | None, Query()] = None):
-    # TODO(A11): cards table (approved + drafts from card learning).
-    require_fixtures("A11")
-    return [c for c in fixtures.cards() if status is None or c.status == status]
+def list_cards(store: Store, status: Annotated[ApprovalStatus | None, Query()] = None):
+    return learn.list_cards(store, status)
 
 
 @router.post("/{card_id}/approve", response_model=CardRecord)
-def approve_card(card_id: str, body: ApprovalRequest):
-    # TODO(A11): validate edited YAML against Card, write a new version.
-    require_fixtures("A11")
-    record = next((c for c in fixtures.cards() if c.card_id == card_id), None)
-    if record is None:
-        raise not_found(f"card {card_id}")
-    updated = record.model_copy(deep=True)
-    updated.status = "rejected" if body.action == "reject" else "approved"
-    updated.approved_by = body.approver
-    updated.ts = SNAPSHOT_AT
-    return updated
+def approve_card(card_id: str, body: ApprovalRequest, store: Store):
+    try:
+        return learn.review_card(store, card_id, body)
+    except LookupError as exc:
+        raise not_found(f"card draft {card_id}") from exc
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc

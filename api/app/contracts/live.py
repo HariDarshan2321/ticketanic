@@ -40,7 +40,20 @@ class LiveClientMessage(Contract):
 class LiveServerMessage(Contract):
     """/live/{reservation_id} -> browser."""
 
-    type: Literal["transcript", "tip", "agent_reply", "handover", "mode"]
+    type: Literal[
+        "transcript",
+        "transcript_partial",
+        "agent_text",
+        "agent_audio",
+        "agent_reply",
+        "tip",
+        "handover",
+        "mode",
+        "error",
+    ]
     text: str | None = None
     tip: LiveTip | None = None
     mode: LiveMode | None = None
+    audio: str | None = Field(default=None, description="base64 PCM16 mono (agent_audio)")
+    sample_rate: int | None = None
+    latency_ms: int | None = Field(default=None, description="guest stopped -> first agent output")

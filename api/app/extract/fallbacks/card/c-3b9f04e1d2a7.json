@@ -1,0 +1,32 @@
+{
+  "card": {
+    "id": "heating_failure_own_boiler",
+    "version": 1,
+    "trigger_rule": "R8",
+    "match": {
+      "amenity": "heating"
+    },
+    "scope": "reservation",
+    "owner_team": "property_management_de",
+    "pick_person": "on_call",
+    "priority": "urgent",
+    "steps": [
+      "call the unit's heating technician and book the earliest visit",
+      "bring an electric heater for every bedroom",
+      "tell the guest the visit time"
+    ],
+    "guest_line": "A technician is booked. We will tell you the exact time as soon as it is confirmed.",
+    "escalate_when": {
+      "not_accepted_minutes": 30,
+      "to": "property_management_lead"
+    },
+    "update_guest_every_minutes": 120,
+    "done_when": [
+      "technician_confirmed",
+      "guest_confirmed_warm"
+    ],
+    "close_as": "closed",
+    "source": "drafted from case c-3b9f04e1d2a7"
+  },
+  "summary": "If the flat's own boiler fails during a stay, the on-call property manager books the technician and brings heaters; the guest gets an update every 2 hours."
+}

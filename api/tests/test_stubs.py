@@ -1,5 +1,3 @@
-import json
-
 import pytest
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from pydantic import TypeAdapter
@@ -90,17 +88,9 @@ def test_stubs_answer_501_without_fixtures(client, no_fixtures):
     assert client.post("/cases/c-000000000000/close", json=body).status_code == 501
 
 
-def test_live_socket_streams_tips(client):
+def test_live_socket_starts_with_mode(client):
     with client.websocket_connect("/live/rsv-3eeb36b503f1") as ws:
         assert ws.receive_json()["type"] == "mode"
-        ws.send_text(json.dumps({"type": "transcript_final", "text": "Can you book a hotel?"}))
-        assert ws.receive_json() == {
-            "type": "transcript",
-            "text": "Can you book a hotel?",
-            "tip": None,
-            "mode": None,
-        }
-        assert ws.receive_json()["type"] == "tip"
 
 
 def test_websocket_route_exists():

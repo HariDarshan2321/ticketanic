@@ -1,0 +1,15 @@
+{
+  "accepted": true,
+  "done": true,
+  "facts": [
+    {
+      "attribute": "lock_battery",
+      "new_value": "replaced, 4xAA"
+    },
+    {
+      "attribute": "keybox_backup",
+      "new_value": "works"
+    }
+  ],
+  "issues": []
+}
