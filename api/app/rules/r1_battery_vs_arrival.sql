@@ -1,5 +1,6 @@
--- R1 battery vs arrival: a weak vendor lock on a unit where a guest arrives today close to or
--- after the start of night cover (when only one person is on the phone and nobody on site).
+-- R1 battery vs arrival: a weak vendor lock on a unit where a guest arrives today (the night
+-- counts as the day before) close to or after the start of night cover, when only one person
+-- is on the phone and nobody is on site.
 WITH
   f AS (
     SELECT entity_id, attribute,
@@ -34,10 +35,13 @@ WITH
   night AS (
     SELECT argMin(n.entity_id, (n.value, if(k.kind = 'Employee', 0, 1))) AS person_id,
            min(n.value) AS start,
+           argMin(e.value, (n.value, if(k.kind = 'Employee', 0, 1))) AS stop,
            argMin(nm.name, (n.value, if(k.kind = 'Employee', 0, 1))) AS person_name
     FROM (SELECT entity_id, value FROM f WHERE attribute = 'night_cover_start') AS n
     LEFT JOIN (SELECT entity_id, value AS kind FROM f WHERE attribute = 'kind') AS k
       ON k.entity_id = n.entity_id
+    LEFT JOIN (SELECT entity_id, value FROM f WHERE attribute = 'night_cover_end') AS e
+      ON e.entity_id = n.entity_id
     LEFT JOIN (SELECT entity_id, value AS name FROM f WHERE attribute = 'name') AS nm
       ON nm.entity_id = n.entity_id
   ),
@@ -57,7 +61,10 @@ WITH
     CROSS JOIN night
     WHERE l.provider = {provider:String}
       AND l.battery IS NOT NULL AND l.battery < {battery_below:Int32}
-      AND s.arrival = {today:String}
+      -- the operational day rolls over when night cover ends, not at midnight
+      AND s.arrival = toString(toDate(toTimeZone({t:DateTime64(3)}, {tz:String})
+            - toIntervalMinute(toUInt32OrZero(splitByChar(':', night.stop)[1]) * 60
+                               + toUInt32OrZero(splitByChar(':', night.stop)[2]))))
       AND s.state NOT IN ('cancelled', 'canceled', 'checked_in', 'completed')
       AND night.start != ''
   )
@@ -74,6 +81,7 @@ SELECT
     'battery', toString(battery), 'lock_provider', provider, 'unit_id', unit_id, 'lock_id', lock_id, 'arrival_time', arrival_time,
     'guest_name', guest_name, 'unit_name', unit_name, 'night_start', night_start,
     'night_person', person_name,
+    'title', concat(arrival_time, ' today: ', guest_name, ' may be locked out of ', unit_name),
     'deadline', formatDateTime(toDateTime('2000-01-01 00:00:00') + toIntervalMinute(night_min - 60), '%H:%i')
   ) AS data
 FROM joined

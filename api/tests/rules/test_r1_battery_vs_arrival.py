@@ -45,8 +45,9 @@ def test_daytime_arrival_does_not_fire(store):
     assert _r1(store, T("2026-11-28T10:30:00+01:00")) == []
 
 
-def test_only_on_the_arrival_day(loaded_store):
+def test_only_on_the_arrival_day_including_its_night(loaded_store):
     assert _r1(loaded_store, T("2026-11-27T20:00:00+01:00")) == []
+    assert _r1(loaded_store, T("2026-11-29T00:30:00+01:00")), "still arrival night"
     assert _r1(loaded_store, T("2026-11-29T09:00:00+01:00")) == []
 
 
