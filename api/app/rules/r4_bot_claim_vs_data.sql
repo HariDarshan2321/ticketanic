@@ -42,7 +42,7 @@ SELECT
   'reservation' AS scope,
   [bot.rsv_id] AS scope_ids,
   [
-    (concat('Auto-reply: ', left(argMax(bot.text, bot.ts), 140)),
+    (concat('Auto-reply: ', leftUTF8(argMax(bot.text, bot.ts), 140)),
      argMax(bot.message_file, bot.ts), argMax(bot.message_id, bot.ts)),
     (concat(b.amenity, ' is ', replaceAll(b.status, '_', ' ')), any(b.file), any(b.src))
   ] AS evidence,

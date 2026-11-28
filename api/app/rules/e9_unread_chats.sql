@@ -38,7 +38,7 @@ SELECT
   'reservation' AS scope,
   [if(c.rsv_id != '', c.rsv_id, c.conversation_id)] AS scope_ids,
   [
-    (concat('Guest wrote: ', left(g.text, 140)), g.message_file, g.message_id),
+    (concat('Guest wrote: ', leftUTF8(g.text, 140)), g.message_file, g.message_id),
     (concat('Unread since ', formatDateTime(g.at, '%a %H:%i', 'Europe/Berlin')),
      'conversations.json', c.conversation_id)
   ] AS evidence,
@@ -48,7 +48,7 @@ SELECT
     'message_id', g.message_id,
     'text', g.text,
     'title', concat(if(gs.guest_name != '', gs.guest_name, 'Guest'), ': ',
-                    if(length(g.text) > 70, concat(left(g.text, 70), '…'), g.text))
+                    if(lengthUTF8(g.text) > 70, concat(leftUTF8(g.text, 70), '…'), g.text))
   ) AS data
 FROM convs AS c
 INNER JOIN last_guest AS g ON g.conversation_id = c.conversation_id

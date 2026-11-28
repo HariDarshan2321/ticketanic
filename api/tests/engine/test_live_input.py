@@ -66,3 +66,18 @@ def test_note_and_booking_are_stored(client, real):
 def test_bad_input_is_refused(client, real):
     assert client.post("/input", json={"kind": "device_value", "entity_id": "x"}).status_code == 422
     assert client.post("/input", json={"kind": "note"}).status_code == 422
+
+
+def test_input_while_playing_runs_the_pipeline(client, real):
+    wall = [0.0]
+    real._wall = lambda: wall[0]
+    client.post("/replay", json={"play": True})
+    wall[0] = 1.0
+    body = {
+        "kind": "device_value",
+        "entity_id": "sml-a8eb8ee4c426",
+        "attribute": "battery",
+        "value": "60",
+    }
+    response = client.post("/input", json=body).json()
+    assert response["cases_changed"], "pipeline ran at the input's time"

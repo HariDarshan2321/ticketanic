@@ -106,10 +106,10 @@ def build(
         if not unit.startswith("unt-") or not body.payload.get("arrival"):
             raise InputError("booking needs entity_id (unit) and payload.arrival")
         rsv = body.reservation_id or f"rsv-{uuid.uuid4().hex[:12]}"
-        values = {"unit": unit, "state": "confirmed", "payment_state": "paid"}
+        values = {"unit": unit}
         values |= {k: str(body.payload[k]) for k in BOOKING_FIELDS if body.payload.get(k)}
         facts += [_fact(rsv, a, v, t, store.next_seq(), src) for a, v in values.items()]
-        h.parents[rsv] = unit
+        h.parents[rsv] = unit  # in memory only; the reservation's `unit` fact is the record
         payload |= {"reservation_id": rsv, **values}
         ids = [rsv, unit]
     else:

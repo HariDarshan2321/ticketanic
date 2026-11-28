@@ -71,7 +71,9 @@ def test_reply_1_makes_sophie_owner_and_voice_note_prevents(clock):
     case = _studio(clock)
     assert case.status == "prevented"
     assert all(s.state == "done" for s in case.steps)
-    assert clock.store.facts_at(clock.now())[(LOCK, "battery")] == "100"
+    facts = clock.store.facts_at(clock.now())
+    assert facts[(LOCK, "battery_replaced")] == "true"
+    assert facts[(LOCK, "battery")] == "9", "no invented device reading"
     clock.set(T("2026-11-28T23:59:00+01:00"))
     assert _studio(clock).status == "prevented", "stays prevented, no reopen"
 
@@ -107,3 +109,56 @@ def test_reply_is_taken_in_once(clock):
     rows = clock.store.count("case_events")
     clock.refresh()
     assert clock.store.count("case_events") == rows
+
+
+@pytest.mark.parametrize(
+    ("text", "done"),
+    [
+        ("Batteries done, keypad green, backup checked.", True),
+        ("battery still dead, it doesn't work", False),
+        ("nicht erledigt, Batterie fehlt", False),
+        ("Batterien gewechselt, alles erledigt", True),
+        ("I am on my way", False),
+    ],
+)
+def test_keyword_reading_of_voice_notes(text, done):
+    from app.engine.actions import keyword_reply
+
+    assert keyword_reply(text)["done"] is done
+
+
+def test_voice_note_saying_not_done_keeps_the_case_open(clock, monkeypatch):
+    from app.engine.actions import dispatch
+    from app.integrations import stt
+
+    case_id = _studio(clock).case_id
+    dispatch(clock.store, case_id, clock.now())
+    phone = vonage.normalise_number(phone_for(clock.store, "Sophie Wendt", clock.now()))
+
+    async def says_no(_audio, _language):
+        return "Battery still dead, it doesn't work."
+
+    monkeypatch.setattr(stt, "_backend", says_no)
+    asyncio.run(
+        vonage.voice_note_event(
+            vonage.InboundMessage(message_uuid="wa-9", message_type="audio", from_=phone)
+        )
+    )
+    clock.refresh()
+    case = _studio(clock)
+    assert case.status == "open"
+    assert not any(s.state == "done" for s in case.steps)
+    assert (LOCK, "battery_replaced") not in clock.store.facts_at(clock.now())
+
+
+def test_escalation_fires_at_its_deadline_without_replay_events(store, pack):
+    from app.engine.actions import dispatch
+
+    vonage.LAST_TASK.clear()
+    clock = ReplayClock(store, pack, pipeline=run_pipeline, timers=timers, drain=drain_field_events)
+    clock.events = []  # no replay events to land the pipeline near the deadline
+    clock.refresh()
+    dispatch(store, _studio(clock).case_id, clock.t)
+    clock.set(T("2026-11-28T13:00:00+01:00"))
+    escalated = [e for e in _studio(clock).history if e.type == "escalated"]
+    assert [e.ts for e in escalated] == [T("2026-11-28T12:00:00+01:00")]

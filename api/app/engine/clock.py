@@ -84,6 +84,11 @@ class ReplayClock:
         return {r["source_id"]: r["ts"] for r in rows}
 
     @property
+    def t(self) -> datetime:
+        """The time the store has been brought up to (use this, not now(), for writes)."""
+        return self._t
+
+    @property
     def playing(self) -> bool:
         return self._playing_since is not None
 
@@ -192,6 +197,7 @@ class ReplayClock:
             self._write(item, item.at)
         # Fired "If" events written ahead of the clock become visible now too.
         moments = {ts for ts in self._written.values() if previous < ts <= target} | {target}
+        moments |= set(self.timers(self.store, previous, target))
         done: set[datetime] = set()
         while pending := sorted(m for m in moments if m not in done):
             moment = pending[0]

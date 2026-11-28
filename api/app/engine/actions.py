@@ -3,7 +3,6 @@
 Every action appends case_events at replay time; nothing is updated in place.
 """
 
-import asyncio
 import logging
 import re
 from collections import defaultdict
@@ -16,6 +15,7 @@ from pydantic_settings import BaseSettings
 from app.contracts import Case, CaseEvent, Event, Fact
 from app.engine.cards import approved_cards
 from app.engine.cases import ENGINE, fold, history, opened_data
+from app.engine.extraction import run_extractor
 from app.engine.mask import mask_text
 from app.engine.store import Store
 from app.settings import Settings
@@ -191,27 +191,37 @@ def escalate_due(store: Store, t: datetime, cases: list[Case]) -> list[str]:
 
 
 # --- field replies (WhatsApp) -----------------------------------------------------------------
-_DONE = re.compile(r"(?i)\b(done|finished|fixed|changed|replaced|erledigt|fertig|gemacht|works?)\b")
+_DONE = re.compile(
+    r"(?i)\b(done|finished|fixed|changed|replaced|erledigt|fertig|gemacht|works|working)\b"
+)
+_NOT = re.compile(r"(?i)\b(not|n't|doesn't|don't|isn't|still|nicht|kein|keine|noch|no)\b|n't\b")
 
 
-def _keyword_reply(text: str) -> dict[str, Any]:
-    done = bool(_DONE.search(text))
-    battery = bool(re.search(r"(?i)batter", text)) and done
-    return {"done": done, "battery_ok": battery}
+def keyword_reply(text: str) -> dict[str, Any]:
+    """Fallback reading of a voice note: done only without a negation in the same sentence."""
+    done = False
+    for sentence in re.split(r"[.!?;\n]", text):
+        if _DONE.search(sentence) and not _NOT.search(sentence):
+            done = True
+        elif _NOT.search(sentence):
+            return {"done": False, "battery_replaced": False}
+    return {"done": done, "battery_replaced": done and bool(re.search(r"(?i)batter", text))}
 
 
 def interpret_voice(text: str, task: str, source_id: str) -> dict[str, Any]:
-    """Gemini extraction (A3) with its recorded fallback; keywords when it says nothing."""
+    """A3 field_reply when it answers (live, or a recording); keywords otherwise."""
     try:
         from app.extract.extractors import field_reply
 
-        result = asyncio.run(field_reply(text, task, source_id=source_id))
-        if result.done or result.facts or result.accepted is not None:
+        result, live = run_extractor(field_reply, text, task, source_id=source_id)
+        answered = live or result.done or result.facts or result.accepted is not None
+        if answered:
+            done = result.done and not result.issues
             battery = any("batter" in f.attribute.lower() for f in result.facts)
-            return {"done": result.done, "battery_ok": battery and result.done}
+            return {"done": done, "battery_replaced": done and battery}
     except Exception:
         log.warning("field_reply extraction failed for %s", source_id, exc_info=True)
-    return _keyword_reply(text)
+    return keyword_reply(text)
 
 
 def apply_field_event(store: Store, event: Event, t: datetime) -> str | None:
@@ -254,17 +264,21 @@ def apply_field_event(store: Store, event: Event, t: datetime) -> str | None:
         return case.case_id
     if case.owner.person is None:
         _append(store, case.case_id, t, "accepted", {"step_id": step_id, "person": person}, actor)
-    mine = [s.id for s in case.steps if s.state != "done" and s.owner in (person, None)]
+    # Only this person's steps (or the dispatched one); unowned steps stay open.
+    mine = [
+        s.id for s in case.steps if s.state != "done" and (s.owner == person or s.id == step_id)
+    ]
     _append(store, case.case_id, t, "step_done", {"step_ids": mine, "by": person}, actor)
     lock = opened_data(case).get("lock_id")
-    if meaning["battery_ok"] and lock:
+    if meaning["battery_replaced"] and lock:
+        # What the field said, not an invented reading; R1 keeps using the device's battery value.
         store.insert_facts(
             [
                 Fact(
                     entity_type="lock",
                     entity_id=lock,
-                    attribute="battery",
-                    value="100",
+                    attribute="battery_replaced",
+                    value="true",
                     ts=t,
                     seq=store.next_seq(),
                     source_file=event.source_file,
@@ -296,10 +310,12 @@ def drain_field_events(store: Store, t: datetime, seen: set[str]) -> list[str]:
     for event in list(vonage.EVENTS):
         if event.source_id in seen:
             continue
-        seen.add(event.source_id)
         if store.has_event(event.source_file, event.source_id):
+            seen.add(event.source_id)
             continue
+        # LAST_TASK ties a bare "1" to the latest task sent to that number.
         cid = apply_field_event(store, event, t)
+        seen.add(event.source_id)
         if cid:
             changed.append(cid)
     return changed

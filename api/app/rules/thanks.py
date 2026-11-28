@@ -1,6 +1,5 @@
 """Is a guest message only thanks, with nothing left to do? (E9 filter)."""
 
-import asyncio
 import logging
 import re
 from functools import lru_cache
@@ -21,11 +20,12 @@ def keyword_thanks(text: str) -> bool:
 def is_thanks(message_id: str, text: str) -> bool:
     """Gemini message_claims (A3, recorded fallback) or, when it has no answer, keywords."""
     try:
+        from app.engine.extraction import run_extractor
         from app.extract.extractors import message_claims
 
-        result = asyncio.run(message_claims(text, "guest", "", source_id=message_id))
-        if result.is_thanks:
-            return True
+        result, live = run_extractor(message_claims, text, "guest", "", source_id=message_id)
+        if live or result.is_thanks:
+            return result.is_thanks
     except Exception:
         log.warning("message_claims failed for %s", message_id, exc_info=True)
     return keyword_thanks(text)

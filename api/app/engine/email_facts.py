@@ -1,7 +1,6 @@
 """Facts from emails (input to R3): once an email is visible, extract its facts (A3) and pin them
 to the building (or property) it names. Extraction is cached per email."""
 
-import asyncio
 import json
 import logging
 import re
@@ -62,15 +61,15 @@ def resolve_building(store: Store, ref: str, t: datetime) -> str | None:
 
 
 def _extract(email: dict[str, Any]) -> list[Any]:
+    from app.engine.extraction import run_extractor
     from app.extract.extractors import email_facts
 
-    result = asyncio.run(
-        email_facts(
-            str(email.get("subject") or ""),
-            str(email.get("body") or ""),
-            str(email.get("received_at") or ""),
-            source_id=str(email["source_id"]),
-        )
+    result, _live = run_extractor(
+        email_facts,
+        str(email.get("subject") or ""),
+        str(email.get("body") or ""),
+        str(email.get("received_at") or ""),
+        source_id=str(email["source_id"]),
     )
     return list(result.facts)
 

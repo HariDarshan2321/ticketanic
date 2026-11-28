@@ -24,7 +24,7 @@ def post_input(body: InputRequest):
         clock = get_clock()
         clock.refresh()
         with clock.lock:
-            t = clock.now()
+            t = clock.t
             try:
                 event, facts, messages = build(body, clock.store, t, clock.hierarchy)
             except InputError as exc:

@@ -59,12 +59,12 @@ def _real(case_id: str, action):
     clock.refresh()
     with clock.lock:
         try:
-            result = action(clock.store, case_id, clock.now())
+            result = action(clock.store, case_id, clock.t)
         except KeyError as exc:
             raise not_found(f"case {case_id}") from exc
         except ActionError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
-        clock.pipeline(clock.store, clock.now())
+        clock.pipeline(clock.store, clock.t)
     if isinstance(result, tuple):
         return (masked(result[0]), *result[1:])
     return masked(result)
