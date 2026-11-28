@@ -4,42 +4,40 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from app import fixtures
 from app.auth.session import STAFF_ONLY
 from app.contracts import (
     Case,
-    CaseEvent,
     CloseRequest,
     DispatchRequest,
     DispatchResponse,
     EscalateRequest,
-    Owner,
 )
 from app.contracts.common import Ts
+from app.engine.fixture_state import get_fixture_state
 from app.routers._stub import not_found
-from app.settings import SNAPSHOT_AT, get_settings
+from app.settings import get_settings
 
 router = APIRouter(prefix="/cases", tags=["engine"], dependencies=STAFF_ONLY)
 
 
-def _fixture_case(case_id: str) -> Case:
-    found = fixtures.case(case_id)
-    if found is None:
-        raise not_found(f"case {case_id}")
-    return found.model_copy(deep=True)
+def _fixture(case_id: str, action) -> Case:
+    from app.engine.fixture_state import FixtureError
 
-
-def _append(case: Case, type_: str, data: dict, actor: str) -> None:
-    seq = max((e.seq for e in case.history), default=0) + 1
-    case.history.append(
-        CaseEvent(case_id=case.case_id, ts=SNAPSHOT_AT, seq=seq, type=type_, data=data, actor=actor)
-    )
+    try:
+        return action(get_fixture_state())
+    except KeyError as exc:
+        raise not_found(f"case {case_id}") from exc
+    except FixtureError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
 
 
 @router.get("/{case_id}", response_model=Case)
 def get_case(case_id: str, t: Annotated[Ts | None, Query()] = None):
     if get_settings().use_fixtures:
-        return _fixture_case(case_id)
+        found = get_fixture_state().case(case_id, t)
+        if found is None:
+            raise not_found(f"case {case_id}")
+        return found
     from app.engine.cases import fold, history, masked
     from app.engine.clock import get_clock
 
@@ -82,12 +80,8 @@ def dispatch(case_id: str, body: DispatchRequest):
             case_id, lambda s, cid, t: actions.dispatch(s, cid, t, body.step_id, body.to_person)
         )
         return DispatchResponse(case=case, message_id=message_id, mocked=mocked)
-    case = _fixture_case(case_id)
-    step = next((s for s in case.steps if s.id == body.step_id), case.steps[0])
-    step.state = "sent"
-    to = body.to_person or case.owner.person
-    _append(case, "dispatched", {"step_id": step.id, "to": to, "channel": "whatsapp"}, "staff")
-    return DispatchResponse(case=case, message_id="fixture-msg-1", mocked=True)
+    case = _fixture(case_id, lambda fx: fx.dispatch(case_id, body.step_id, body.to_person))
+    return DispatchResponse(case=case, message_id=f"fixture-{case.history[-1].seq}", mocked=True)
 
 
 @router.post("/{case_id}/escalate", response_model=Case)
@@ -96,11 +90,7 @@ def escalate(case_id: str, body: EscalateRequest):
         from app.engine import actions
 
         return _real(case_id, lambda s, cid, t: actions.escalate(s, cid, t, body.reason))
-    case = _fixture_case(case_id)
-    previous = case.owner.person
-    case.owner = Owner(team="property_management_lead")
-    _append(case, "escalated", {"from": previous, "reason": body.reason}, "staff")
-    return case
+    return _fixture(case_id, lambda fx: fx.escalate(case_id, body.reason))
 
 
 @router.post("/{case_id}/close", response_model=Case)
@@ -113,7 +103,4 @@ def close(case_id: str, body: CloseRequest):
             case_id,
             lambda s, cid, t: actions.close(s, cid, t, body.reason, body.close_as, "staff"),
         )
-    case = _fixture_case(case_id)
-    case.status = body.close_as
-    _append(case, "closed", {"reason": body.reason, "close_as": body.close_as}, "staff")
-    return case
+    return _fixture(case_id, lambda fx: fx.close(case_id, body.reason, body.close_as))
