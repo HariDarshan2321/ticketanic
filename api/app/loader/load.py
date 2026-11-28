@@ -107,6 +107,10 @@ class _Builder:
                 self.fact(rid, "parent", self.h.parent(rid), ts, name)
                 self.fact(rid, "notes", notes, ts, name)
                 self.fact(rid, "max_occupancy", r.get("maxOccupancy"), ts, name)
+                address = profile.get("address") or {}
+                if address.get("street"):
+                    street = f"{address['street']} {address.get('houseNumber') or ''}".strip()
+                    self.fact(rid, "address", street, ts, name)
                 self.fact(
                     rid, "wifi_ssid", (profile.get("wifiDetails") or {}).get("ssid"), ts, name
                 )
@@ -264,6 +268,7 @@ class _Builder:
             pid, attrs = p["_id"], p.get("attributes") or {}
             team = by_id.get(p.get("parent") or "", {}).get("name")
             night = night_window(attrs.get("availability"))
+            contacts = p.get("contacts") or []
             for attribute, value in (
                 ("kind", p.get("type")),
                 ("name", p.get("name")),
@@ -274,6 +279,7 @@ class _Builder:
                 ("availability", attrs.get("availability")),
                 ("night_cover_start", night[0] if night else None),
                 ("night_cover_end", night[1] if night else None),
+                ("phone", next((c["value"] for c in contacts if c.get("type") == "phone"), None)),
             ):
                 self.fact(pid, attribute, value, ts, name, etype="person")
 
