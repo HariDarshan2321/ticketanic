@@ -39,7 +39,7 @@ def get_replay():
     from app.engine.clock import get_clock
 
     clock = get_clock()
-    clock.ensure_started()
+    clock.refresh()
     return clock.state()
 
 
