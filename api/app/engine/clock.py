@@ -1,9 +1,6 @@
-"""Replay clock (E4).
+"""Replay clock (E4): moves t forward by writing due events; live input uses the same `ingest`.
 
-Every query reads the world "as of t" (`ts <= t`), so jumping back needs no deletes: rows
-written for a later time are simply not visible yet. Moving forward writes each due situation
-event at its own time, derives device facts, and runs the pipeline at that time. Live input
-(E10) goes through `ingest`, the same code path.
+Every read is "as of t" (`ts <= t`), so a rewind needs no deletes.
 """
 
 import threading

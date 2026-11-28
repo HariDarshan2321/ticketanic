@@ -1,3 +1,5 @@
+"""ClickHouse connection, schema bootstrap and the point-in-time facts query."""
+
 from functools import lru_cache
 from pathlib import Path
 

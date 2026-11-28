@@ -1,3 +1,5 @@
+"""Read a case (fixtures or ClickHouse); case actions are fixture-only until E7/E8."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Query

@@ -1,3 +1,5 @@
+"""Live staff input; fixture-only until E10."""
+
 from fastapi import APIRouter
 
 from app.contracts import Event, InputRequest, InputResponse

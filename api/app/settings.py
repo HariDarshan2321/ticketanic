@@ -1,3 +1,5 @@
+"""Environment settings (pydantic-settings) and the data-pack snapshot time."""
+
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
