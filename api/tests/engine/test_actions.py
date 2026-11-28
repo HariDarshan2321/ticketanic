@@ -26,7 +26,9 @@ def clock(store, pack):
 
 
 def _studio(clock):
-    return next(c for c in cases_at(clock.store, clock.now()) if c.scope_ids == [RSV])
+    return next(
+        c for c in cases_at(clock.store, clock.now()) if c.scope_ids == [RSV] and c.lane == "below"
+    )
 
 
 def _reply(number: str, text: str, uid: str):

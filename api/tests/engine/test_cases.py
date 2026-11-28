@@ -17,7 +17,7 @@ def _open(store, t):
 
 
 def _studio_case(store, t):
-    return next(c for c in _open(store, t) if c.scope_ids == [RSV])
+    return next(c for c in _open(store, t) if c.scope_ids == [RSV] and c.lane == "below")
 
 
 def test_r1_and_r2_open_one_studio_case_at_snapshot(store, pack):
@@ -59,8 +59,8 @@ def test_battery_changed_closes_the_case(store, pack):
     fixed = T("2026-11-28T14:00:00+01:00")
     put_fact(store, LOCK, "battery", "100", fixed)
     apply_hits(store, fixed, run_rules(store, fixed))
-    assert not [c for c in _open(store, fixed) if c.scope_ids == [RSV]]
-    closed = next(c for c in cases_at(store, fixed) if c.scope_ids == [RSV])
+    assert not [c for c in _open(store, fixed) if c.scope_ids == [RSV] and c.lane == "below"]
+    closed = next(c for c in cases_at(store, fixed) if c.scope_ids == [RSV] and c.lane == "below")
     assert closed.status == "closed" and closed.history[-1].type == "closed"
     assert _studio_case(store, T("2026-11-28T13:59:00+01:00")), "still open before the fix"
 
@@ -89,7 +89,7 @@ def test_radar_at_t_does_not_depend_on_how_we_got_there(store):
     late, early = T("2026-11-28T15:00:00+01:00"), T("2026-11-28T12:00:00+01:00")
     run_pipeline(store, late)  # first seen at 15:00
     assert _studio_case(store, late)
-    assert not [c for c in _open(store, early) if c.scope_ids == [RSV]]
+    assert not [c for c in _open(store, early) if c.scope_ids == [RSV] and c.lane == "below"]
     run_pipeline(store, early)  # after a rewind the rule already fires at 12:00
     assert _studio_case(store, early)
     assert _studio_case(store, late).history[0].ts == early
