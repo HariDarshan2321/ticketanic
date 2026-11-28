@@ -4,7 +4,7 @@ from pathlib import Path
 import clickhouse_connect
 from clickhouse_connect.driver.client import Client
 
-from app.settings import get_settings
+from app.settings import Settings, get_settings
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 TABLES = ("events", "facts", "case_events", "cards", "kb_revisions", "messages")
@@ -16,17 +16,32 @@ FROM facts WHERE ts <= {t:DateTime64(3)} GROUP BY entity_id, attribute
 """
 
 
-@lru_cache
-def get_client() -> Client:
-    s = get_settings()
+def connect(s: Settings, database: str | None = None) -> Client:
     return clickhouse_connect.get_client(
         host=s.clickhouse_host,
         port=s.clickhouse_port,
         username=s.clickhouse_user,
         password=s.clickhouse_password.get_secret_value(),
-        database=s.clickhouse_database,
+        database=database or s.clickhouse_database,
         secure=s.clickhouse_secure,
+        connect_timeout=10,
+        send_receive_timeout=60,
     )
+
+
+def ensure_database(s: Settings) -> None:
+    # The target database may not exist yet, so connect to `default` to create it.
+    admin = connect(s, database="default")
+    admin.command(f"CREATE DATABASE IF NOT EXISTS `{s.clickhouse_database}`")
+
+
+@lru_cache
+def get_client() -> Client:
+    s = get_settings()
+    ensure_database(s)
+    client = connect(s)
+    apply_schema(client)
+    return client
 
 
 def schema_statements() -> list[str]:
