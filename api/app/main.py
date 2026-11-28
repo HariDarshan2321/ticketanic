@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic.json_schema import models_json_schema
 
-from app.contracts import Health
+from app.contracts import Health, LiveClientMessage, LiveServerMessage, LiveTip
 from app.routers import (
     auth,
     cards,
@@ -44,3 +45,19 @@ for router in ROUTERS:
 @app.get("/health", response_model=Health, tags=["meta"])
 def health():
     return Health(status="ok", use_fixtures=get_settings().use_fixtures, version=VERSION)
+
+
+_base_openapi = app.openapi
+
+
+def _openapi_with_live_messages() -> dict:
+    # WebSocket messages are not routes; publish their schemas so the web types include them.
+    if app.openapi_schema is None:
+        schema = _base_openapi()
+        models = [(m, "validation") for m in (LiveClientMessage, LiveServerMessage, LiveTip)]
+        _, defs = models_json_schema(models, ref_template="#/components/schemas/{model}")
+        schema["components"]["schemas"].update(defs["$defs"])
+    return app.openapi_schema
+
+
+app.openapi = _openapi_with_live_messages

@@ -1783,18 +1783,19 @@
         "title": "Event"
       },
       "Evidence": {
+        "additionalProperties": false,
         "properties": {
           "label": {
-            "type": "string",
-            "title": "Label"
+            "title": "Label",
+            "type": "string"
           },
           "source_file": {
-            "type": "string",
-            "title": "Source File"
+            "title": "Source File",
+            "type": "string"
           },
           "source_id": {
-            "type": "string",
-            "title": "Source Id"
+            "title": "Source Id",
+            "type": "string"
           },
           "url": {
             "anyOf": [
@@ -1805,18 +1806,18 @@
                 "type": "null"
               }
             ],
-            "title": "Url",
-            "description": "External link, e.g. a Tavily result."
+            "default": null,
+            "description": "External link, e.g. a Tavily result.",
+            "title": "Url"
           }
         },
-        "additionalProperties": false,
-        "type": "object",
         "required": [
           "label",
           "source_file",
           "source_id"
         ],
-        "title": "Evidence"
+        "title": "Evidence",
+        "type": "object"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2588,6 +2589,167 @@
           "ok"
         ],
         "title": "WebhookAck"
+      },
+      "LiveClientMessage": {
+        "additionalProperties": false,
+        "description": "Browser -> /live/{reservation_id}.",
+        "properties": {
+          "type": {
+            "enum": [
+              "transcript_partial",
+              "transcript_final",
+              "set_mode"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Text"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "assist"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mode"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "LiveClientMessage",
+        "type": "object"
+      },
+      "LiveServerMessage": {
+        "additionalProperties": false,
+        "description": "/live/{reservation_id} -> browser.",
+        "properties": {
+          "type": {
+            "enum": [
+              "transcript",
+              "tip",
+              "agent_reply",
+              "handover",
+              "mode"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Text"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveTip"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "assist"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mode"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "LiveServerMessage",
+        "type": "object"
+      },
+      "LiveTip": {
+        "additionalProperties": false,
+        "description": "One Assist-mode suggestion pushed to the staff screen.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "fact",
+              "card",
+              "next_sentence",
+              "lookup",
+              "warning"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "translation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Translation"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "ts": {
+            "format": "date-time",
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "ts"
+        ],
+        "title": "LiveTip",
+        "type": "object"
       }
     }
   }
