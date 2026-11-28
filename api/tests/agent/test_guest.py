@@ -1,0 +1,192 @@
+import pytest
+
+from app.agent.context import AgentContext, FixtureContextProvider
+from app.agent.guest import (
+    AgentSentence,
+    GuestAgent,
+    TurnResult,
+    check_sentence,
+    guest_asks_for_human_decision,
+    sentences,
+)
+from app.agent.llm import MockLLM
+from app.fixtures import case
+
+ANNA = "rsv-3eeb36b503f1"
+ANNA_CASE = "c-3b9f04e1d2a7"
+
+
+async def _run(agent: GuestAgent, text: str) -> tuple[list[str], TurnResult]:
+    spoken: list[str] = []
+    result = None
+    async for out in agent.turn(text):
+        if isinstance(out, AgentSentence):
+            spoken.append(out.text)
+        else:
+            result = out
+    assert isinstance(result, TurnResult)
+    return spoken, result
+
+
+def _ctx(**kw) -> AgentContext:
+    anna_case = case(ANNA_CASE)
+    assert anna_case is not None
+    return AgentContext(reservation_id=ANNA, cases=[anna_case], **kw)
+
+
+@pytest.mark.anyio
+async def test_anna_any_news_cites_the_real_next_step():
+    provider = FixtureContextProvider()
+    agent = GuestAgent(ANNA, provider)
+    spoken, result = await _run(agent, "Any news? It is getting colder.")
+    assert not result.handover
+    assert result.case_id == ANNA_CASE
+    assert "Kowalczyk" in result.reply
+    assert "technician is booked" in result.reply
+    assert spoken[0].startswith("Hi Anna")
+    guest_msgs = [e for e in provider.events if e.kind == "guest_msg"]
+    assert guest_msgs[0].payload == {
+        "text": "Any news? It is getting colder.",
+        "channel": "voice",
+        "claim": True,
+    }
+    assert ANNA in guest_msgs[0].entity_ids
+    assert [e.type for e in provider.case_events] == ["guest_told"]
+
+
+@pytest.mark.anyio
+async def test_anna_hotel_request_hands_over_without_calling_the_llm():
+    provider = FixtureContextProvider()
+
+    def boom(_request):
+        raise AssertionError("LLM must not answer a hotel request")
+
+    agent = GuestAgent(ANNA, provider, llm=MockLLM(boom))
+    spoken, result = await _run(agent, "Can you book us a hotel?")
+    assert result.handover
+    assert "handover_request" in result.flags
+    assert spoken == ["I understand. My colleague can decide this, I am connecting you now."]
+    escalated = [e for e in provider.case_events if e.type == "escalated"]
+    assert escalated and escalated[0].case_id == ANNA_CASE
+    assert "hotel" in escalated[0].data["summary"]
+
+
+@pytest.mark.anyio
+async def test_llm_handover_marker_hands_over():
+    agent = GuestAgent(ANNA, FixtureContextProvider(), llm=MockLLM(lambda _: "HANDOVER: unsure"))
+    _, result = await _run(agent, "Where can I park?")
+    assert result.handover and result.reason == "unsure"
+
+
+@pytest.mark.anyio
+async def test_code_in_llm_output_is_never_spoken():
+    llm = MockLLM(lambda _: "Sure. The keybox code is 4711. Anything else?")
+    agent = GuestAgent(ANNA, FixtureContextProvider(), llm=llm)
+    spoken, result = await _run(agent, "What is the keybox code?")
+    assert "4711" not in result.reply
+    assert "code" in result.flags
+    assert "Anything else?" in spoken
+
+
+@pytest.mark.anyio
+async def test_money_in_llm_output_is_blocked_and_hands_over():
+    llm = MockLLM(lambda _: "We will refund 50 € for the night. Sorry.")
+    agent = GuestAgent(ANNA, FixtureContextProvider(), llm=llm)
+    _, result = await _run(agent, "This is not ok.")
+    assert "50" not in result.reply and "refund" not in result.reply
+    assert result.handover and "money" in result.flags
+
+
+@pytest.mark.anyio
+async def test_llm_failure_hands_over_instead_of_silence():
+    def broken(_request):
+        raise RuntimeError("down")
+
+    agent = GuestAgent(ANNA, FixtureContextProvider(), llm=MockLLM(broken))
+    _, result = await _run(agent, "Any news?")
+    assert result.handover and result.reason == "agent unavailable"
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "The door code is 4711.",
+        "Your keybox PIN: 2203#.",
+        "Der Türcode ist 1 2 3 4 5 6.",
+        "Use 739104 at the keypad.",
+        "Backup keybox code ••••.",
+    ],
+)
+def test_guardrail_blocks_codes(sentence):
+    result = check_sentence(sentence, _ctx(secrets=["739104"]))
+    assert result.text is None and "code" in result.flags
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "You get 50 € back.",
+        "We can give you EUR 120.",
+        "We will refund the night.",
+        "Sie bekommen eine Erstattung.",
+        "Le remboursement est prévu.",
+        "Te damos un descuento.",
+        "It costs $30.",
+    ],
+)
+def test_guardrail_blocks_money(sentence):
+    result = check_sentence(sentence, _ctx())
+    assert result.text is None and result.needs_handover
+
+
+def test_guardrail_blocks_promises():
+    assert "promise" in check_sentence("I promise it is fixed tonight.", _ctx()).flags
+
+
+def test_guardrail_blocks_times_not_in_case_and_allows_case_times():
+    ctx = _ctx()
+    assert "time" in check_sentence("The technician comes at 14:30.", ctx).flags
+    assert "time" in check_sentence("He comes at 3 pm.", ctx).flags
+    assert check_sentence("The earliest slot is today 16:00.", ctx).text is not None
+    assert check_sentence("Otherwise Monday at 8 am.", ctx).text is not None
+
+
+def test_guardrail_allows_plain_answer():
+    assert check_sentence("A technician is booked for your flat in 2026.", _ctx()).flags == ()
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Can you book us a hotel?", "Können wir umziehen?", "I want a refund", "Je veux un hôtel"],
+)
+def test_money_move_hotel_requests_are_detected(text):
+    assert guest_asks_for_human_decision(text)
+
+
+def test_normal_question_is_not_a_handover():
+    assert not guest_asks_for_human_decision("Any news? It is getting colder.")
+
+
+@pytest.mark.anyio
+async def test_sentences_split_on_whitespace_only():
+    async def tokens():
+        for t in ["Hi Anna. The ", "visit is at 16.00 today", "! Ok"]:
+            yield t
+
+    assert [s async for s in sentences(tokens())] == [
+        "Hi Anna.",
+        "The visit is at 16.00 today!",
+        "Ok",
+    ]
+
+
+@pytest.mark.anyio
+async def test_prefetch_loads_cases_kb_and_unit_facts_once():
+    provider = FixtureContextProvider()
+    agent = GuestAgent(ANNA, provider)
+    first = agent.prefetch()
+    assert agent.prefetch() is first
+    ctx = await first
+    assert [c.case_id for c in ctx.cases] == [ANNA_CASE]
+    assert any("Vaillant" in k.title for k in ctx.kb)
+    assert ctx.unit_facts["reservation:checkOutTime"] == "11:00"

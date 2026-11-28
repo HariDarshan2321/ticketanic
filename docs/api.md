@@ -42,3 +42,38 @@ WebSocket message schemas (`LiveClientMessage`, `LiveServerMessage`, `LiveTip`) 
 | React | 19.3.1 | UI | https://react.dev |
 | Tailwind CSS | 4.3.5 | styling | https://tailwindcss.com/docs |
 | openapi-typescript / openapi-fetch | 7.13.0 / 0.17.0 | typed client from OpenAPI | https://openapi-ts.dev |
+
+## Live call WebSocket (`/live/{reservation_id}`)
+
+One stream, two modes. **Auto**: the guest agent answers (Layer 1). **Assist**: a human speaks and the copilot pushes tips (Layer 2). Either side can switch mid-call; the agent switches to Assist itself on a handover.
+
+**Query parameters:** `mode=auto|assist` (default `auto`), `lang` (guest language `en|de|fr|es|pt`; default from the reservation), `agent_lang` (staff language for tip translations, default `de`), `audio` (Gradium input format of binary frames, default `pcm_16000`), `tts=server|client` (default `server` when `GRADIUM_API_KEY` is set, else `client`).
+
+**Client → server**
+| Frame | Meaning |
+|---|---|
+| binary | Raw mic audio, 16-bit mono PCM at the `audio` rate, ~80 ms per frame (1280 samples at 16 kHz). The server streams it to Gradium STT and detects end of turn with semantic VAD + `flush`. Needs `GRADIUM_API_KEY`. |
+| `{"type":"transcript_partial","text":"..."}` | Growing guest transcript (if the client runs STT itself). The first one starts the context prefetch. |
+| `{"type":"transcript_final","text":"..."}` | End of the guest's turn. Auto: the agent answers. Assist: tips refresh at once. |
+| `{"type":"set_mode","mode":"auto"\|"assist"}` | Handover switch. |
+
+**Server → client** (fields not set are omitted)
+| `type` | Fields | Meaning |
+|---|---|---|
+| `mode` | `mode` | Current mode; sent on connect and after every switch. |
+| `transcript_partial` | `text` | Guest words so far in this turn. |
+| `transcript` | `text` | Final guest turn. |
+| `agent_text` | `text`, `latency_ms` (first sentence only) | One guarded sentence of the agent's answer, as soon as it is ready. |
+| `agent_audio` | `audio` (base64 PCM16 mono), `sample_rate`, `latency_ms` (first chunk only) | Gradium TTS audio for the sentences above (server TTS only). With client TTS, speak `agent_text`. |
+| `agent_reply` | `text` | Whole answer, after the last sentence. |
+| `handover` | `text` | Summary for the human; followed by `mode: assist`. |
+| `tip` | `tip` (`LiveTip`) | Assist tip: `fact`, `card`, `warning`, `lookup`, `next_sentence` (guest language, `translation` in `agent_lang`). Debounced 1 s on partials; each tip is sent once. |
+| `error` | `text` | Non-fatal problem (invalid message, no STT key, TTS failed). |
+
+`transcript`, `tip`, `agent_reply`, `handover`, `mode` match the `LiveServerMessage` contract; `transcript_partial`, `agent_text`, `agent_audio`, `error` and the `audio`/`sample_rate`/`latency_ms` fields are additions pending a `contracts/live-stream` PR (until then the router's `LiveOut` model is the source).
+
+**Guardrails** run on every sentence before it is sent or spoken: no door/keybox codes (known values, code-like digit runs, masked codes), no money amounts or refund/discount wording, no promises, no clock times that are not in the case or reservation. A money/move/hotel request, a money answer, an LLM `HANDOVER:` reply, an LLM error or an answer with no safe sentence ends in a handover.
+
+**Latency ("guest stopped → first agent words").** Measured from the last guest word received (last `transcript_partial` or STT `text`) to the first guarded `agent_text` (and to the first `agent_audio` chunk). Both values arrive as `latency_ms` on those messages and are logged by `ticketanic.live`. Target about 1 s. How to measure: run `make dev`, open `http://localhost:8000/voice/test`, connect, speak or send a turn, read `[first words … ms]` / `[first audio … ms]`. With mocks it is ~1 ms; with keys it is Gemini time-to-first-sentence plus Gradium TTS time-to-first-audio (Gradium quotes < 300 ms). The prefetch starts on the first partial, so case/KB loading is off the critical path. With server STT, Gradium text lags speech by `delay_in_frames` × 80 ms (default 10 = 0.8 s) and end of turn needs 3 quiet VAD steps (0.24 s); lower `GRADIUM_STT_DELAY_IN_FRAMES` (7-55) to trade accuracy for speed.
+
+`POST /chat/{reservation_id}` uses the same guest agent without audio; history is kept per reservation in memory.

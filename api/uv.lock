@@ -779,6 +779,7 @@ dependencies = [
     { name = "tavily-python" },
     { name = "uvicorn", extra = ["standard"] },
     { name = "vonage" },
+    { name = "websockets" },
 ]
 
 [package.dev-dependencies]
@@ -801,6 +802,7 @@ requires-dist = [
     { name = "tavily-python", specifier = "==0.8.5" },
     { name = "uvicorn", extras = ["standard"], specifier = "==0.54.0" },
     { name = "vonage", specifier = "==4.10.0" },
+    { name = "websockets", specifier = "==17.4" },
 ]
 
 [package.metadata.requires-dev]

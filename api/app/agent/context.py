@@ -1,0 +1,176 @@
+"""What the guest agent and copilot may know about one stay, behind a swappable provider."""
+
+import itertools
+import re
+from datetime import datetime
+from functools import cache
+from typing import Any, Protocol
+
+from pydantic import BaseModel, Field
+
+from app import fixtures
+from app.contracts import Case, CaseEvent, CaseEventType, Event
+from app.contracts.common import BERLIN
+
+MASK = "••••"
+
+
+class KBEntry(BaseModel):
+    entry_id: str
+    title: str
+    body: str
+    scope_id: str = Field(description="unit/building/property/city id the entry is linked to.")
+
+
+class AgentContext(BaseModel):
+    reservation_id: str
+    guest_name: str | None = None
+    language: str = "en"
+    unit_id: str | None = None
+    building_id: str | None = None
+    cases: list[Case] = Field(default_factory=list)
+    kb: list[KBEntry] = Field(default_factory=list)
+    unit_facts: dict[str, str] = Field(default_factory=dict)
+    secrets: list[str] = Field(
+        default_factory=list, description="Door/keybox code values; never sent or spoken."
+    )
+
+    def case(self, case_id: str) -> Case | None:
+        return next((c for c in self.cases if c.case_id == case_id), None)
+
+    @property
+    def main_case(self) -> Case | None:
+        open_cases = [c for c in self.cases if c.status == "open"]
+        reservation_first = sorted(open_cases, key=lambda c: c.scope != "reservation")
+        return reservation_first[0] if reservation_first else None
+
+    def case_texts(self) -> list[str]:
+        out: list[str] = []
+        for c in self.cases:
+            out += [c.title, c.next_step or "", c.guest_line or "", *(s.text for s in c.steps)]
+        return out
+
+
+class ContextProvider(Protocol):
+    """Implemented with fixtures here; the engine supplies a ClickHouse-backed one."""
+
+    async def load(self, reservation_id: str) -> AgentContext: ...
+
+    async def add_case_event(
+        self, case_id: str, type: CaseEventType, data: dict[str, Any], actor: str
+    ) -> CaseEvent: ...
+
+    async def log_event(self, event: Event) -> None: ...
+
+    def next_seq(self) -> int: ...
+
+
+_CODE_NEAR = re.compile(
+    r"(?i)(code|keybox|key box|pin|schlüssel|türcode|code d'accès|código)\D{0,20}(\d{3,8})"
+)
+
+
+def extract_secrets(texts: list[str]) -> list[str]:
+    return sorted({m.group(2) for t in texts for m in _CODE_NEAR.finditer(t)})
+
+
+def mask_secrets(text: str, secrets: list[str]) -> str:
+    for s in secrets:
+        text = text.replace(s, MASK)
+    return _CODE_NEAR.sub(lambda m: m.group(0).replace(m.group(2), MASK), text)
+
+
+class FixtureContextProvider:
+    """Reads app/fixtures; writes go to in-memory lists so tests can inspect them."""
+
+    def __init__(self) -> None:
+        self.events: list[Event] = []
+        self.case_events: list[CaseEvent] = []
+        self._seq = itertools.count(100_000)
+
+    def next_seq(self) -> int:
+        return next(self._seq)
+
+    async def load(self, reservation_id: str) -> AgentContext:
+        src = fixtures.sources()
+        rsv = src.get("reservations.json", {}).get(reservation_id, {})
+        guest = rsv.get("guest", {})
+        unit_id = rsv.get("unitResourceId")
+        cases = [c for c in fixtures.cases() if _touches(c, reservation_id, unit_id)]
+        building_id = next((c.building_id for c in cases if c.building_id), None)
+        scope = {i for i in (unit_id, building_id) if i}
+        kb = [
+            KBEntry(
+                entry_id=entry_id,
+                title=rec["latestRevision"]["title"],
+                body=rec["latestRevision"]["bodyMarkdown"],
+                scope_id=link["resourceId"],
+            )
+            for entry_id, rec in src.get("knowledge.json", {}).items()
+            if rec.get("status") == "published"
+            for link in rec.get("links", [])
+            if link.get("resourceId") in scope
+        ]
+        unit = src.get("units.json", {}).get(unit_id or "", {})
+        facts = _unit_facts(unit, rsv)
+        secrets = extract_secrets([*(k.body for k in kb), *facts.values()])
+        return AgentContext(
+            reservation_id=reservation_id,
+            guest_name=guest.get("firstName"),
+            language=guest.get("preferredLanguage") or "en",
+            unit_id=unit_id,
+            building_id=building_id,
+            cases=cases,
+            kb=kb,
+            unit_facts=facts,
+            secrets=secrets,
+        )
+
+    async def add_case_event(
+        self, case_id: str, type: CaseEventType, data: dict[str, Any], actor: str
+    ) -> CaseEvent:
+        event = CaseEvent(
+            case_id=case_id,
+            ts=datetime.now(BERLIN),
+            seq=self.next_seq(),
+            type=type,
+            data=data,
+            actor=actor,
+        )
+        self.case_events.append(event)
+        return event
+
+    async def log_event(self, event: Event) -> None:
+        self.events.append(event)
+
+
+def _touches(case: Case, reservation_id: str, unit_id: str | None) -> bool:
+    ids = set(case.scope_ids)
+    return case.status == "open" and (
+        reservation_id in ids or (unit_id is not None and unit_id in ids)
+    )
+
+
+def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
+    facts: dict[str, str] = {}
+    profile = unit.get("profile", {})
+    if name := profile.get("name") or rsv.get("listingName"):
+        facts["name"] = name
+    for key, value in (profile.get("technical") or {}).items():
+        if value:
+            facts[f"technical:{key}"] = value
+    if notes := (unit.get("operationalInfo") or {}).get("notes"):
+        facts["notes"] = notes
+    for key in ("arrivalDate", "departureDate", "checkInTime", "checkOutTime"):
+        if rsv.get(key):
+            facts[f"reservation:{key}"] = rsv[key]
+    composition = (rsv.get("guest") or {}).get("composition") or {}
+    if composition:
+        facts["guests"] = ", ".join(f"{k}={v}" for k, v in composition.items() if v)
+    return facts
+
+
+@cache
+def get_context_provider() -> ContextProvider:
+    """FastAPI dependency; the engine swaps in its ClickHouse provider here."""
+    return FixtureContextProvider()
