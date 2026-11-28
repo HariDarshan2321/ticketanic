@@ -9,6 +9,7 @@ from pydantic_settings import BaseSettings
 from app.agent.learn import get_card_store, get_kb_store
 from app.auth.staff import staff_settings
 from app.db.client import get_client
+from app.engine.actions import engine_settings
 from app.extract.gemini import get_gemini
 from app.integrations.vonage import extra_settings
 from app.main import app
@@ -23,11 +24,13 @@ SERVICE_PREFIXES = (
     "CLICKHOUSE_",
     "STAFF_",
     "SESSION_",
+    "DISPATCH_",
 )
 APP_KEYS = ("USE_FIXTURES", "FALLBACK", "DATA_DIR", "WEB_ORIGIN", "VERIFY_BRAND")
 CACHES = (
     get_settings,
     staff_settings,
+    engine_settings,
     extra_settings,
     get_gemini,
     get_client,

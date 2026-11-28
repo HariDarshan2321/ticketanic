@@ -65,12 +65,17 @@ def _people(store: Store, t: datetime) -> dict[str, dict[str, str]]:
     return people
 
 
-def phone_for(store: Store, person: str, t: datetime) -> str | None:
+def allowed_phone(person: str) -> str | None:
     for pair in engine_settings().dispatch_phones.split(";"):
         name, _, number = pair.partition("=")
         if name.strip() == person and number.strip():
             return number.strip()
-    return next(
+    return None
+
+
+def phone_for(store: Store, person: str, t: datetime) -> str | None:
+    """Allow-listed phone, else the data-pack phone (only ever used for mocked sends)."""
+    return allowed_phone(person) or next(
         (p.get("phone") for p in _people(store, t).values() if p.get("name") == person), None
     )
 
@@ -119,13 +124,21 @@ def dispatch(
     phone = phone_for(store, person, t)
     if not phone:
         raise ActionError(f"no phone for {person}")
+    # Real sends go only to DISPATCH_PHONES; data-pack numbers belong to invented people.
+    force_mock = allowed_phone(person) is None
+    if force_mock and not vonage.messages_mocked():
+        log.warning("dispatch: %s not in DISPATCH_PHONES, send mocked", person)
     others = [s.text for s in open_steps if s.id != step.id]
     lines = [case.title, f"Task: {step.text}", *(f"Also: {x}" for x in others)]
     if case.due_at:
         lines.append(f"Due: {case.due_at:%H:%M}")
     lines.append("Reply 1 = I do it, 2 = I can't. Send a voice note when done.")
     sent = vonage.send_whatsapp(
-        phone, mask_text("\n".join(lines)), case_id=case_id, step_id=step.id
+        phone,
+        mask_text("\n".join(lines)),
+        case_id=case_id,
+        step_id=step.id,
+        force_mock=force_mock,
     )
     minutes = _card_minutes(case)
     escalate_at = (t + timedelta(minutes=minutes)).isoformat() if minutes else None

@@ -162,3 +162,18 @@ def test_escalation_fires_at_its_deadline_without_replay_events(store, pack):
     clock.set(T("2026-11-28T13:00:00+01:00"))
     escalated = [e for e in _studio(clock).history if e.type == "escalated"]
     assert [e.ts for e in escalated] == [T("2026-11-28T12:00:00+01:00")]
+
+
+def test_real_mode_never_sends_to_data_pack_numbers(clock, monkeypatch):
+    from app.engine.actions import dispatch
+
+    monkeypatch.setattr(vonage, "messages_mocked", lambda: False)
+    monkeypatch.setattr(vonage, "client", lambda *_a: pytest.fail("real send to unlisted person"))
+    _case, message_id, mocked = dispatch(clock.store, _studio(clock).case_id, clock.now())
+    assert mocked and message_id.startswith("mock-")
+
+
+def test_hermetic_env_clears_dispatch_phones():
+    from app.engine.actions import engine_settings
+
+    assert engine_settings().dispatch_phones == ""
