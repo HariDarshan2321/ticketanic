@@ -1,0 +1,12 @@
+{
+  "speaker": "guest",
+  "claims": [
+    {
+      "attribute": "wifi",
+      "value": "super fast",
+      "entity_hint": null
+    }
+  ],
+  "promises": [],
+  "is_thanks": true
+}
