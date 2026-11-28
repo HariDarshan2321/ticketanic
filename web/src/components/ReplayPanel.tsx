@@ -95,11 +95,12 @@ export function ReplayPanel({ initial, initialRadar }: { initial: ReplayState; i
           ) : (
             <ol className="mt-5 space-y-3">
               {leftLines.map((e) => {
-                const hurts = preventedIds.has(e.event_id) || isProblem(e);
+                const hurts = isProblem(e);
                 return (
                   <li key={e.event_id} className={`rounded-xl p-4 ${hurts ? "bg-urgent-soft" : "bg-surface"}`}>
                     <div className="font-mono text-sm text-muted">
                       {berlinTime(e.at)} · {e.kind.replaceAll("_", " ")}
+                      {preventedIds.has(e.event_id) && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-brand-ink">avoidable</span>}
                     </div>
                     <p className={`mt-1 text-lg leading-snug sm:text-xl ${hurts ? "text-urgent" : ""}`}>{e.text}</p>
                   </li>
@@ -141,7 +142,7 @@ export function ReplayPanel({ initial, initialRadar }: { initial: ReplayState; i
 }
 
 function CaseState({ item, prevented }: { item: CaseSummary; prevented: ReplayEvent[] }) {
-  const guestLine = prevented.find(isProblem);
+  const guestLine = prevented.findLast(isProblem);
   return (
     <li className={`rounded-xl p-4 ${guestLine ? "bg-brand text-brand-ink" : "bg-bg"}`}>
       <div className="font-mono text-sm opacity-70">

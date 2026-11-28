@@ -92,13 +92,13 @@ export function VoiceCall({ reservationId }: { reservationId: string }) {
 
   async function call() {
     setStatus("connecting");
+    out.current ??= new AudioContext();
     setError(null);
     setHandover(null);
     setTurns([]);
     try {
       const { data } = await browserApi.GET("/voice/token");
       if (!data) throw new Error("Voice is not available right now.");
-      out.current ??= new AudioContext();
       const socket = new WebSocket(`${liveSocketUrl(reservationId)}?mode=auto&lang=en`);
       ws.current = socket;
       socket.onmessage = (e) => onMessage(JSON.parse(e.data));
@@ -109,8 +109,8 @@ export function VoiceCall({ reservationId }: { reservationId: string }) {
       };
       socket.onopen = async () => {
         try {
-          await startMic(socket);
           setStatus("live");
+          await startMic(socket);
         } catch {
           setError("Allow the microphone to talk to us.");
           setStatus("error");
