@@ -28,24 +28,27 @@ export default function LoginPage() {
     else setError("Wrong code");
   }
 
-  const input = "w-full rounded border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900";
+  const input = "field";
   return (
-    <div className="mx-auto mt-16 max-w-sm space-y-4">
-      <h1 className="text-2xl font-bold">Log in</h1>
+    <div className="card mx-auto mt-8 max-w-sm space-y-5 p-6 sm:mt-16 sm:p-8">
+      <div>
+        <div className="eyebrow">Staff only</div>
+        <h1 className="mt-1 font-display text-3xl font-medium">Log in</h1>
+      </div>
       {requestId === null ? (
         <form action={submitPassword} className="space-y-3">
-          <input name="username" placeholder="User" className={input} required />
-          <input name="password" type="password" placeholder="Password" className={input} required />
-          <button className="w-full rounded bg-accent py-2 font-semibold text-white">Send code</button>
+          <input name="username" aria-label="User" autoComplete="username" placeholder="User" className={input} required />
+          <input name="password" type="password" aria-label="Password" autoComplete="current-password" placeholder="Password" className={input} required />
+          <button className="btn btn-primary w-full">Send code</button>
         </form>
       ) : (
         <form action={submitCode} className="space-y-3">
-          <p className="text-sm text-slate-500">We sent a code by SMS.</p>
-          <input name="code" inputMode="numeric" placeholder="Code" className={input} required />
-          <button className="w-full rounded bg-accent py-2 font-semibold text-white">Verify</button>
+          <p className="text-sm text-muted">We sent a code by SMS.</p>
+          <input name="code" inputMode="numeric" aria-label="Code" autoComplete="one-time-code" placeholder="Code" className={input} required />
+          <button className="btn btn-primary w-full">Verify</button>
         </form>
       )}
-      {error && <p className="text-sm text-urgent">{error}</p>}
+      {error && <p role="alert" className="text-sm text-urgent">{error}</p>}
     </div>
   );
 }

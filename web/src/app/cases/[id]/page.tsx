@@ -1,13 +1,21 @@
 import Link from "next/link";
 
 import { ApiError } from "@/components/ApiError";
-import { OwnerChip, PriorityBadge, ScopeTag } from "@/components/badges";
+import { DueBadge, OwnerChip, PriorityBadge, ScopeTag } from "@/components/badges";
 import { CaseActions } from "@/components/CaseActions";
 import { EvidenceChip } from "@/components/EvidenceChip";
+import { EmptyState, SectionTitle } from "@/components/ui";
 import { serverApi, unwrap } from "@/lib/api";
 import { berlinTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+const STEP_CLASS = {
+  todo: "bg-surface-strong text-ink",
+  sent: "bg-medium-soft text-medium",
+  accepted: "bg-brand text-brand-ink",
+  done: "bg-ok/15 text-ok",
+} as const;
 
 export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,67 +26,95 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     return <ApiError error={error} />;
   }
   return (
-    <div className="space-y-6">
-      <Link href="/radar" className="text-sm text-accent">
-        ← Radar
-      </Link>
-      <div className="flex items-center gap-3">
-        <PriorityBadge priority={item.priority} />
-        <ScopeTag scope={item.scope} />
-        <span className="text-sm text-slate-500">due {berlinTime(item.due_at)}</span>
+    <div className="space-y-10">
+      <header className="space-y-4">
+        <Link href="/radar" className="eyebrow inline-flex items-center gap-1 hover:text-ink">
+          <span aria-hidden>←</span> Radar
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <PriorityBadge priority={item.priority} />
+          <ScopeTag scope={item.scope} />
+          <DueBadge at={item.due_at} />
+        </div>
+        <h1 className="max-w-3xl font-display text-3xl font-medium sm:text-4xl">{item.title}</h1>
+      </header>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-10">
+          <section className="rounded-card bg-brand p-5 text-brand-ink sm:p-6">
+            <div className="font-mono text-xs tracking-wide uppercase">Next step</div>
+            <p className="mt-2 font-display text-xl leading-snug font-medium sm:text-2xl">{item.next_step}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-brand-ink/15 pt-4">
+              <OwnerChip owner={item.owner} />
+              {item.escalate_at && (
+                <span className="font-mono text-xs">Escalates {berlinTime(item.escalate_at)}</span>
+              )}
+            </div>
+          </section>
+
+          <CaseActions caseId={item.case_id} />
+
+          <section>
+            <SectionTitle title="Steps" count={item.steps.length} />
+            {item.steps.length === 0 ? (
+              <EmptyState title="No steps yet" />
+            ) : (
+              <ol className="divide-y divide-line rounded-card border border-line">
+                {item.steps.map((s) => (
+                  <li key={s.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:gap-4">
+                    <span
+                      className={`w-fit shrink-0 rounded-full px-2.5 py-1 font-mono text-[0.6875rem] leading-none uppercase ${STEP_CLASS[s.state ?? "todo"]}`}
+                    >
+                      {s.state ?? "todo"}
+                    </span>
+                    <span className="flex-1">{s.text}</span>
+                    {s.owner && <span className="text-sm text-muted">{s.owner}</span>}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <section>
+            <SectionTitle title="Evidence" count={item.evidence.length} hint="Open a source to see the raw record" />
+            {item.evidence.length === 0 ? (
+              <EmptyState title="No evidence attached" />
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {item.evidence.map((e) => (
+                  <EvidenceChip key={`${e.source_file}/${e.source_id}`} evidence={e} />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="space-y-8">
+          <section className="card">
+            <div className="eyebrow">What the guest hears</div>
+            <p className="mt-2">{item.guest_line ?? "Nothing yet. Fix it before they notice."}</p>
+          </section>
+
+          <section>
+            <SectionTitle title="Timeline" />
+            {item.history.length === 0 ? (
+              <EmptyState title="No events yet" />
+            ) : (
+              <ol className="relative space-y-4 border-l border-line pl-5">
+                {item.history.map((h) => (
+                  <li key={h.seq} className="relative">
+                    <span aria-hidden className="absolute top-1.5 -left-[1.4rem] size-2 rounded-full bg-ink" />
+                    <div className="font-medium capitalize">{h.type.replaceAll("_", " ")}</div>
+                    <div className="font-mono text-xs text-muted">
+                      {berlinTime(h.ts)} · {h.actor}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </aside>
       </div>
-      <h1 className="text-2xl font-bold">{item.title}</h1>
-
-      <section className="rounded-lg border-2 border-accent bg-white p-4 dark:bg-slate-900">
-        <div className="text-xs uppercase tracking-wide text-slate-500">Next step</div>
-        <p className="mt-1 text-lg font-semibold">{item.next_step}</p>
-        <div className="mt-3 flex items-center gap-2">
-          <OwnerChip owner={item.owner} />
-          {item.escalate_at && <span className="text-xs text-slate-500">escalates {berlinTime(item.escalate_at)}</span>}
-        </div>
-      </section>
-
-      <section>
-        <div className="text-xs uppercase tracking-wide text-slate-500">Guest line</div>
-        <p className="mt-1">{item.guest_line ?? "Guest is not told (fix before they notice)."}</p>
-      </section>
-
-      <CaseActions caseId={item.case_id} />
-
-      <section className="space-y-2">
-        <h2 className="font-semibold">Evidence</h2>
-        <div className="flex flex-wrap gap-2">
-          {item.evidence.map((e) => (
-            <EvidenceChip key={`${e.source_file}/${e.source_id}`} evidence={e} />
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="font-semibold">Steps</h2>
-        <ol className="space-y-1">
-          {item.steps.map((s) => (
-            <li key={s.id} className="flex gap-2 text-sm">
-              <span className="w-16 font-mono text-xs uppercase text-slate-500">{s.state}</span>
-              <span>{s.text}</span>
-              {s.owner && <span className="text-slate-500">· {s.owner}</span>}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="font-semibold">Timeline</h2>
-        <ul className="space-y-1 text-sm">
-          {item.history.map((h) => (
-            <li key={h.seq} className="flex gap-3">
-              <span className="font-mono text-slate-500">{berlinTime(h.ts)}</span>
-              <span className="font-semibold">{h.type}</span>
-              <span className="text-slate-500">{h.actor}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }
