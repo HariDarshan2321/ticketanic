@@ -1,0 +1,348 @@
+"""Guest agent, Auto mode: answers from the stay's cases and approved KB, guarded in code."""
+
+import asyncio
+import json
+import logging
+import re
+import uuid
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Literal
+
+from app.agent.context import MASK, AgentContext, ContextProvider, KBEntry, mask_secrets
+from app.agent.llm import LLMRequest, LLMStream, Turn, default_llm
+from app.contracts import Case, CaseEvent, CaseEventType, Event
+from app.contracts.common import BERLIN
+
+log = logging.getLogger(__name__)
+
+LLM_TIMEOUT_S = 8.0
+ACTOR = "guest_agent"
+HANDOVER_MARKER = "HANDOVER:"
+
+# --- Guardrails (run on every sentence before it is spoken or sent) ----------------------------
+
+_CODE_WORDS = (
+    r"(code|keybox|key box|key safe|pin|passcode|schlüssel|türcode|zahlencode|"
+    r"cadenas|código|codice)"
+)
+_CODE_CONTEXT = re.compile(rf"(?i){_CODE_WORDS}\W+(?:\w+\W+){{0,4}}?[\d•*]{{3,8}}")
+_LONG_NUMBER = re.compile(r"(?<![\d:.,/])\d{4,8}(?![\d:])")
+_SPELLED_DIGITS = re.compile(r"\b(?:\d[\s-]){3,7}\d\b")
+_YEAR = re.compile(r"^(19|20)\d\d$")
+_CURRENCY = re.compile(
+    r"(?i)([€$£]\s?\d|\b(eur|usd|chf)\s?\d|"
+    r"\d+(?:[.,]\d+)?\s?(€|eur\b|euros?\b|usd\b|dollars?\b|chf\b|pounds?\b|reais\b))"
+)
+_MONEY_WORDS = re.compile(
+    r"(?i)\b(refund\w*|reimburs\w*|compensat\w*|discount\w*|voucher\w*|free nights?|money back|"
+    r"erstatt\w*|rückerstatt\w*|entschädig\w*|rabatt\w*|gutschein\w*|gutschrift\w*|"
+    r"rembours\w*|dédommag\w*|réduction|reembols\w*|compensaci\w*|descuento\w*|"
+    r"desconto\w*|indemniza\w*)"
+)
+_PROMISE = re.compile(
+    r"(?i)\b((i|we) (promise|guarantee)|guaranteed|versprech\w*|garantier\w*|"
+    r"je (vous )?promets|garanti[es]?\b|prometo|prometemos|garantizamos|garantimos)"
+)
+_TIME = re.compile(r"(?i)\b([01]?\d|2[0-3])\s?(?:[:.h]\s?([0-5]\d)|\s?(am|pm|uhr)\b)")
+
+_GUEST_ASKS_MONEY_MOVE_HOTEL = re.compile(
+    r"(?i)\b(hotels?|hôtel\w*|move us|moving us|another (flat|apartment|unit)|relocat\w*|"
+    r"umzieh\w*|umzug|andere (wohnung|unterkunft)|déménag\w*|autre (appartement|logement)|"
+    r"mudar\w*|cambiar de (piso|apartamento)|outro apartamento|otro apartamento)"
+    r"|" + _MONEY_WORDS.pattern.removeprefix("(?i)")
+)
+
+Flag = Literal["code", "money", "promise", "time", "handover_request", "low_confidence"]
+
+
+@dataclass(frozen=True)
+class GuardResult:
+    text: str | None
+    flags: tuple[Flag, ...] = ()
+
+    @property
+    def needs_handover(self) -> bool:
+        return "money" in self.flags
+
+
+def _norm_time(hour: str, minute: str | None, ampm: str | None) -> str:
+    h = int(hour)
+    if ampm and ampm.lower() == "pm" and h < 12:
+        h += 12
+    if ampm and ampm.lower() == "am" and h == 12:
+        h = 0
+    return f"{h:02d}:{int(minute or 0):02d}"
+
+
+def known_times(ctx: AgentContext) -> set[str]:
+    texts = [*ctx.case_texts(), *ctx.unit_facts.values()]
+    return {_norm_time(*m.groups()) for t in texts for m in _TIME.finditer(t)}
+
+
+def _leaks_code(sentence: str, ctx: AgentContext) -> bool:
+    if any(s and s in sentence for s in ctx.secrets) or MASK[:2] in sentence:
+        return True
+    if _CODE_CONTEXT.search(sentence) or _SPELLED_DIGITS.search(sentence):
+        return True
+    return any(not _YEAR.match(m.group(0)) for m in _LONG_NUMBER.finditer(sentence))
+
+
+def check_sentence(sentence: str, ctx: AgentContext) -> GuardResult:
+    flags: list[Flag] = []
+    if _leaks_code(sentence, ctx):
+        flags.append("code")
+    if _CURRENCY.search(sentence) or _MONEY_WORDS.search(sentence):
+        flags.append("money")
+    if _PROMISE.search(sentence):
+        flags.append("promise")
+    allowed = known_times(ctx)
+    if any(_norm_time(*m.groups()) not in allowed for m in _TIME.finditer(sentence)):
+        flags.append("time")
+    return GuardResult(None if flags else sentence, tuple(flags))
+
+
+def guest_asks_for_human_decision(text: str) -> bool:
+    return bool(_GUEST_ASKS_MONEY_MOVE_HOTEL.search(text))
+
+
+HANDOVER_LINE = {
+    "en": "I understand. My colleague can decide this, I am connecting you now.",
+    "de": "Ich verstehe. Das entscheidet meine Kollegin, ich verbinde Sie jetzt.",
+    "fr": "Je comprends. Ma collègue peut décider cela, je vous mets en relation.",
+    "es": "Entiendo. Mi compañera puede decidirlo, le paso con ella ahora.",
+    "pt": "Compreendo. A minha colega pode decidir isso, vou passar-lhe a chamada agora.",
+}
+NO_CODE_LINE = {
+    "en": "For safety I cannot say access codes here; a colleague sends them to you securely.",
+    "de": "Aus Sicherheitsgründen nenne ich hier keine Codes; eine Kollegin schickt sie sicher.",
+    "fr": "Par sécurité je ne donne pas de code ici; une collègue vous l'envoie en toute sécurité.",
+    "es": "Por seguridad no puedo decir códigos aquí; una compañera se los envía de forma segura.",
+    "pt": "Por segurança não posso dizer códigos aqui; uma colega envia-os de forma segura.",
+}
+
+
+# --- Agent ------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class AgentSentence:
+    text: str
+
+
+@dataclass(frozen=True)
+class TurnResult:
+    reply: str
+    handover: bool
+    reason: str | None
+    case_id: str | None
+    flags: list[str]
+    summary: str | None = None
+
+
+AgentOutput = AgentSentence | TurnResult
+
+
+@dataclass
+class _TurnState:
+    spoken: list[str] = field(default_factory=list)
+    flags: list[str] = field(default_factory=list)
+    handover_reason: str | None = None
+
+    def flag(self, *flags: str) -> None:
+        self.flags += [f for f in flags if f not in self.flags]
+
+
+class GuestAgent:
+    def __init__(
+        self,
+        reservation_id: str,
+        provider: ContextProvider,
+        llm: LLMStream | None = None,
+        channel: Literal["chat", "voice"] = "voice",
+        language: str | None = None,
+    ) -> None:
+        self.reservation_id = reservation_id
+        self.provider = provider
+        self.llm = llm or default_llm()
+        self.channel = channel
+        self.language = language
+        self.conversation_id = f"{channel}-{reservation_id}-{uuid.uuid4().hex[:8]}"
+        self.history: list[Turn] = []
+        self._context: asyncio.Task[AgentContext] | None = None
+
+    def prefetch(self) -> asyncio.Task[AgentContext]:
+        """Start loading cases + KB on the first partial words; idempotent."""
+        if self._context is None:
+            self._context = asyncio.create_task(self.provider.load(self.reservation_id))
+        return self._context
+
+    async def context(self) -> AgentContext:
+        return await self.prefetch()
+
+    def lang(self, ctx: AgentContext) -> str:
+        lang = self.language or ctx.language
+        return lang if lang in HANDOVER_LINE else "en"
+
+    # Tools the agent (and later Gemini function calling) may use.
+    async def get_case(self, case_id: str) -> Case | None:
+        return (await self.context()).case(case_id)
+
+    async def get_kb(self, scope_id: str | None = None) -> list[KBEntry]:
+        kb = (await self.context()).kb
+        return [k for k in kb if scope_id in (None, k.scope_id)]
+
+    async def add_case_event(
+        self, case_id: str, type: CaseEventType, data: dict[str, Any]
+    ) -> CaseEvent:
+        return await self.provider.add_case_event(case_id, type, data, ACTOR)
+
+    async def request_handover(self, reason: str, summary: str) -> None:
+        ctx = await self.context()
+        if case := ctx.main_case:
+            await self.add_case_event(
+                case.case_id, "escalated", {"reason": reason, "summary": summary, "to": "staff"}
+            )
+
+    async def turn(self, text: str) -> AsyncIterator[AgentOutput]:
+        """One guest turn: yields guarded sentences as they are ready, then a TurnResult."""
+        ctx = await self.context()
+        await self._log(ctx, "guest_msg", "guest", text, claim=True)
+        self.history.append(Turn("guest", text))
+        lang = self.lang(ctx)
+        state = _TurnState()
+
+        if guest_asks_for_human_decision(text):
+            state.flag("handover_request")
+            state.handover_reason = "guest asks for money, a move or a hotel"
+        else:
+            async for sentence in self._guarded_stream(ctx, state):
+                yield AgentSentence(sentence)
+            if not state.spoken and not state.handover_reason:
+                state.flag("low_confidence")
+                state.handover_reason = "no safe answer"
+
+        if state.handover_reason:
+            line = HANDOVER_LINE[lang]
+            state.spoken.append(line)
+            yield AgentSentence(line)
+        reply = " ".join(state.spoken)
+        yield await self._finish(ctx, text, reply, state)
+
+    async def _finish(
+        self, ctx: AgentContext, guest_text: str, reply: str, state: _TurnState
+    ) -> TurnResult:
+        self.history.append(Turn("agent", reply))
+        await self._log(ctx, "bot_msg", ACTOR, reply)
+        case = ctx.main_case
+        summary = None
+        if state.handover_reason:
+            summary = f"Guest said: {guest_text!r}. Reason: {state.handover_reason}."
+            await self.request_handover(state.handover_reason, summary)
+        elif case:
+            await self.add_case_event(
+                case.case_id, "guest_told", {"text": reply, "channel": self.channel}
+            )
+        return TurnResult(
+            reply=reply,
+            handover=state.handover_reason is not None,
+            reason=state.handover_reason,
+            case_id=case.case_id if case else None,
+            flags=state.flags,
+            summary=summary,
+        )
+
+    async def _guarded_stream(self, ctx: AgentContext, state: _TurnState) -> AsyncIterator[str]:
+        request = LLMRequest(system=system_prompt(ctx), history=list(self.history), context=ctx)
+        lang = self.lang(ctx)
+        try:
+            async with asyncio.timeout(LLM_TIMEOUT_S):
+                async for sentence in sentences(self.llm.stream(request)):
+                    if sentence.startswith(HANDOVER_MARKER):
+                        state.flag("low_confidence")
+                        state.handover_reason = sentence.removeprefix(HANDOVER_MARKER).strip()
+                        return
+                    result = check_sentence(sentence, ctx)
+                    state.flag(*result.flags)
+                    if result.needs_handover:
+                        state.handover_reason = "answer touched money"
+                        return
+                    if "code" in result.flags and NO_CODE_LINE[lang] not in state.spoken:
+                        state.spoken.append(NO_CODE_LINE[lang])
+                        yield NO_CODE_LINE[lang]
+                    if result.text:
+                        state.spoken.append(result.text)
+                        yield result.text
+        except Exception as exc:  # LLM down or slow: hand over instead of going silent.
+            log.warning("guest agent LLM failed: %s", exc)
+            state.flag("low_confidence")
+            state.handover_reason = "agent unavailable"
+
+    async def _log(
+        self,
+        ctx: AgentContext,
+        kind: Literal["guest_msg", "bot_msg"],
+        actor: str,
+        text: str,
+        claim: bool = False,
+    ) -> None:
+        payload: dict[str, Any] = {"text": text, "channel": self.channel}
+        if claim:
+            payload["claim"] = True
+        await self.provider.log_event(
+            Event(
+                ts=datetime.now(BERLIN),
+                seq=self.provider.next_seq(),
+                kind=kind,
+                entity_ids=[i for i in (ctx.reservation_id, ctx.unit_id) if i],
+                payload=payload,
+                source_file=f"live:{self.channel}",
+                source_id=self.conversation_id,
+                actor=actor,
+            )
+        )
+
+
+_SENTENCE_END = re.compile(r"(.+?[.!?…])\s+", re.S)
+
+
+async def sentences(tokens: AsyncIterator[str]) -> AsyncIterator[str]:
+    """Re-chunk a token stream into whole sentences (split only before whitespace)."""
+    buffer = ""
+    async for token in tokens:
+        buffer += token
+        while match := _SENTENCE_END.match(buffer):
+            if sentence := match.group(1).strip():
+                yield sentence
+            buffer = buffer[match.end() :]
+    if tail := buffer.strip():
+        yield tail
+
+
+def system_prompt(ctx: AgentContext) -> str:
+    facts = {
+        "guest": ctx.guest_name,
+        "language": ctx.language,
+        "open_cases": [
+            {
+                "case_id": c.case_id,
+                "title": c.title,
+                "next_step": c.next_step,
+                "steps": [{"text": s.text, "state": s.state} for s in c.steps],
+                "guest_line": c.guest_line,
+            }
+            for c in ctx.cases
+        ],
+        "knowledge": [{"title": k.title, "body": k.body} for k in ctx.kb],
+        "unit_facts": ctx.unit_facts,
+    }
+    data = mask_secrets(json.dumps(facts, ensure_ascii=False), ctx.secrets)
+    return (
+        "You are the voice assistant of an apartment operator, on a live call with a guest. "
+        "Answer in the guest's language in 1-3 short spoken sentences. Use ONLY the data below. "
+        "Say what is being done next, from the case. Never say door or keybox codes, money "
+        "amounts, refunds or promises, and never a time that is not in the data. "
+        f"If the guest wants money, a move or a hotel, or you are unsure, reply exactly "
+        f"'{HANDOVER_MARKER} <reason>'.\nDATA: {data}"
+    )
