@@ -27,19 +27,20 @@ export function GuestChat({ reservationId }: { reservationId: string }) {
 
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <div className="min-h-64 space-y-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="card flex min-h-64 flex-col gap-2" aria-live="polite">
+        {lines.length === 0 && <p className="m-auto text-sm text-muted">Write to us. We answer in seconds, in your language.</p>}
         {lines.map((line, i) => (
-          <p key={i} className={line.from === "guest" ? "text-right" : "text-accent"}>
+          <p key={i} className={`max-w-[85%] rounded-2xl px-3 py-2 ${line.from === "guest" ? "ml-auto bg-ink text-ink-inverse" : "bg-bg"}`}>
             {line.text}
           </p>
         ))}
-        {handover && <p className="text-sm text-slate-500">A colleague joins now.</p>}
+        {handover && <p className="text-sm text-muted">A colleague joins now.</p>}
       </div>
       <form action={send} className="flex gap-2">
-        <input name="text" placeholder="Write a message" className="flex-1 rounded border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
-        <button className="rounded bg-accent px-4 font-semibold text-white">Send</button>
+        <input name="text" aria-label="Message" placeholder="Write a message" className="field flex-1" />
+        <button className="btn btn-primary">Send</button>
       </form>
-      <button disabled className="w-full rounded-full bg-slate-300 py-4 text-lg font-bold text-white dark:bg-slate-700">
+      <button disabled className="btn btn-secondary h-14 w-full rounded-full text-sm">
         Call (voice comes with Gradium)
       </button>
     </div>

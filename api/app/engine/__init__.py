@@ -1,1 +1,1 @@
-"""Case engine, card matcher, escalation timer, metrics (E6-E8, E12)."""
+"""Case engine, card matcher, replay clock, append-only store and code masking (E4-E7, E11)."""

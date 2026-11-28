@@ -1,10 +1,11 @@
 import { StaffConsole } from "@/components/StaffConsole";
+import { PageHeader } from "@/components/ui";
 
 export default async function StaffPage({ params }: { params: Promise<{ rsv: string }> }) {
   const { rsv } = await params;
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Live call · {rsv}</h1>
+    <div>
+      <PageHeader eyebrow="Staff side" title="Live call" meta={rsv} />
       <StaffConsole reservationId={rsv} />
     </div>
   );

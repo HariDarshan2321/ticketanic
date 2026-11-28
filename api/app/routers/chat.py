@@ -1,3 +1,5 @@
+"""Guest chat: the Auto-mode guest agent over HTTP, one agent per reservation."""
+
 from datetime import datetime
 from typing import Literal
 

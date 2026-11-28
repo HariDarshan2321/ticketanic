@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { browserApi, type Evidence } from "@/lib/api";
 
@@ -14,26 +14,46 @@ export function EvidenceChip({ evidence }: { evidence: Evidence }) {
     setRecord(data?.record ?? { error: "source not found" });
   }
 
+  useEffect(() => {
+    if (record === null) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setRecord(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [record]);
+
   return (
     <>
       <button
         onClick={open}
-        className="rounded-full border border-slate-300 px-3 py-1 text-left text-xs hover:border-accent dark:border-slate-700"
+        className="rounded-full bg-surface px-3 py-1.5 text-left text-sm transition-shadow hover:shadow-[inset_0_0_0_9999px_var(--hover)]"
         title={`${evidence.source_file} · ${evidence.source_id}`}
       >
         {evidence.label}
       </button>
       {record !== null && (
-        <div className="fixed inset-y-0 right-0 z-10 w-full max-w-xl overflow-auto border-l border-slate-200 bg-white p-4 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-2 flex items-center">
-            <span className="font-mono text-xs text-slate-500">
-              {evidence.source_file} / {evidence.source_id}
-            </span>
-            <button onClick={() => setRecord(null)} className="ml-auto text-sm text-accent">
-              Close
-            </button>
+        <div className="fixed inset-0 z-30 flex justify-end bg-black/30" onClick={() => setRecord(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={evidence.label}
+            onClick={(e) => e.stopPropagation()}
+            className="h-full w-full max-w-xl overflow-auto bg-bg p-6 shadow-2xl"
+          >
+            <div className="mb-4 flex items-start gap-4">
+              <div className="min-w-0">
+                <div className="eyebrow break-all">
+                  {evidence.source_file} / {evidence.source_id}
+                </div>
+                <h2 className="mt-1 font-display text-lg font-medium">{evidence.label}</h2>
+              </div>
+              <button onClick={() => setRecord(null)} className="btn btn-secondary btn-sm ml-auto" autoFocus>
+                Close
+              </button>
+            </div>
+            <pre className="rounded-card bg-surface p-4 font-mono text-xs whitespace-pre-wrap">
+              {JSON.stringify(record, null, 2)}
+            </pre>
           </div>
-          <pre className="whitespace-pre-wrap text-xs">{JSON.stringify(record, null, 2)}</pre>
         </div>
       )}
     </>

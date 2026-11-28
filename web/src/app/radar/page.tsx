@@ -1,5 +1,6 @@
 import { ApiError } from "@/components/ApiError";
 import { CaseCard } from "@/components/CaseCard";
+import { EmptyState, PageHeader, SectionTitle } from "@/components/ui";
 import { type CaseSummary, serverApi, unwrap } from "@/lib/api";
 import { berlinTime } from "@/lib/format";
 
@@ -14,28 +15,33 @@ export default async function RadarPage() {
     return <ApiError error={error} />;
   }
   return (
-    <div className="space-y-6">
-      <div className="flex items-baseline gap-4">
-        <h1 className="text-2xl font-bold">Radar</h1>
-        <span className="font-mono text-slate-500">{berlinTime(radar.t)}</span>
+    <>
+      <PageHeader eyebrow="Operations" title="Radar" meta={berlinTime(radar.t)}>
+        Every open problem, with an owner and a next step. Fix it before the guest notices.
+      </PageHeader>
+      <div className="grid gap-8 md:grid-cols-2">
+        <Lane title="Above water" hint="A guest wrote" empty="No guest is waiting for an answer." cases={radar.above} />
+        <Lane title="Below water" hint="No guest has written yet" empty="Nothing found in the data right now." cases={radar.below} />
       </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <Lane title="Above water" hint="A guest wrote" cases={radar.above} />
-        <Lane title="Below water" hint="No guest has written yet" cases={radar.below} />
-      </div>
-    </div>
+    </>
   );
 }
 
-function Lane({ title, hint, cases }: { title: string; hint: string; cases: CaseSummary[] }) {
+function Lane({ title, hint, empty, cases }: { title: string; hint: string; empty: string; cases: CaseSummary[] }) {
   return (
-    <section className="space-y-3">
-      <h2 className="font-semibold">
-        {title} <span className="text-sm font-normal text-slate-500">· {hint} · {cases.length}</span>
-      </h2>
-      {cases.map((item) => (
-        <CaseCard key={item.case_id} item={item} />
-      ))}
+    <section aria-label={title}>
+      <SectionTitle title={title} count={cases.length} hint={hint} />
+      {cases.length === 0 ? (
+        <EmptyState title="All clear">{empty}</EmptyState>
+      ) : (
+        <ul className="space-y-3">
+          {cases.map((item) => (
+            <li key={item.case_id}>
+              <CaseCard item={item} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

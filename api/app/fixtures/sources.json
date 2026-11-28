@@ -158,6 +158,78 @@
         "invoiceTo": null
       },
       "cancellationPolicy": "non_refundable"
+    },
+    "rsv-c3c3c18f9dec": {
+      "resourceId": "rsv-c3c3c18f9dec",
+      "isCurrent": true,
+      "externalId": "99077328",
+      "unitResourceId": "unt-467bd4d4d64f",
+      "organisationId": "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
+      "userResourceId": null,
+      "sourcePms": "channel_manager",
+      "sourceConnectionId": "cm-main",
+      "channelName": "direct",
+      "channelId": 0,
+      "channelReservationId": "DIR-90257",
+      "listingName": "Kanalblick Work and Stay",
+      "lifecycleState": "during_stay",
+      "paymentState": "paid",
+      "reservationCreatedAt": "2026-11-05T11:02:00+01:00",
+      "arrivalDate": "2026-11-21",
+      "departureDate": "2026-12-03",
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "totalPrice": 1300.5,
+      "totalPaid": 1300.5,
+      "guest": {
+        "firstName": "Henrik",
+        "lastName": "Lund",
+        "fullName": "Henrik Lund",
+        "email": "henrik.lund@mail.example",
+        "phone": "+45 000 534 7949",
+        "reservationPagePhone": null,
+        "country": "DK",
+        "city": "Aarhus",
+        "address": null,
+        "zipCode": null,
+        "composition": {
+          "numberOfGuests": 1,
+          "adults": 1,
+          "children": 0,
+          "infants": 0,
+          "pets": 0
+        },
+        "identity": {
+          "identityVerified": false,
+          "externalAccountId": null,
+          "customerUserId": null,
+          "checkinEmail": null
+        },
+        "trip": {
+          "purposeOfTravel": "business",
+          "estimatedArrivalTime": null,
+          "estimatedDepartureTime": null
+        },
+        "preferredLanguage": "en"
+      },
+      "pricing": {
+        "accommodation": 1140,
+        "nightlyRate": 95,
+        "taxAmount": 85.5,
+        "cleaningFee": 75,
+        "securityDepositFee": 0,
+        "currency": "EUR",
+        "couponCode": null,
+        "extras": [],
+        "channelPricing": {
+          "commissionAmount": 0.0
+        }
+      },
+      "operationalData": {
+        "guestNotes": "Long stay rate. Remote worker.",
+        "invoiceTo": null
+      },
+      "cancellationPolicy": "flexible_until_7_days"
     }
   },
   "people.json": {
@@ -211,6 +283,220 @@
         {
           "type": "phone",
           "value": "+49 30 23125 986"
+        }
+      ],
+      "status": "active"
+    },
+    "6213096e4461829f8814e3d4": {
+      "_id": "6213096e4461829f8814e3d4",
+      "type": "Team",
+      "name": "guest_comm_de_at",
+      "description": "Guest Communication. Answers guests in all channels (Airbnb, Booking.com, email, phone, WhatsApp) for Germany and Austria.",
+      "parent": null,
+      "attributes": {
+        "availability": "Shifts 07:00 to 23:00 every day. 23:00 to 07:00 only one person on call by phone, messages wait until 07:00."
+      },
+      "contacts": [],
+      "status": "active"
+    },
+    "9b16942684b928b98f33f5f4": {
+      "_id": "9b16942684b928b98f33f5f4",
+      "type": "Team",
+      "name": "property_management_de",
+      "description": "Property Management Germany. Local team in Berlin: owners, technicians, cleaning partners, on site visits.",
+      "parent": null,
+      "attributes": {
+        "city": "Berlin",
+        "availability": "Mon to Fri 08:00 to 18:00. Weekend: one person on call for emergencies."
+      },
+      "contacts": [],
+      "status": "active"
+    },
+    "b3ec11eccd4788afec67f392": {
+      "_id": "b3ec11eccd4788afec67f392",
+      "type": "Team",
+      "name": "guest_experience",
+      "description": "Guest Experience. Compensation, refunds, reviews, escalated guests.",
+      "parent": null,
+      "attributes": {
+        "availability": "Mon to Fri 09:00 to 18:00."
+      },
+      "contacts": [],
+      "status": "active"
+    },
+    "d615bfffe2e77d0a4438ee2d": {
+      "_id": "d615bfffe2e77d0a4438ee2d",
+      "type": "Team",
+      "name": "central_ops",
+      "description": "Central Ops. Calendar, availability, relocations, channel listings (Airbnb, Booking.com, Expedia).",
+      "parent": null,
+      "attributes": {
+        "availability": "Mon to Sat 08:00 to 20:00."
+      },
+      "contacts": [],
+      "status": "active"
+    },
+    "80204b2637f39f058f9823c3": {
+      "_id": "80204b2637f39f058f9823c3",
+      "type": "Employee",
+      "name": "Lena Hartmann",
+      "description": "Guest Communication",
+      "parent": "6213096e4461829f8814e3d4",
+      "attributes": {
+        "languages": [
+          "de",
+          "en"
+        ],
+        "city": "Berlin",
+        "availability": "Sat and Sun early shift 07:00 to 15:00 this week"
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "lena.hartmann@arbio.example"
+        }
+      ],
+      "status": "active"
+    },
+    "ce9f5895823b3860b75d7bc8": {
+      "_id": "ce9f5895823b3860b75d7bc8",
+      "type": "Employee",
+      "name": "Tomás Ribeiro",
+      "description": "Guest Communication",
+      "parent": "6213096e4461829f8814e3d4",
+      "attributes": {
+        "languages": [
+          "en",
+          "pt",
+          "es"
+        ],
+        "city": "Berlin",
+        "availability": "Late shift 15:00 to 23:00"
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "tomas.ribeiro@arbio.example"
+        }
+      ],
+      "status": "active"
+    },
+    "919ae209cf23eb045146fd17": {
+      "_id": "919ae209cf23eb045146fd17",
+      "type": "Employee",
+      "name": "Aylin Demir",
+      "description": "Guest Communication",
+      "parent": "6213096e4461829f8814e3d4",
+      "attributes": {
+        "languages": [
+          "de",
+          "tr",
+          "en"
+        ],
+        "city": "Berlin",
+        "availability": "Weekdays"
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "aylin.demir@arbio.example"
+        }
+      ],
+      "status": "active"
+    },
+    "8f743b3dd2a2a18bd68c8663": {
+      "_id": "8f743b3dd2a2a18bd68c8663",
+      "type": "Employee",
+      "name": "Jonas Albrecht",
+      "description": "Property Manager Berlin",
+      "parent": "9b16942684b928b98f33f5f4",
+      "attributes": {
+        "languages": [
+          "de",
+          "en"
+        ],
+        "city": "Berlin",
+        "availability": "Mon to Fri. On call this weekend: Sophie"
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "jonas.albrecht@arbio.example"
+        },
+        {
+          "type": "phone",
+          "value": "+49 171 39200 55"
+        }
+      ],
+      "status": "active"
+    },
+    "ee1603d1d91df0af67ac0065": {
+      "_id": "ee1603d1d91df0af67ac0065",
+      "type": "Employee",
+      "name": "Sophie Wendt",
+      "description": "Field Ops Berlin, on site",
+      "parent": "9b16942684b928b98f33f5f4",
+      "attributes": {
+        "languages": [
+          "de",
+          "en",
+          "fr"
+        ],
+        "city": "Berlin",
+        "availability": "On call Sat 28.11. and Sun 29.11. Has a car and the spare keys box."
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "sophie.wendt@arbio.example"
+        },
+        {
+          "type": "phone",
+          "value": "+49 171 39200 53"
+        }
+      ],
+      "status": "active"
+    },
+    "326e4d325e96b1ed479694dd": {
+      "_id": "326e4d325e96b1ed479694dd",
+      "type": "Employee",
+      "name": "Priya Menon",
+      "description": "Guest Experience",
+      "parent": "b3ec11eccd4788afec67f392",
+      "attributes": {
+        "languages": [
+          "en",
+          "de"
+        ],
+        "city": "Berlin",
+        "availability": "Mon to Fri"
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "priya.menon@arbio.example"
+        }
+      ],
+      "status": "active"
+    },
+    "b98583a0916569eacd8924b7": {
+      "_id": "b98583a0916569eacd8924b7",
+      "type": "Employee",
+      "name": "Felix Brandt",
+      "description": "Central Ops, calendar and relocations",
+      "parent": "d615bfffe2e77d0a4438ee2d",
+      "attributes": {
+        "languages": [
+          "de",
+          "en"
+        ],
+        "city": "Berlin",
+        "availability": "Sat 09:00 to 17:00 this week"
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "felix.brandt@arbio.example"
         }
       ],
       "status": "active"
@@ -521,6 +807,223 @@
       "customFieldValues": {},
       "createdAt": "2025-03-14T09:12:00+01:00",
       "updatedAt": "2026-11-20T16:02:00+01:00"
+    },
+    "unt-467bd4d4d64f": {
+      "resourceId": "unt-467bd4d4d64f",
+      "layer": "unit",
+      "pmsId": "7001.7102.7203.7306",
+      "idReference": "LST-7306",
+      "parent": "7001.7102.7203",
+      "sku": "DE_BER_902_KANALBLICK_01_012",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 2,
+      "bedrooms": 1,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": 4.77,
+      "minNights": 2,
+      "maxNights": 90,
+      "maxChildrenAllowed": 2,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Kanalblick Work and Stay",
+        "headline": "Quiet one bedroom with a real desk, ideal for remote work",
+        "description": "Ground floor one bedroom apartment facing the inner courtyard, with a proper desk, an office chair and fast wifi.",
+        "unitNumber": "1.2",
+        "unitType": "apartment",
+        "area": 46,
+        "floor": 0,
+        "viewType": "courtyard",
+        "locationInBuilding": "Ground floor, second door on the right",
+        "beds": [
+          {
+            "name": "Bedroom",
+            "type": "queen",
+            "size": {
+              "width": 160,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Bedroom"
+          },
+          {
+            "name": "Living room with desk"
+          },
+          {
+            "name": "Kitchen"
+          },
+          {
+            "name": "Bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Basement",
+          "parking": null,
+          "laundry": "Washing machine in the kitchen"
+        },
+        "technical": {
+          "heating": "Floor heating, district heating",
+          "boiler": null,
+          "water": null,
+          "electrical": "Fuse box in the hallway cupboard"
+        },
+        "wifiDetails": {
+          "ssid": "KB12-5G",
+          "password": "••••",
+          "routerLocation": "Hallway cupboard, top shelf",
+          "instructions": "New router since 15.11.2026 (FRITZ!Box 5590 Fiber). Fiber, 500 Mbit."
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Remote workers love this one, wifi is important. Speed test at check: 480 Mbit (15.11.).",
+        "faqs": [
+          {
+            "title": "Wifi",
+            "description": "Network and password are in the check-in guide and on the card on the fridge.",
+            "category": "guest"
+          }
+        ],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "parking": null,
+        "checkInSteps": [
+          {
+            "resourceId": "cis-34ca20cb5789",
+            "order": 3,
+            "name": "Apartment door",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-0f071f95e6ad",
+                "type": "physical_key",
+                "instructions": "Apartment 1.2. Use the key from the key box."
+              }
+            ],
+            "lock": {
+              "type": "physical_key",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": null,
+              "subtype": null,
+              "solution": null,
+              "defaultCode": null,
+              "storageType": "keybox",
+              "storageBrand": "Master Lock 5441",
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-26fb757b979b",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway and bedroom",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-5bdcdd085228",
+          "type": "equipment",
+          "name": "Router",
+          "description": null,
+          "instructions": [],
+          "location": "Hallway cupboard, top shelf",
+          "brand": "AVM",
+          "model": "FRITZ!Box 5590 Fiber",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": "Replaced 15.11.2026, old one was a Vodafone Station",
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-8f7b09b001d2",
+          "type": "amenity",
+          "name": "Desk and office chair",
+          "description": null,
+          "instructions": [],
+          "location": "Living room",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-fa2bde5e6433",
+          "type": "equipment",
+          "name": "External monitor",
+          "description": null,
+          "instructions": [],
+          "location": "Living room",
+          "brand": "Dell",
+          "model": "P2422H",
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-1802d00709fd",
+          "type": "equipment",
+          "name": "Washing machine",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "Beko",
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2025-03-14T09:12:00+01:00",
+      "updatedAt": "2026-11-20T16:02:00+01:00"
     }
   },
   "cleaning_and_repairs.json": {
@@ -591,6 +1094,358 @@
       "date": "2026-11-28T09:11:00+01:00",
       "attachments": [],
       "sentBy": null
+    },
+    "65bf2e00-b1cc-475d-ade5-83342ab68f5b": {
+      "id": "65bf2e00-b1cc-475d-ade5-83342ab68f5b",
+      "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a",
+      "externalId": "406568037",
+      "body": "Hi Henrik, thank you for booking Kanalblick Work and Stay from 2026-11-21 to 2026-12-03! We will send you all check-in details two days before arrival.",
+      "isIncoming": false,
+      "isSeen": true,
+      "status": "sent",
+      "communicationType": "whatsapp",
+      "sentViaChannelManager": true,
+      "isAutomation": true,
+      "date": "2026-11-05T11:03:00+01:00",
+      "attachments": [],
+      "sentBy": "Arbio (automatic message)"
+    },
+    "ed63dcf0-347c-4377-a216-0b0c9b829b35": {
+      "id": "ed63dcf0-347c-4377-a216-0b0c9b829b35",
+      "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a",
+      "externalId": "406568038",
+      "body": "Hi Henrik, your stay at Kanalblick Work and Stay starts on 2026-11-21. Check-in from 15:00, check-out until 11:00.\nAddress: Am Kanalbogen 7, 12047 Berlin. Ground floor, second door on the right.\nBuilding door code: ••••\nKey box in the bike room (ground floor, right of the elevator), box 1.2, code ••••.\nWifi: KB12-5G / Kanal-7419-Blick\nIf you need anything, just reply to this message.",
+      "isIncoming": false,
+      "isSeen": true,
+      "status": "sent",
+      "communicationType": "whatsapp",
+      "sentViaChannelManager": true,
+      "isAutomation": true,
+      "date": "2026-11-19T10:00:00+01:00",
+      "attachments": [],
+      "sentBy": "Arbio (automatic message)"
+    },
+    "cbdf0ea2-a5d9-47e0-ac4f-6cddfbc28b76": {
+      "id": "cbdf0ea2-a5d9-47e0-ac4f-6cddfbc28b76",
+      "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a",
+      "externalId": "406568039",
+      "body": "Wifi is super fast, thanks!",
+      "isIncoming": true,
+      "isSeen": true,
+      "status": "sent",
+      "communicationType": "whatsapp",
+      "sentViaChannelManager": false,
+      "isAutomation": false,
+      "date": "2026-11-22T10:30:00+01:00",
+      "attachments": [],
+      "sentBy": null
+    },
+    "d7a6d024-a3fb-45eb-a408-bddb19d02d49": {
+      "id": "d7a6d024-a3fb-45eb-a408-bddb19d02d49",
+      "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a",
+      "externalId": "406568040",
+      "body": "Morning, the internet is down since about 8:30. I have a client call at 11:00.",
+      "isIncoming": true,
+      "isSeen": false,
+      "status": "sent",
+      "communicationType": "whatsapp",
+      "sentViaChannelManager": false,
+      "isAutomation": false,
+      "date": "2026-11-28T08:52:00+01:00",
+      "attachments": [],
+      "sentBy": null
+    },
+    "e25979ad-41a1-4c1d-a315-7106c51313d3": {
+      "id": "e25979ad-41a1-4c1d-a315-7106c51313d3",
+      "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a",
+      "externalId": "406568041",
+      "body": "Sorry about that! Please unplug the Vodafone Station in the hallway cupboard (black cable at the back), wait 30 seconds and plug it in again. It takes about 5 minutes until the lights are white.",
+      "isIncoming": false,
+      "isSeen": true,
+      "status": "sent",
+      "communicationType": "whatsapp",
+      "sentViaChannelManager": true,
+      "isAutomation": true,
+      "date": "2026-11-28T08:53:00+01:00",
+      "attachments": [],
+      "sentBy": "Auto-reply"
+    },
+    "24879989-6a75-4c00-ade4-0a2e19d9d75e": {
+      "id": "24879989-6a75-4c00-ade4-0a2e19d9d75e",
+      "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a",
+      "externalId": "406568042",
+      "body": "There is no Vodafone Station, there is a FRITZ!Box. I restarted it anyway, the Internet light stays off. Also my phone shows a network called Kanalblick-12 that I can't join, is that yours?",
+      "isIncoming": true,
+      "isSeen": false,
+      "status": "sent",
+      "communicationType": "whatsapp",
+      "sentViaChannelManager": false,
+      "isAutomation": false,
+      "date": "2026-11-28T09:20:00+01:00",
+      "attachments": [],
+      "sentBy": null
+    },
+    "0c16af49-65de-4d8e-a755-6152994ba923": {
+      "id": "0c16af49-65de-4d8e-a755-6152994ba923",
+      "conversationId": "b7edc63a-f913-46ce-ab86-2c344804546a",
+      "externalId": "406568043",
+      "body": "Thank you for checking. I have passed this on to my colleagues, they will get back to you shortly.",
+      "isIncoming": false,
+      "isSeen": true,
+      "status": "sent",
+      "communicationType": "whatsapp",
+      "sentViaChannelManager": true,
+      "isAutomation": true,
+      "date": "2026-11-28T09:21:00+01:00",
+      "attachments": [],
+      "sentBy": "Auto-reply"
+    }
+  },
+  "properties.json": {
+    "cty-a263a36bd223": {
+      "resourceId": "cty-a263a36bd223",
+      "layer": "city",
+      "pmsId": "7001",
+      "idReference": "BER",
+      "parent": null,
+      "city": "Berlin",
+      "country": "DE",
+      "nearby": [
+        {
+          "title": "BER Airport",
+          "description": "FEX or S9 to the city, about 35 to 45 minutes. Taxi about 55 to 70 EUR.",
+          "urls": [],
+          "images": [],
+          "type": "airport",
+          "subType": null
+        },
+        {
+          "title": "Berlin Hauptbahnhof",
+          "description": "Main train station. Regional and long distance trains.",
+          "urls": [],
+          "images": [],
+          "type": "central_station",
+          "subType": null
+        }
+      ],
+      "operationalInfo": {
+        "notes": "Shops are closed on Sundays in Berlin, except some at train stations (Hbf, Ostbahnhof, Friedrichstr). Spätis are open.\nCity tax (Übernachtungsteuer) 7.5% is collected through the booking.",
+        "faqs": [],
+        "checkInHints": null
+      }
+    },
+    "prp-2907a8a99479": {
+      "resourceId": "prp-2907a8a99479",
+      "layer": "property",
+      "pmsId": "7001.7102",
+      "idReference": "PRP-9020",
+      "parent": "7001",
+      "sku": "DE_BER_902_KANALBLICK",
+      "profile": {
+        "name": "Kanalblick",
+        "headline": "New build by the canal in Neukölln",
+        "description": "Modern building from 2019 right at the canal, with elevator and underground garage. Bars, Turkish market and the canal walk at the door.",
+        "address": {
+          "country": "DE",
+          "state": "Berlin",
+          "city": "Berlin",
+          "street": "Am Kanalbogen",
+          "houseNumber": "7",
+          "zipCode": "12047",
+          "geoLocation": {
+            "lat": 52.49,
+            "lng": 13.43
+          },
+          "fullAddress": "Am Kanalbogen 7, 12047 Berlin",
+          "publicAddress": "Am Kanalbogen, 12047 Berlin"
+        },
+        "smartLockCompatible": false,
+        "fees": [
+          {
+            "name": "Cleaning fee",
+            "amount": 75,
+            "currency": "EUR",
+            "type": "per_stay"
+          },
+          {
+            "name": "Garage space",
+            "amount": 15,
+            "currency": "EUR",
+            "type": "per_night"
+          }
+        ]
+      },
+      "accessInfo": {
+        "parking": {
+          "instructions": "Underground garage, entry from the side street (Kanalgasse). Only for apartments with a booked space.",
+          "video": null,
+          "numberOfSpaces": 1,
+          "parkingIncluded": false
+        },
+        "checkInSteps": []
+      },
+      "houseRules": {
+        "checkOutTime": "11:00",
+        "serviceRestrictions": null,
+        "checkOutInstructions": [
+          {
+            "name": "Keys",
+            "description": "Put the keys back into the key box and close it. Turn the dial."
+          }
+        ],
+        "garbageDisposal": {
+          "collectionSchedule": "Daily pick up by the building",
+          "wasteSeparationInfo": "Separate packaging, paper, organic, rest.",
+          "trashLocationInstructions": [
+            {
+              "name": "Bins",
+              "description": "Trash room in the basement, door next to the elevator, -1."
+            }
+          ],
+          "trashLocationVideo": null
+        },
+        "fireSafetyInstructions": [
+          {
+            "name": "Emergency",
+            "description": "Call 112. Emergency exits are marked green."
+          }
+        ],
+        "firstAidInstructions": []
+      },
+      "nearby": [
+        {
+          "title": "Canal walk",
+          "description": "Walk along the Landwehrkanal, Turkish market Tue and Fri.",
+          "urls": [],
+          "images": [],
+          "type": "attraction",
+          "subType": null
+        },
+        {
+          "title": "U8 Schönleinstraße",
+          "description": "8 minutes walk.",
+          "urls": [],
+          "images": [],
+          "type": "public_transport",
+          "subType": null
+        }
+      ],
+      "pointOfContacts": [
+        {
+          "firstName": "Mehmet",
+          "lastName": "Aksoy",
+          "email": "m.aksoy@aksoy-invest.example",
+          "phone": "+49 171 39200 72",
+          "type": "owner"
+        },
+        {
+          "firstName": "Dirk",
+          "lastName": "Sommer",
+          "email": "service@kanalbogen-hv.example",
+          "phone": "+49 30 23125 335",
+          "type": "property_manager_external"
+        },
+        {
+          "firstName": "Jonas",
+          "lastName": "Albrecht",
+          "email": "jonas.albrecht@arbio.example",
+          "phone": "+49 171 39200 55",
+          "type": "property_manager_arbio"
+        }
+      ],
+      "operationalInfo": {
+        "notes": "Owner Mr Aksoy, friendly, prefers WhatsApp. Building HV: Kanalbogen Hausverwaltung (Hr Sommer), garage gate and building door code are theirs.\nBuilding door code changes on the 1st of every month!! HV sends it by mail, somebody has to update the check-in guide.",
+        "faqs": [],
+        "checkInHints": null
+      },
+      "customFieldValues": {}
+    },
+    "bld-51c890fc63a9": {
+      "resourceId": "bld-51c890fc63a9",
+      "layer": "building",
+      "pmsId": "7001.7102.7203",
+      "idReference": "BLD-9021",
+      "parent": "7001.7102",
+      "profile": {
+        "wifiDetails": null,
+        "address": null,
+        "smartLockCompatible": false,
+        "photos": []
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-29b6540879d6",
+            "order": 1,
+            "name": "Building door",
+            "description": null,
+            "accessPoint": "building_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-4ecacd419ebe",
+                "type": "pin_code",
+                "instructions": "Type the building code on the keypad next to the bells and press #."
+              }
+            ],
+            "lock": {
+              "type": "keypad",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": "Siedle",
+              "subtype": null,
+              "solution": null,
+              "defaultCode": "••••",
+              "storageType": null,
+              "storageBrand": null,
+              "isVisible": true,
+              "additionalInfo": "Code is set by the building management and changes on the 1st of each month."
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          },
+          {
+            "resourceId": "cis-99b8101ff0e4",
+            "order": 2,
+            "name": "Key box",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-ad95731069c4",
+                "type": "key_box",
+                "instructions": "The key boxes are in the bike room, ground floor, door right of the elevator. Find the box with your apartment number and open it with the code from your check-in message."
+              }
+            ],
+            "lock": {
+              "type": "physical_key",
+              "classification": "primary",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": null,
+              "subtype": null,
+              "solution": null,
+              "defaultCode": null,
+              "storageType": "keybox",
+              "storageBrand": "Master Lock 5441",
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "nearby": [],
+      "operationalInfo": {
+        "notes": "Garage gate: remote control per space. Gate sometimes does not react when it is very cold, then press the remote 2 to 3 times and wait. Spare remote is with HV Sommer.",
+        "faqs": [],
+        "checkInHints": null
+      }
     }
   }
 }

@@ -1,19 +1,134 @@
 @import "tailwindcss";
 
-@theme {
-  --color-accent: #0e7490;
-  --color-accent-soft: #cffafe;
-  --color-urgent: #dc2626;
-  --color-high: #ea580c;
-  --color-medium: #ca8a04;
-  --color-low: #64748b;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
+/* Raw values follow arbio.com's main CSS; see web/BRAND.md. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f3f3f3;
+  --surface-strong: #e2e2e2;
+  --ink: #121212;
+  --ink-inverse: #ffffff;
+  --muted: #6b6b6b; /* Arbio's #939393 fails AA on white */
+  --line: rgb(18 18 18 / 0.1);
+  --hover: rgb(18 18 18 / 0.06);
+  --brand: #ddf299;
+  --brand-ink: #121212;
+  --ok: #3f6212;
+
+  --urgent: #b42318;
+  --urgent-soft: #fdecea;
+  --high: #b54708;
+  --high-soft: #fdf0e1;
+  --medium: #8a5a00;
+  --medium-soft: #fbf3d5;
+  --low: #4a4a4a;
+  --low-soft: #ececec;
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #161616;
+    --surface: #212121;
+    --surface-strong: #2c2c2c;
+    --ink: #ffffff;
+    --ink-inverse: #121212;
+    --muted: #a3a3a3;
+    --line: rgb(255 255 255 / 0.1);
+    --hover: rgb(255 255 255 / 0.08);
+    --ok: #bef264;
+
+    --urgent: #f97066;
+    --urgent-soft: #2a1715;
+    --high: #fdb022;
+    --high-soft: #2a2010;
+    --medium: #fec84b;
+    --medium-soft: #2a2410;
+    --low: #c8c8c8;
+    --low-soft: #2c2c2c;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-ink: var(--ink);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-ok: var(--ok);
+  --color-urgent: var(--urgent);
+  --color-urgent-soft: var(--urgent-soft);
+  --color-high: var(--high);
+  --color-high-soft: var(--high-soft);
+  --color-medium: var(--medium);
+  --color-medium-soft: var(--medium-soft);
+  --color-low: var(--low);
+  --color-low-soft: var(--low-soft);
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight text-balance;
+  }
+  :focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-ink;
+  }
+  ::selection {
+    @apply bg-brand text-brand-ink;
+  }
+}
+
+@layer components {
+  /* Arbio buttons: 40px, 8px radius, mono uppercase, hover is an inset tint. */
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 font-mono text-[0.8125rem] tracking-wide whitespace-nowrap uppercase transition-shadow duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+    box-shadow: inset 0 0 0 9999px transparent;
+  }
+  .btn:not(:disabled):hover {
+    box-shadow: inset 0 0 0 9999px var(--hover);
+  }
+  .btn-primary {
+    @apply bg-ink text-ink-inverse;
+  }
+  .btn-primary:not(:disabled):hover {
+    box-shadow: inset 0 0 0 9999px rgb(128 128 128 / 0.25);
+  }
+  .btn-secondary {
+    @apply bg-surface-strong text-ink;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-ink ring-1 ring-line ring-inset;
+  }
+  .btn-sm {
+    @apply h-8 px-3 text-xs;
+  }
+
+  .card {
+    @apply rounded-card bg-surface p-5;
+  }
+  .eyebrow {
+    @apply font-mono text-xs tracking-wide text-muted uppercase;
+  }
+  .field {
+    @apply h-11 w-full rounded-lg border border-line bg-bg px-3 text-ink placeholder:text-muted focus-visible:border-ink;
+  }
+  .link {
+    @apply font-medium text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-ink;
+  }
 }

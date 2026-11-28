@@ -19,13 +19,13 @@ export function ApproveButtons({ kind, id }: { kind: "kb" | "card"; id: string }
     setResult(res.data ? `${res.data.status} by ${res.data.approved_by}` : "failed");
   }
 
-  if (result) return <span className="text-sm text-slate-500">{result}</span>;
+  if (result) return <span className="text-sm text-muted" role="status">{result}</span>;
   return (
     <div className="flex gap-2">
-      <button onClick={() => decide("approve")} className="rounded bg-accent px-3 py-1.5 text-sm font-semibold text-white">
+      <button onClick={() => decide("approve")} className="btn btn-primary btn-sm">
         Approve
       </button>
-      <button onClick={() => decide("reject")} className="rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700">
+      <button onClick={() => decide("reject")} className="btn btn-ghost btn-sm">
         Reject
       </button>
     </div>

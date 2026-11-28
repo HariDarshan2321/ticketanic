@@ -1,8 +1,14 @@
 export function ApiError({ error }: { error: unknown }) {
   return (
-    <div className="rounded border border-urgent/40 bg-red-50 p-4 text-sm text-urgent dark:bg-red-950/30">
-      Could not reach the API. Start it with <code>make dev</code>.
-      <pre className="mt-2 whitespace-pre-wrap text-xs opacity-70">{String(error)}</pre>
+    <div role="alert" className="rounded-card border border-urgent/30 bg-urgent-soft p-5">
+      <p className="font-display text-lg font-medium text-urgent">Could not reach the API.</p>
+      <p className="mt-1 text-sm">
+        Check that it runs. Locally, start it with <code className="font-mono">make dev</code>.
+      </p>
+      <details className="mt-3 text-sm">
+        <summary className="cursor-pointer text-muted">Details</summary>
+        <pre className="mt-2 font-mono text-xs whitespace-pre-wrap text-muted">{String(error)}</pre>
+      </details>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/ui";
 import { type LiveClientMessage, type LiveServerMessage, type LiveTip, liveSocketUrl } from "@/lib/api";
 
 // TODO(W8): transcript comes from Gradium STT, not a text box; tips update while the guest talks.
@@ -45,29 +46,31 @@ export function StaffConsole({ reservationId }: { reservationId: string }) {
     <div className="grid gap-6 md:grid-cols-2">
       <section className="space-y-3">
         <div className="flex items-center gap-3">
-          <h2 className="font-semibold">Transcript</h2>
-          <span className={`text-xs ${connected ? "text-accent" : "text-urgent"}`}>{connected ? "live" : "offline"}</span>
-          <button onClick={toggle} className="ml-auto rounded border border-accent px-3 py-1 text-sm text-accent">
+          <h2 className="font-display text-lg font-medium">Transcript</h2>
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[0.6875rem] leading-none uppercase ${connected ? "bg-ok/15 text-ok" : "bg-urgent-soft text-urgent"}`}><span aria-hidden className="size-1.5 rounded-full bg-current" />{connected ? "live" : "offline"}</span>
+          <button onClick={toggle} className="ml-auto btn btn-ghost btn-sm ml-auto">
             {mode === "auto" ? "Auto: agent speaks" : "Assist: you speak"}
           </button>
         </div>
-        <div className="min-h-64 space-y-1 rounded border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-h-64 space-y-1 card text-sm">
+          {transcript.length === 0 && <p className="text-muted">Waiting for the guest to speak.</p>}
           {transcript.map((line, i) => (
             <p key={i}>{line}</p>
           ))}
         </div>
         <form action={say} className="flex gap-2">
-          <input name="text" placeholder="Simulate what the guest says" className="flex-1 rounded border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-900" />
-          <button className="rounded bg-accent px-4 font-semibold text-white">Say</button>
+          <input name="text" aria-label="Guest says" placeholder="Simulate what the guest says" className="field flex-1" />
+          <button className="btn btn-primary">Say</button>
         </form>
       </section>
       <section className="space-y-2">
-        <h2 className="font-semibold">Live tips</h2>
+        <h2 className="font-display text-lg font-medium">Live tips</h2>
+        {tips.length === 0 && <EmptyState title="No tips yet">Tips appear while the guest talks.</EmptyState>}
         {tips.map((tip, i) => (
-          <div key={i} className="rounded border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
-            <span className="mr-2 text-xs uppercase text-slate-500">{tip.kind}</span>
+          <div key={i} className="card text-sm">
+            <span className="eyebrow mr-2">{tip.kind}</span>
             {tip.text}
-            {tip.translation && <p className="mt-1 text-slate-500">{tip.translation}</p>}
+            {tip.translation && <p className="mt-1 text-muted">{tip.translation}</p>}
           </div>
         ))}
       </section>

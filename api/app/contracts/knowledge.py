@@ -1,3 +1,5 @@
+"""Knowledge-base revisions and the fixes that need a named approver."""
+
 from pydantic import Field
 
 from app.contracts.cards import ApprovalStatus
