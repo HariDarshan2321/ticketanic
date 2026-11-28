@@ -92,10 +92,15 @@ DELIVERY: dict[str, str] = {}
 
 
 def send_whatsapp(
-    to: str, text: str, *, case_id: str | None = None, step_id: str | None = None
+    to: str,
+    text: str,
+    *,
+    case_id: str | None = None,
+    step_id: str | None = None,
+    force_mock: bool = False,
 ) -> SentMessage:
     number = normalise_number(to)
-    if messages_mocked():
+    if force_mock or messages_mocked():
         message_uuid = f"mock-{uuid.uuid4()}"
         mocked = True
     else:

@@ -210,6 +210,31 @@ async def test_prefetch_loads_cases_kb_and_unit_facts_once():
 
 
 @pytest.mark.anyio
+async def test_new_problem_without_a_case_opens_one_with_the_guest_words():
+    provider = FixtureContextProvider()
+    agent = GuestAgent("rsv-000000000000", provider, llm=MockLLM(lambda _: "HANDOVER: unsure"))
+    assert (await agent.context()).main_case is None
+    _spoken, result = await _run(agent, "The radiator in the bedroom is broken and leaking.")
+    assert result.handover and result.case_id
+    types = [e.type for e in provider.case_events if e.case_id == result.case_id]
+    assert types[:3] == ["opened", "assigned", "prioritised"]
+    opened = provider.case_events[0].data
+    assert "radiator in the bedroom" in opened["evidence"][0]["label"]
+    assert provider.case_events[1].data["team"] == "property_management_de"
+    assert "next update by" in result.reply
+
+
+@pytest.mark.anyio
+async def test_italian_guest_gets_the_italian_handover_line():
+    from app.agent.guest import detect_language
+
+    assert detect_language("Ciao, non funziona la porta dell'appartamento") == "it"
+    agent = GuestAgent(ANNA, FixtureContextProvider(), llm=MockLLM(lambda _: "x"))
+    spoken, _ = await _run(agent, "Buongiorno, potete prenotare un hotel? Non è possibile così")
+    assert spoken[-1].startswith("Capisco.")
+
+
+@pytest.mark.anyio
 async def test_reply_language_follows_the_guest_not_the_booking():
     seen: list[str] = []
 

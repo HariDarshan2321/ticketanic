@@ -6,14 +6,16 @@ import logging
 import re
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Literal
 
 from app.agent.context import MASK, AgentContext, ContextProvider, KBEntry, mask_secrets
 from app.agent.llm import LLMRequest, LLMStream, Turn, default_llm
 from app.contracts import Case, CaseEvent, CaseEventType, Event
+from app.contracts.cases import Priority
 from app.contracts.common import BERLIN
+from app.engine.cases import case_id_for, due_at
 
 log = logging.getLogger(__name__)
 
@@ -124,6 +126,7 @@ _STOP_WORDS = {
     "fr": "je nous est pas le la les bonjour merci vous porte appartement une et ne",
     "es": "yo no es el los hola gracias puerta piso una y funciona que por",
     "pt": "eu não é o os olá obrigado obrigada porta uma e funciona que apartamento",
+    "it": "il la non è che di grazie ciao buongiorno porta funziona appartamento acqua sono",
     "en": "i the is not and we you please hello hi thanks door lock my it can does what how",
 }
 _LANGUAGE_WORDS = {lang: frozenset(words.split()) for lang, words in _STOP_WORDS.items()}
@@ -142,12 +145,36 @@ def guest_asks_for_human_decision(text: str) -> bool:
     return bool(_GUEST_ASKS_MONEY_MOVE_HOTEL.search(text))
 
 
+NEXT_UPDATE_LINE = {
+    "en": "We have opened a ticket; next update by {time}.",
+    "de": "Wir haben ein Ticket eröffnet; nächste Rückmeldung bis {time}.",
+    "fr": "Nous avons ouvert un dossier; prochaine mise à jour avant {time}.",
+    "es": "Hemos abierto una incidencia; próxima actualización antes de las {time}.",
+    "pt": "Abrimos um pedido; próxima atualização até às {time}.",
+    "it": "Abbiamo aperto una segnalazione; prossimo aggiornamento entro le {time}.",
+}
+_MAINTENANCE = re.compile(
+    r"(?i)(heat\w*|hot water|cold (water|shower)|boiler|radiator|leak\w*|broken|"
+    r"not working|power|electric\w*|lock\w*|door|wifi|wi-fi|internet|"
+    r"heizung|warmwasser|kaputt|defekt|chauffage|calefacción|riscaldamento|rotto)"
+)
+NEW_CASE_RULE = "GUEST"
+
+
+def classify_owner(text: str) -> tuple[str, Priority]:
+    """Owner team and priority for a problem the guest reports that no rule has seen."""
+    if _MAINTENANCE.search(text):
+        return "property_management_de", "high"
+    return "guest_comm_de_at", "medium"
+
+
 HANDOVER_LINE = {
     "en": "I understand. My colleague can decide this, I am connecting you now.",
     "de": "Ich verstehe. Das entscheidet meine Kollegin, ich verbinde Sie jetzt.",
     "fr": "Je comprends. Ma collègue peut décider cela, je vous mets en relation.",
     "es": "Entiendo. Mi compañera puede decidirlo, le paso con ella ahora.",
     "pt": "Compreendo. A minha colega pode decidir isso, vou passar-lhe a chamada agora.",
+    "it": "Capisco. La mia collega può decidere, la metto in contatto adesso.",
 }
 NO_CODE_LINE = {
     "en": "For safety I cannot say access codes here; a colleague sends them to you securely.",
@@ -155,6 +182,7 @@ NO_CODE_LINE = {
     "fr": "Par sécurité je ne donne pas de code ici; une collègue vous l'envoie en toute sécurité.",
     "es": "Por seguridad no puedo decir códigos aquí; una compañera se los envía de forma segura.",
     "pt": "Por segurança não posso dizer códigos aqui; uma colega envia-os de forma segura.",
+    "it": "Per sicurezza non posso dire codici qui; una collega glieli invia in modo sicuro.",
 }
 
 
@@ -207,6 +235,7 @@ class GuestAgent:
         self.history: list[Turn] = []
         self._context: asyncio.Task[AgentContext] | None = None
         self._spoken_language: str | None = None
+        self._new_case_due: datetime = datetime.now(BERLIN)
 
     def prefetch(self) -> asyncio.Task[AgentContext]:
         """Start loading cases + KB on the first partial words; idempotent within a turn."""
@@ -241,6 +270,47 @@ class GuestAgent:
                 case.case_id, "escalated", {"reason": reason, "summary": summary, "to": "staff"}
             )
 
+    async def open_guest_case(self, ctx: AgentContext, guest_text: str, reason: str) -> str:
+        """No case covers what the guest reports: open one with their words as evidence."""
+        now = datetime.now(BERLIN)
+        team, priority = classify_owner(guest_text)
+        case_id = case_id_for(NEW_CASE_RULE, [self.reservation_id, self.conversation_id])
+        words = mask_secrets(guest_text, ctx.secrets)
+        await self.add_case_event(
+            case_id,
+            "opened",
+            {
+                "rule": NEW_CASE_RULE,
+                "title": f"{ctx.guest_name or 'Guest'} reports: {words[:120]}",
+                "lane": "above",
+                "scope": "reservation",
+                "scope_ids": [self.reservation_id],
+                "unit_id": ctx.unit_id,
+                "building_id": ctx.building_id,
+                "card_id": None,
+                "steps": [
+                    {"id": "s1", "text": "Call the guest back", "owner": None, "state": "todo"}
+                ],
+                "evidence": [
+                    {
+                        "label": f"Guest said: {words}",
+                        "source_file": "conversations.json",
+                        "source_id": self.conversation_id,
+                    }
+                ],
+                "reason": reason,
+            },
+        )
+        await self.add_case_event(case_id, "assigned", {"team": team, "person": None})
+        due = due_at(priority, now)
+        await self.add_case_event(
+            case_id,
+            "prioritised",
+            {"priority": priority, "due_at": due.isoformat(), "why": "guest report"},
+        )
+        self._new_case_due = due
+        return case_id
+
     async def turn(self, text: str) -> AsyncIterator[AgentOutput]:
         """One guest turn: yields guarded sentences as they are ready, then a TurnResult."""
         ctx = await self.context()
@@ -262,12 +332,18 @@ class GuestAgent:
                 state.flag("low_confidence")
                 state.handover_reason = "no safe answer"
 
+        new_case_id = None
         if state.handover_reason:
             line = HANDOVER_LINE[lang]
+            if ctx.main_case is None:
+                new_case_id = await self.open_guest_case(ctx, text, state.handover_reason)
+                time_ = f"{self._new_case_due.astimezone(BERLIN):%H:%M}"
+                line += " " + NEXT_UPDATE_LINE[lang].format(time=time_)
             state.spoken.append(line)
             yield AgentSentence(line)
         reply = " ".join(state.spoken)
-        yield await self._finish(ctx, text, reply, state)
+        result = await self._finish(ctx, text, reply, state)
+        yield replace(result, case_id=new_case_id) if new_case_id else result
 
     async def _finish(
         self, ctx: AgentContext, guest_text: str, reply: str, state: _TurnState

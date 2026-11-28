@@ -46,6 +46,8 @@ NEXT_SENTENCE: dict[str, dict[str, str]] = {
         "esté confirmada.",
         "pt": "Compreendo que está frio. Estamos a marcar o técnico; digo-lhe a hora assim que "
         "estiver confirmada.",
+        "it": "Capisco che fa freddo. Stiamo prenotando il tecnico; le dico l'orario appena "
+        "confermato.",
     },
     "access": {
         "en": "I am sending you the access details by secure message right now.",
@@ -53,6 +55,7 @@ NEXT_SENTENCE: dict[str, dict[str, str]] = {
         "fr": "Je vous envoie les informations d'accès par message sécurisé tout de suite.",
         "es": "Le envío ahora los datos de acceso por mensaje seguro.",
         "pt": "Vou enviar-lhe agora os dados de acesso por mensagem segura.",
+        "it": "Le invio adesso i dati di accesso con un messaggio sicuro.",
     },
     "wifi": {
         "en": "Let us check the router together. Can you see it from where you are?",
@@ -60,6 +63,7 @@ NEXT_SENTENCE: dict[str, dict[str, str]] = {
         "fr": "Vérifions le routeur ensemble. Le voyez-vous d'où vous êtes?",
         "es": "Revisemos el router juntos. ¿Lo ve desde donde está?",
         "pt": "Vamos verificar o router juntos. Consegue vê-lo daí?",
+        "it": "Controlliamo insieme il router. Riesce a vederlo da lì?",
     },
     "decision": {
         "en": "I understand. I am checking this with my colleague and call you back within "
@@ -68,6 +72,7 @@ NEXT_SENTENCE: dict[str, dict[str, str]] = {
         "fr": "Je comprends. Je vérifie avec ma collègue et je vous rappelle dans 15 minutes.",
         "es": "Entiendo. Lo consulto con mi compañera y le llamo en 15 minutos.",
         "pt": "Compreendo. Vou confirmar com a minha colega e ligo-lhe dentro de 15 minutos.",
+        "it": "Capisco. Verifico con la mia collega e la richiamo entro 15 minuti.",
     },
     "generic": {
         "en": "Thank you, I have noted this. Let me check your booking.",
@@ -75,6 +80,7 @@ NEXT_SENTENCE: dict[str, dict[str, str]] = {
         "fr": "Merci, je l'ai noté. Je regarde votre réservation.",
         "es": "Gracias, lo he anotado. Voy a revisar su reserva.",
         "pt": "Obrigado, anotei. Vou verificar a sua reserva.",
+        "it": "Grazie, ho annotato. Controllo la sua prenotazione.",
     },
 }
 

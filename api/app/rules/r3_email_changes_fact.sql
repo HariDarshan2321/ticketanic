@@ -53,6 +53,15 @@ WITH
       ON d.entity_id = c.entity_id
     GROUP BY c.value
   ),
+  heating AS (
+    -- a building with any unit on its own boiler is not covered by building management
+    SELECT u.parent AS building_id,
+           if(countIf(h.value = 'own_boiler') > 0, 'own_boiler', 'central') AS kind
+    FROM (SELECT entity_id, value AS parent FROM f WHERE attribute = 'parent') AS u
+    INNER JOIN (SELECT entity_id, value FROM f WHERE attribute = 'heating') AS h
+      ON h.entity_id = u.entity_id
+    GROUP BY u.parent
+  ),
   affected AS (
     SELECT o.building_id AS building_id,
            groupUniqArray((concat(s.guest_name, ' in ', u.name, ', ', s.arrival, ' to ', s.departure),
@@ -78,6 +87,7 @@ SELECT
     'attributes', arrayStringConcat(groupArray(o.attribute), ','),
     'guests', toString(length(any(a.guests))),
     'owner_team', any(tm.team),
+    'heating', coalesce(any(ht.kind), 'central'),
     'priority', if(length(any(a.guests)) > 0, 'high', 'medium')
   ) AS data
 FROM outage AS o
@@ -86,5 +96,6 @@ LEFT JOIN layers AS p ON p.entity_id = if(startsWith(o.building_id, 'prp-'), o.b
 LEFT JOIN layers AS cty ON cty.entity_id = p.parent
 LEFT JOIN teams AS tm ON tm.city = cty.name
 LEFT JOIN affected AS a ON a.building_id = o.building_id
+LEFT JOIN heating AS ht ON ht.building_id = o.building_id
 GROUP BY o.building_id
 ORDER BY o.building_id

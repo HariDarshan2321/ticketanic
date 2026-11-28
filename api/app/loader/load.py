@@ -25,6 +25,13 @@ class Rows:
     messages: list[list[Any]] = field(default_factory=list)
 
 
+def heating_kind(text: str | None) -> str | None:
+    if not text:
+        return None
+    low = text.lower()
+    return "own_boiler" if "boiler" in low or "therme" in low else "central"
+
+
 class _Builder:
     def __init__(self, pack: Pack) -> None:
         self.pack = pack
@@ -107,6 +114,8 @@ class _Builder:
                 self.fact(rid, "parent", self.h.parent(rid), ts, name)
                 self.fact(rid, "notes", notes, ts, name)
                 self.fact(rid, "max_occupancy", r.get("maxOccupancy"), ts, name)
+                technical = profile.get("technical") or {}
+                self.fact(rid, "heating", heating_kind(technical.get("heating")), ts, name)
                 address = profile.get("address") or {}
                 if address.get("street"):
                     street = f"{address['street']} {address.get('houseNumber') or ''}".strip()
