@@ -1,7 +1,8 @@
 import { ApiError } from "@/components/ApiError";
 import { ApproveButtons } from "@/components/ApproveButtons";
 import { EmptyState, PageHeader, SectionTitle } from "@/components/ui";
-import { serverApi, unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api";
+import { serverApi } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
 

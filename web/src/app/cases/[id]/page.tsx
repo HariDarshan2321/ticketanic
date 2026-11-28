@@ -5,7 +5,8 @@ import { DueBadge, OwnerChip, PriorityBadge, ScopeTag } from "@/components/badge
 import { CaseActions } from "@/components/CaseActions";
 import { EvidenceChip } from "@/components/EvidenceChip";
 import { EmptyState, SectionTitle } from "@/components/ui";
-import { serverApi, unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api";
+import { serverApi } from "@/lib/server-api";
 import { berlinTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";

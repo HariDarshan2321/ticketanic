@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     fallback: bool = False
     data_dir: Path = REPO_DIR / "data" / "arbio" / "data"
     playbooks_dir: Path = API_DIR / "playbooks"
-    web_origin: str = "http://localhost:3000"
+    web_origin: str = "http://localhost:3000"  # comma-separated; the first one decides Secure
     session_secret: SecretStr = SecretStr("dev-only-change-me")
 
     clickhouse_host: str = "localhost"
@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     vonage_whatsapp_sandbox_number: str = ""
     vonage_mock: bool = True
     tavily_api_key: SecretStr = SecretStr("")
+
+    @property
+    def web_origins(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.web_origin.split(",") if o.strip()]
+
+    @property
+    def secure_cookies(self) -> bool:
+        return self.web_origins[0].startswith("https://")
 
 
 @lru_cache

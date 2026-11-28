@@ -101,15 +101,15 @@ def test_session_rejects_tampered_and_expired():
     assert session.decode("garbage", now=1000) is None
 
 
-def test_login_and_verify_flow_sets_cookie(client, live_password):
-    login = client.post("/auth/login", json={"username": "lena", "password": "correct horse"})
+def test_login_and_verify_flow_sets_cookie(anon, live_password):
+    login = anon.post("/auth/login", json={"username": "lena", "password": "correct horse"})
     assert login.status_code == 200
     request_id = login.json()["request_id"]
-    verified = client.post("/auth/verify", json={"request_id": request_id, "code": "123456"})
+    verified = anon.post("/auth/verify", json={"request_id": request_id, "code": "123456"})
     assert verified.status_code == 200
     cookie = verified.headers["set-cookie"]
     assert "HttpOnly" in cookie and "SameSite=lax" in cookie
-    assert session.decode(client.cookies[session.SESSION_COOKIE]).name == "Lena Hartmann"
+    assert session.decode(anon.cookies[session.SESSION_COOKIE]).name == "Lena Hartmann"
 
 
 def test_login_wrong_password(client, live_password):

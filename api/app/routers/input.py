@@ -2,11 +2,12 @@
 
 from fastapi import APIRouter, HTTPException, status
 
+from app.auth.session import STAFF_ONLY
 from app.contracts import Event, InputRequest, InputResponse
 from app.engine.mask import mask_record
 from app.settings import SNAPSHOT_AT, get_settings
 
-router = APIRouter(tags=["engine"])
+router = APIRouter(tags=["engine"], dependencies=STAFF_ONLY)
 
 KIND_TO_EVENT = {
     "guest_message": "guest_msg",

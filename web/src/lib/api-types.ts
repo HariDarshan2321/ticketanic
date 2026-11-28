@@ -175,6 +175,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Me */
+        get: operations["me_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/live-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Live Ticket
+         * @description Short-lived ticket for the staff /live WebSocket, which runs on the API origin.
+         */
+        post: operations["live_ticket_auth_live_ticket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kb": {
         parameters: {
             query?: never;
@@ -766,6 +820,19 @@ export interface components {
              */
             ts: string;
         };
+        /** LiveTicket */
+        LiveTicket: {
+            /**
+             * Ticket
+             * @description Pass as `?ticket=` on the staff /live WebSocket.
+             */
+            ticket: string;
+            /**
+             * Expires In
+             * @description Seconds until the ticket expires.
+             */
+            expires_in: number;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Username */
@@ -777,6 +844,11 @@ export interface components {
         LoginResponse: {
             /** Request Id */
             request_id: string;
+        };
+        /** LogoutResponse */
+        LogoutResponse: {
+            /** Ok */
+            ok: boolean;
         };
         /** Message */
         Message: {
@@ -1084,7 +1156,9 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -1117,7 +1191,9 @@ export interface operations {
             path: {
                 case_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -1148,7 +1224,9 @@ export interface operations {
             path: {
                 case_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1183,7 +1261,9 @@ export interface operations {
             path: {
                 case_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1218,7 +1298,9 @@ export interface operations {
             path: {
                 case_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1254,7 +1336,9 @@ export interface operations {
                 file: string;
                 source_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -1283,7 +1367,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1316,7 +1402,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -1329,6 +1417,15 @@ export interface operations {
                     "application/json": components["schemas"]["ReplayState"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     post_replay_replay_post: {
@@ -1336,7 +1433,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1430,6 +1529,88 @@ export interface operations {
             };
         };
     };
+    me_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionUser"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogoutResponse"];
+                };
+            };
+        };
+    };
+    live_ticket_auth_live_ticket_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveTicket"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_kb_kb_get: {
         parameters: {
             query?: {
@@ -1437,7 +1618,9 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -1468,7 +1651,9 @@ export interface operations {
             path: {
                 entry_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1503,7 +1688,9 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -1534,7 +1721,9 @@ export interface operations {
             path: {
                 card_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1602,7 +1791,9 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody?: never;
         responses: {
@@ -1613,6 +1804,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoiceToken"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
