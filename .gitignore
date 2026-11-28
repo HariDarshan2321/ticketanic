@@ -5,3 +5,12 @@ node_modules/
 .venv/
 __pycache__/
 .DS_Store
+.pytest_cache/
+.ruff_cache/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+data/arbio/
+*.pem
+*.key

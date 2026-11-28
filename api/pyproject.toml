@@ -1,0 +1,41 @@
+[project]
+name = "ticketanic-api"
+version = "0.1.0"
+description = "Ticketanic API: guest problems spotted, owned, dispatched and closed."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.162.7",
+    "uvicorn[standard]==0.54.0",
+    "pydantic==2.14.3",
+    "pydantic-settings==2.16.3",
+    "clickhouse-connect==1.12.0",
+    "httpx==0.28.1",
+    "pyyaml==6.0.3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.5",
+]
+
+[tool.uv]
+package = false
+# Supply-chain guard: never resolve a release younger than two weeks before the hackathon.
+exclude-newer = "2026-11-14T00:00:00Z"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "ASYNC", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

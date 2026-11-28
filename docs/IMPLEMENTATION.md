@@ -155,17 +155,24 @@ guest voice ─► Gradium streaming STT (partial text every ~80 ms frame, seman
 ```
 ticketanic/
   api/
-    loader/        load data pack → events, facts
-    extract/       Gemini prompts + JSON schemas
-    rules/         R1..R8 as SQL + tests with fixtures
-    cards/         playbook YAML (seeded from HOW_WE_WORK)
-    engine/        case engine, escalation timer, replay clock
-    agent/         guest agent + copilot
-    integrations/  vonage.py, gradium.py, tavily.py
-    auth/          password + Vonage Verify
-  web/             Next.js app
-  docs/            architecture.md, partner-tech.md, api.md, aikido-report.md, demo-script.md
-  docker-compose.yml, .env.example, README.md
+    app/
+      contracts/     shared Pydantic models (change by reviewed PR only)
+      db/            schema.sql + ClickHouse client
+      loader/        load data pack → events, facts
+      replay/        situations → timed replay events
+      rules/         R1..R8 as SQL + runner
+      engine/        case engine, card matcher, escalation timer, clock
+      cards/         load + validate playbook YAML
+      extract/       Gemini prompts + JSON schemas
+      agent/         guest agent + copilot + learning loop
+      integrations/  vonage.py, gradium.py, tavily.py
+      auth/          password + Vonage Verify
+      routers/       FastAPI routes (stubs serve app/fixtures while USE_FIXTURES=true)
+    playbooks/       playbook YAML (seeded from HOW_WE_WORK)
+    tests/
+  web/               Next.js app
+  docs/              architecture.md, partner-tech.md, api.md, security.md, judging.md
+  docker-compose.yml, .env.example, Makefile, README.md
 ```
 
 ---

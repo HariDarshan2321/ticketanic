@@ -29,7 +29,7 @@ Done when: everyone can run the empty app, ClickHouse answers `SELECT 1`, a test
 
 Every event: `ts` (DateTime64 Europe/Berlin), `seq` (UInt64, global counter), `kind`, `entity_ids` (Array(String): rsv-/unt-/bld-/prp-/cty-/sml- ids), `payload` (JSON string), `source_file`, `source_id`, `actor`.
 
-### 1.2 ClickHouse DDL (`api/db/schema.sql`)
+### 1.2 ClickHouse DDL (`api/app/db/schema.sql`)
 ```sql
 CREATE TABLE events (
   ts DateTime64(3,'Europe/Berlin'), seq UInt64, kind LowCardinality(String),
@@ -78,7 +78,9 @@ FROM facts WHERE ts <= {T:DateTime64(3)} GROUP BY entity_id, attribute
 ```
 SLA from HOW_WE_WORK: urgent = now, high = 2 h, medium = same working day, low = 24 h.
 
-### 1.4 Playbook card schema (`api/cards/*.yaml`)
+Code: `api/app/contracts/cases.py` (`Case`, `CaseSummary`, `CaseEvent`). Added beyond the JSON above: `city`, `building_id`, `child_ids`. `case_events.type` is one of: `opened, scoped, assigned, prioritised, dispatched, accepted, step_done, replanned, split, evidence_added, guest_told, escalated, closed`.
+
+### 1.4 Playbook card schema (`api/playbooks/*.yaml`)
 ```yaml
 id: lock_battery_before_arrival
 version: 1
@@ -122,11 +124,13 @@ source: "HOW_WE_WORK §6; kne-c0ef2ad3446e"
 | POST | `/webhooks/vonage/inbound` | A | WhatsApp replies (text "1", voice note) |
 | POST | `/webhooks/vonage/status` | A | delivery status |
 
+Typed request/response bodies: `api/app/contracts/api.py`. `/radar` returns `{t, above[], below[]}`. Generated schema: `docs/openapi.json` (`make openapi`); a test fails if it drifts from the code.
+
 ---
 
 ## 2. Engine (E)
 
-- [ ] **E1 Loader** `api/loader/load.py`
+- [ ] **E1 Loader** `api/app/loader/load.py`
   Read all JSON files; write one `events` row per record with its real timestamp (bookings `createdAt`/arrival, messages `date`, emails `receivedAt`, jobs `scheduledDate+scheduledTime` / `finishedAt`, lock devices `lastSeenAt`). Write `facts` for structured fields:
   - unit: `amenity:<name>` = status; `notes` = `operationalInfo.notes`; `max_occupancy`
   - lock: `battery` = `batteryLevel`, `provider`, `unit` (via `checkInSteps[].lock.smartLockResourceId`)
@@ -136,10 +140,10 @@ source: "HOW_WE_WORK §6; kne-c0ef2ad3446e"
   - knowledge: seed `kb_revisions` revision 1 from `knowledge.json` (`latestRevision.bodyMarkdown`, `links`)
   - people: team, languages, city, raw `availability` text
   Done when: re-running gives the same row counts; `counts` match `_meta.json`.
-- [ ] **E2 Hierarchy** `api/loader/hierarchy.py` — map unit → building → property → city using `parent` = `pmsId` of the layer above. Helper `ancestors(entity_id)`. Done when: `unt-04d1cfc2733a` resolves to Lindenhof building, property and Berlin.
-- [ ] **E3 Situations → replay events** `api/replay/situations.py` — each `whatCanStillHappen` item becomes a pending event `{at, kind, by, text, refs}`. Items whose text starts with **"If "** are **conditional**: they fire only when the operator clicks Fire, or when a matching case action exists (for example a step "call Haustechnik Kowalczyk" marked done). Done when: S01 shows 7 events, 4 conditional.
-- [ ] **E4 Replay clock** `api/engine/clock.py` — `now()` returns replay time; `POST /replay {t}` jumps; play mode advances in steps; every new event runs the pipeline (E5 → E7). Same code path as live input. Done when: jumping from 10:00 to 23:59 fires S02 events in order.
-- [ ] **E5 Rules** `api/rules/*.sql` + `api/rules/runner.py` — each rule is a parameterised SQL over `facts`/`events` at time T returning hits `{rule, scope, scope_ids, evidence[]}`. Build order R1, R2, R3, R4, R6, R8, then R5, R7.
+- [ ] **E2 Hierarchy** `api/app/loader/hierarchy.py` — map unit → building → property → city using `parent` = `pmsId` of the layer above. Helper `ancestors(entity_id)`. Done when: `unt-04d1cfc2733a` resolves to Lindenhof building, property and Berlin.
+- [ ] **E3 Situations → replay events** `api/app/replay/situations.py` — each `whatCanStillHappen` item becomes a pending event `{at, kind, by, text, refs}`. Items whose text starts with **"If "** are **conditional**: they fire only when the operator clicks Fire, or when a matching case action exists (for example a step "call Haustechnik Kowalczyk" marked done). Done when: S01 shows 7 events, 4 conditional.
+- [ ] **E4 Replay clock** `api/app/engine/clock.py` — `now()` returns replay time; `POST /replay {t}` jumps; play mode advances in steps; every new event runs the pipeline (E5 → E7). Same code path as live input. Done when: jumping from 10:00 to 23:59 fires S02 events in order.
+- [ ] **E5 Rules** `api/app/rules/*.sql` + `api/app/rules/runner.py` — each rule is a parameterised SQL over `facts`/`events` at time T returning hits `{rule, scope, scope_ids, evidence[]}`. Build order R1, R2, R3, R4, R6, R8, then R5, R7.
   - **R1** vendor_b lock battery < 20 AND a reservation on that unit arrives today AND arrival time ≥ (night cover start − 1 h). Night cover from people (`guest_comm` night on-call).
   - **R2** same `attribute` for one entity (or KB text vs unit notes) with two different values → hit. Seed a small list of comparable attributes: backup code, router, door code, amenity status vs KB claim.
   - **R3** fact extracted from an email (A3) differs from KB/building fact for the same building.
@@ -148,10 +152,10 @@ source: "HOW_WE_WORK §6; kne-c0ef2ad3446e"
   - **R8** same fault on same unit within 30 days; next reservation arrives on a unit with an open case; promise with due date passed.
   - **R5** two non-cancelled paid reservations overlap on one unit; extension request vs next arrival.
   - **R7** next guest count/pets/items vs unit notes and cleaning job notes; unpaid fee extras.
-  Done when: each rule has a pytest with a fixture from the data pack (`api/rules/tests/`), and **no situation id appears in code**.
-- [ ] **E6 Card matcher** `api/engine/cards.py` — load approved cards; map a rule hit to a card (`trigger_rule` + `match`). No card → case opens with `card_id=null` and goes to the copilot.
-- [ ] **E7 Case engine** `api/engine/cases.py` — on each hit or event: open, update, re-scope, split (parent/child), re-prioritise; compute `due_at` from SLA; pick person (`on_call` from people availability, `cleaner_on_site` from today's cleaning jobs). All writes are `case_events`. Done when: S01 16:45 event produces 3 child cases (guest / unit / next guest).
-- [ ] **E8 Escalation timer** `api/engine/escalation.py` — checks `escalate_at` against replay time; moves owner; writes `escalated`. Done when: "Sophie does not answer" moves owner after the card's minutes.
+  Done when: each rule has a pytest with a fixture from the data pack (`api/tests/rules/`), and **no situation id appears in code**.
+- [ ] **E6 Card matcher** `api/app/engine/cards.py` — load approved cards; map a rule hit to a card (`trigger_rule` + `match`). No card → case opens with `card_id=null` and goes to the copilot.
+- [ ] **E7 Case engine** `api/app/engine/cases.py` — on each hit or event: open, update, re-scope, split (parent/child), re-prioritise; compute `due_at` from SLA; pick person (`on_call` from people availability, `cleaner_on_site` from today's cleaning jobs). All writes are `case_events`. Done when: S01 16:45 event produces 3 child cases (guest / unit / next guest).
+- [ ] **E8 Escalation timer** `api/app/engine/escalation.py` — checks `escalate_at` against replay time; moves owner; writes `escalated`. Done when: "Sophie does not answer" moves owner after the card's minutes.
 - [ ] **E9 Unread chats → cases** — every conversation with `hasUnreadMessages=true` gets a case (above lane) unless it is a thank-you (A3 classifies). Done when: 13 cases from 14 unread chats.
 - [ ] **E10 Live input** `POST /input` — validates and writes an event, then runs the pipeline. Done when: setting Studio 11 battery to 60 removes the S02 card; adding an overlapping booking creates an R5 card.
 - [ ] **E11 Radar + case API** — `/radar`, `/cases/{id}`, `/sources/...`. Mask door codes in responses unless the user role allows.
@@ -176,19 +180,19 @@ source: "HOW_WE_WORK §6; kne-c0ef2ad3446e"
 
 ## 4. AI + integrations (A)
 
-- [ ] **A1 Gemini client** `api/extract/gemini.py` — one wrapper: model name from env, JSON-schema structured output (see ai.google.dev structured-output docs), retries, timeout, **recorded-fallback switch** (`FALLBACK=1` returns saved responses).
-- [ ] **A2 Gradium client** `api/integrations/gradium.py` — server: create short-lived browser token (`GET /voice/token`); STT WebSocket `wss://api.gradium.ai/api/speech/asr` (set `json_config.language`, use `flush` for end of turn); TTS WebSocket `/api/speech/tts` streaming. Done when: say a sentence → text → spoken reply round trip works; measure latency.
-- [ ] **A3 Extraction** `api/extract/` — schemas and prompts:
+- [ ] **A1 Gemini client** `api/app/extract/gemini.py` — one wrapper: model name from env, JSON-schema structured output (see ai.google.dev structured-output docs), retries, timeout, **recorded-fallback switch** (`FALLBACK=1` returns saved responses).
+- [ ] **A2 Gradium client** `api/app/integrations/gradium.py` — server: create short-lived browser token (`GET /voice/token`); STT WebSocket `wss://api.gradium.ai/api/speech/asr` (set `json_config.language`, use `flush` for end of turn); TTS WebSocket `/api/speech/tts` streaming. Done when: say a sentence → text → spoken reply round trip works; measure latency.
+- [ ] **A3 Extraction** `api/app/extract/` — schemas and prompts:
   - `email_facts`: {building_ref, attribute, new_value, valid_from, valid_until, summary} (heating works, new door code, owner out of office, offer amount)
   - `message_claims`: {speaker, claims[{attribute, value, entity_hint}], promises[{text, due}], is_thanks}
   - `job_note_facts`: {unit, what_changed[{attribute, new_value}], fault_code, follow_up}
   - `field_reply`: {accepted, done, facts[], issues[]}
   - `availability`: people free text → {on_call_windows[], weekdays, city} (run once, staff can correct)
   Done when: the heating email yields "front building heating off Sat 08:00–~16:00"; job 31906841 yields router = FRITZ!Box 5590, SSID KB12-5G.
-- [ ] **A4 Vonage Messages** `api/integrations/vonage.py` — `send_whatsapp(to, text)` with a mock mode; inbound webhook parses text replies ("1" = accept, "2" = cannot) and **voice notes** (download audio → Gradium STT → A3 `field_reply` → event `field_voice`). Done when: real phone reply changes owner; voice note closes a step.
-- [ ] **A5 Vonage Verify** `api/auth/verify.py` — Verify v2 SMS workflow (JWT auth): start on login, check code. Done when: login needs the code.
-- [ ] **A6 Tavily** `api/integrations/tavily.py` — `search_hotels(near_address)`, `search_outage(provider, postcode)`; results stored as evidence with URL. Wording on screen: "candidate hotels".
-- [ ] **A7 Guest agent (Auto mode)** `api/agent/guest.py`
+- [ ] **A4 Vonage Messages** `api/app/integrations/vonage.py` — `send_whatsapp(to, text)` with a mock mode; inbound webhook parses text replies ("1" = accept, "2" = cannot) and **voice notes** (download audio → Gradium STT → A3 `field_reply` → event `field_voice`). Done when: real phone reply changes owner; voice note closes a step.
+- [ ] **A5 Vonage Verify** `api/app/auth/verify.py` — Verify v2 SMS workflow (JWT auth): start on login, check code. Done when: login needs the code.
+- [ ] **A6 Tavily** `api/app/integrations/tavily.py` — `search_hotels(near_address)`, `search_outage(provider, postcode)`; results stored as evidence with URL. Wording on screen: "candidate hotels".
+- [ ] **A7 Guest agent (Auto mode)** `api/app/agent/guest.py`
   1. Identify reservation (conversation id / phone).
   2. **On first partial transcript:** prefetch open cases for stay + unit + building, KB for unit → building → property → city (latest approved revision), unit facts.
   3. On end of turn: Gemini streaming with tools `get_case`, `get_kb`, `add_case_event`, `request_handover`.
@@ -196,9 +200,9 @@ source: "HOW_WE_WORK §6; kne-c0ef2ad3446e"
   5. Stream sentences to Gradium TTS (voice) or return text (chat).
   6. Log guest words as `guest_msg` events (claims, not facts).
   Done when: Anna asks "any news?" → real next step from her case; asks for a hotel → handover.
-- [ ] **A8 Copilot (Assist mode)** `api/agent/copilot.py` — on each transcript update (debounced ~1 s): detected facts, matching card, next sentence (guest's language + agent's language), lookups. Pushed over `/live` WebSocket. Also used for chat cases without a card.
-- [ ] **A9 Playbook cards** `api/cards/` — write with the mentor from HOW_WE_WORK: §6 lockout (lock battery), §7 broken item / own boiler, §8 wifi, §9 not clean, §10 move + double booking, §11 building emergency (5/15/60 min), §1 late checkout, §3 extension; drafts for pests, noise, pets, platform disputes ("needs Arbio approval").
-- [ ] **A10 Knowledge learning** `api/agent/learn.py` — on R2/R3/R4 hit: Gemini drafts corrected KB text + evidence → `kb_revisions` status `pending` → approve → `approved` (new revision, approver name) → guest agent reads it next turn. Done when: Henrik's router question flips from wrong to right after approval in one session.
+- [ ] **A8 Copilot (Assist mode)** `api/app/agent/copilot.py` — on each transcript update (debounced ~1 s): detected facts, matching card, next sentence (guest's language + agent's language), lookups. Pushed over `/live` WebSocket. Also used for chat cases without a card.
+- [ ] **A9 Playbook cards** `api/playbooks/` — write with the mentor from HOW_WE_WORK: §6 lockout (lock battery), §7 broken item / own boiler, §8 wifi, §9 not clean, §10 move + double booking, §11 building emergency (5/15/60 min), §1 late checkout, §3 extension; drafts for pests, noise, pets, platform disputes ("needs Arbio approval").
+- [ ] **A10 Knowledge learning** `api/app/agent/learn.py` — on R2/R3/R4 hit: Gemini drafts corrected KB text + evidence → `kb_revisions` status `pending` → approve → `approved` (new revision, approver name) → guest agent reads it next turn. Done when: Henrik's router question flips from wrong to right after approval in one session.
 - [ ] **A11 Card learning** — when a case closes with `card_id=null`: Gemini drafts a card from its `case_events` → `cards` status `draft` → approve → active on the next matching hit.
 - [ ] **A12 Aikido** — connect the GitHub repo (read-only), scan, fix findings, save before/after to `docs/aikido-report.md`.
 

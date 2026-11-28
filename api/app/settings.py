@@ -1,0 +1,47 @@
+from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+API_DIR = Path(__file__).resolve().parent.parent
+REPO_DIR = API_DIR.parent
+SNAPSHOT_AT = datetime(2026, 11, 28, 10, 0, tzinfo=ZoneInfo("Europe/Berlin"))
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(REPO_DIR / ".env", API_DIR / ".env"), env_file_encoding="utf-8", extra="ignore"
+    )
+
+    use_fixtures: bool = True
+    fallback: bool = False
+    data_dir: Path = REPO_DIR / "data" / "arbio" / "data"
+    playbooks_dir: Path = API_DIR / "playbooks"
+    web_origin: str = "http://localhost:3000"
+    session_secret: SecretStr = SecretStr("dev-only-change-me")
+
+    clickhouse_host: str = "localhost"
+    clickhouse_port: int = 8443
+    clickhouse_user: str = "default"
+    clickhouse_password: SecretStr = SecretStr("")
+    clickhouse_database: str = "ticketanic"
+    clickhouse_secure: bool = True
+
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-2.5-flash"
+    gradium_api_key: SecretStr = SecretStr("")
+    vonage_api_key: str = ""
+    vonage_api_secret: SecretStr = SecretStr("")
+    vonage_application_id: str = ""
+    vonage_private_key_path: Path | None = None
+    vonage_whatsapp_sandbox_number: str = ""
+    vonage_mock: bool = True
+    tavily_api_key: SecretStr = SecretStr("")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
