@@ -2565,6 +2565,11 @@
           "tts_url": {
             "type": "string",
             "title": "Tts Url"
+          },
+          "mocked": {
+            "type": "boolean",
+            "title": "Mocked",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -2646,10 +2651,14 @@
           "type": {
             "enum": [
               "transcript",
-              "tip",
+              "transcript_partial",
+              "agent_text",
+              "agent_audio",
               "agent_reply",
+              "tip",
               "handover",
-              "mode"
+              "mode",
+              "error"
             ],
             "title": "Type",
             "type": "string"
@@ -2692,6 +2701,44 @@
             ],
             "default": null,
             "title": "Mode"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "base64 PCM16 mono (agent_audio)",
+            "title": "Audio"
+          },
+          "sample_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Rate"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "guest stopped -> first agent output",
+            "title": "Latency Ms"
           }
         },
         "required": [
