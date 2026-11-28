@@ -1,3 +1,5 @@
+"""Staff login: password, then Vonage Verify code, then a signed session cookie."""
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.auth import session

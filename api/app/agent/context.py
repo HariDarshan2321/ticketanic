@@ -32,6 +32,8 @@ class AgentContext(BaseModel):
     cases: list[Case] = Field(default_factory=list)
     kb: list[KBEntry] = Field(default_factory=list)
     unit_facts: dict[str, str] = Field(default_factory=dict)
+    address: str | None = None
+    city: str | None = None
     secrets: list[str] = Field(
         default_factory=list, description="Door/keybox code values; never sent or spoken."
     )
@@ -53,7 +55,7 @@ class AgentContext(BaseModel):
 
 
 class ContextProvider(Protocol):
-    """Implemented with fixtures here; the engine supplies a ClickHouse-backed one."""
+    """Only a fixture-backed implementation exists; a ClickHouse-backed one is planned."""
 
     async def load(self, reservation_id: str) -> AgentContext: ...
 
@@ -84,8 +86,15 @@ def mask_secrets(text: str, secrets: list[str]) -> str:
 class FixtureContextProvider:
     """Reads app/fixtures; writes go to in-memory lists so tests can inspect them."""
 
-    def __init__(self, kb_store: KBStore | None = None) -> None:
+    def __init__(
+        self,
+        kb_store: KBStore | None = None,
+        sources: dict[str, dict[str, dict[str, Any]]] | None = None,
+        cases: list[Case] | None = None,
+    ) -> None:
         self._kb_store = kb_store
+        self._sources = sources
+        self._cases = cases
         self.events: list[Event] = []
         self.case_events: list[CaseEvent] = []
         self._seq = itertools.count(100_000)
@@ -94,29 +103,38 @@ class FixtureContextProvider:
         return next(self._seq)
 
     async def load(self, reservation_id: str) -> AgentContext:
-        src = fixtures.sources()
+        src = self._sources if self._sources is not None else fixtures.sources()
+        all_cases = self._cases if self._cases is not None else fixtures.cases()
         rsv = src.get("reservations.json", {}).get(reservation_id, {})
         guest = rsv.get("guest", {})
         unit_id = rsv.get("unitResourceId")
-        cases = [c for c in fixtures.cases() if _touches(c, reservation_id, unit_id)]
-        building_id = next((c.building_id for c in cases if c.building_id), None)
-        scope = {i for i in (unit_id, building_id) if i}
+        unit = src.get("units.json", {}).get(unit_id or "", {})
+        cases = [c for c in all_cases if _touches(c, reservation_id, unit_id)]
+        ancestors = _ancestors(src, unit)
+        building_id = next(
+            (a["resourceId"] for a in ancestors if a.get("layer") == "building"),
+            next((c.building_id for c in cases if c.building_id), None),
+        )
+        scope = {i for i in (unit_id, building_id, *(a["resourceId"] for a in ancestors)) if i}
         kb = [
             KBEntry(
                 entry_id=entry_id,
                 title=rec["latestRevision"]["title"],
                 body=rec["latestRevision"]["bodyMarkdown"],
-                scope_id=link["resourceId"],
+                scope_id=linked[0],
             )
             for entry_id, rec in src.get("knowledge.json", {}).items()
-            if rec.get("status") == "published"
-            for link in rec.get("links", [])
-            if link.get("resourceId") in scope
+            if rec.get("status") == "published" and rec.get("aiEligible", True)
+            if (
+                linked := [
+                    k["resourceId"] for k in rec.get("links", []) if k["resourceId"] in scope
+                ]
+            )
         ]
         kb = _with_approved_revisions(kb, self._store(), scope)
-        unit = src.get("units.json", {}).get(unit_id or "", {})
         facts = _unit_facts(unit, rsv)
         secrets = extract_secrets([*(k.body for k in kb), *facts.values()])
+        address, city = _address(src.get("properties.json", {}), unit.get("parent"))
         return AgentContext(
             reservation_id=reservation_id,
             guest_name=guest.get("firstName"),
@@ -127,6 +145,8 @@ class FixtureContextProvider:
             kb=kb,
             unit_facts=facts,
             secrets=secrets,
+            address=address,
+            city=city,
         )
 
     def _store(self) -> KBStore:
@@ -164,11 +184,37 @@ def _with_approved_revisions(kb: list[KBEntry], store: KBStore, scope: set[str])
     return out
 
 
+def _ancestors(
+    src: dict[str, dict[str, dict[str, Any]]], unit: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """Building, property and city above a unit, through the `parent` pmsId chain."""
+    by_pms = {r.get("pmsId"): r for r in src.get("properties.json", {}).values()}
+    out: list[dict[str, Any]] = []
+    parent = unit.get("parent")
+    while (rec := by_pms.get(parent)) is not None and rec not in out:
+        out.append(rec)
+        parent = rec.get("parent")
+    return out
+
+
 def _touches(case: Case, reservation_id: str, unit_id: str | None) -> bool:
     ids = set(case.scope_ids)
     return case.status == "open" and (
         reservation_id in ids or (unit_id is not None and unit_id in ids)
     )
+
+
+def _address(
+    properties: dict[str, dict[str, Any]], parent: str | None
+) -> tuple[str | None, str | None]:
+    by_pms = {p.get("pmsId"): p for p in properties.values()}
+    address = city = None
+    while parent and (node := by_pms.get(parent)):
+        addr = (node.get("profile") or {}).get("address") or {}
+        address = address or addr.get("publicAddress") or addr.get("fullAddress")
+        city = city or node.get("city") or addr.get("city")
+        parent = node.get("parent")
+    return address, city
 
 
 def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
@@ -192,5 +238,5 @@ def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
 
 @cache
 def get_context_provider() -> ContextProvider:
-    """FastAPI dependency; the engine swaps in its ClickHouse provider here."""
+    """FastAPI dependency; the swap point for a ClickHouse-backed provider."""
     return FixtureContextProvider()

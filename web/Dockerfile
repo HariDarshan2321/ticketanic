@@ -8,10 +8,10 @@ FROM node:24-slim AS build
 RUN corepack enable
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
-# API_URL and NEXT_PUBLIC_API_WS_URL come from .env.production (scripts/deploy-web.sh); an ENV here would override it.
+# API URLs come from deploy.env (scripts/deploy-web.sh); an ENV here would override .env.production.
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN pnpm build
+RUN if [ -f deploy.env ]; then cp deploy.env .env.production; fi && pnpm build
 
 FROM node:24-slim
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000

@@ -86,7 +86,22 @@ def _leaks_code(sentence: str, ctx: AgentContext) -> bool:
         return True
     if _CODE_CONTEXT.search(sentence) or _SPELLED_DIGITS.search(sentence):
         return True
-    return any(not _YEAR.match(m.group(0)) for m in _LONG_NUMBER.finditer(sentence))
+    grounded = {n for n in _known_numbers(ctx) if n not in ctx.secrets}
+    return any(
+        not _YEAR.match(m.group(0)) and m.group(0) not in grounded
+        for m in _LONG_NUMBER.finditer(sentence)
+    )
+
+
+def _known_numbers(ctx: AgentContext) -> set[str]:
+    """Model numbers like 'FRITZ!Box 5590' from approved KB text; codes are excluded by caller."""
+    texts = [*(k.body for k in ctx.kb), *(k.title for k in ctx.kb), *ctx.unit_facts.values()]
+    return {
+        m.group(0)
+        for t in texts
+        for m in _LONG_NUMBER.finditer(t)
+        if not _CODE_CONTEXT.search(t[max(0, m.start() - 40) : m.end()])
+    }
 
 
 def check_sentence(sentence: str, ctx: AgentContext) -> GuardResult:
@@ -278,7 +293,9 @@ class GuestAgent:
         )
 
     async def _guarded_stream(self, ctx: AgentContext, state: _TurnState) -> AsyncIterator[str]:
-        request = LLMRequest(system=system_prompt(ctx), history=list(self.history), context=ctx)
+        request = LLMRequest(
+            system=system_prompt(ctx, self.lang(ctx)), history=list(self.history), context=ctx
+        )
         lang = self.lang(ctx)
         try:
             async with asyncio.timeout(LLM_TIMEOUT_S):
@@ -344,7 +361,7 @@ async def sentences(tokens: AsyncIterator[str]) -> AsyncIterator[str]:
         yield tail
 
 
-def system_prompt(ctx: AgentContext) -> str:
+def system_prompt(ctx: AgentContext, reply_language: str | None = None) -> str:
     facts = {
         "guest": ctx.guest_name,
         "language": ctx.language,
@@ -364,7 +381,8 @@ def system_prompt(ctx: AgentContext) -> str:
     data = mask_secrets(json.dumps(facts, ensure_ascii=False), ctx.secrets)
     return (
         "You are the voice assistant of an apartment operator, on a live call with a guest. "
-        "Answer in the guest's language in 1-3 short spoken sentences. Use ONLY the data below. "
+        f"Answer in the language the guest wrote in ('{reply_language or ctx.language}'), not "
+        "the booking language, in 1-3 short spoken sentences. Use ONLY the data below. "
         "Say what is being done next, from the case. Never say door or keybox codes, money "
         "amounts, refunds or promises, and never a time that is not in the data. "
         f"If the guest wants money, a move or a hotel, or you are unsure, reply exactly "

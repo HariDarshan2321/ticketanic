@@ -1,3 +1,5 @@
+"""Vonage inbound and status webhooks; the signature is checked first."""
+
 import logging
 from typing import Annotated, Any
 

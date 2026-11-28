@@ -1,5 +1,6 @@
 import { ApiError } from "@/components/ApiError";
 import { ReplayPanel } from "@/components/ReplayPanel";
+import { PageHeader } from "@/components/ui";
 import { unwrap } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
 
@@ -13,10 +14,11 @@ export default async function ReplayPage() {
     return <ApiError error={error} />;
   }
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Replay</h1>
-      <p className="text-sm text-slate-500">Events that start with “If” only happen when someone acts. Fire them by hand.</p>
+    <>
+      <PageHeader eyebrow="Demo" title="Replay">
+        Play the weekend again. Events that start with “If” only happen when someone acts. Fire them by hand.
+      </PageHeader>
       <ReplayPanel initial={state} />
-    </div>
+    </>
   );
 }

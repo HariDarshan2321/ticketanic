@@ -1,3 +1,5 @@
+"""Append-only event and fact rows, as stored in ClickHouse."""
+
 from typing import Any, Literal
 
 from pydantic import Field

@@ -1,3 +1,5 @@
+"""Knowledge-base fixes: list them and approve, edit or reject by name."""
+
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
