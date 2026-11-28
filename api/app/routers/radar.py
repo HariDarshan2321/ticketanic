@@ -23,7 +23,7 @@ def get_radar(t: Annotated[Ts | None, Query(description="Replay time.")] = None)
     from app.engine.clock import get_clock
 
     clock = get_clock()
-    clock.ensure_started()
+    clock.refresh()
     at = t or clock.state().t
     open_cases = [summary(masked(c)) for c in cases_at(clock.store, at) if c.status == "open"]
     order = {"urgent": 0, "high": 1, "medium": 2, "low": 3}

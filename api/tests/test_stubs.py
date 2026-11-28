@@ -84,8 +84,8 @@ def test_unknown_case_is_404(client):
 
 
 def test_stubs_answer_501_without_fixtures(client, no_fixtures):
-    body = {"reason": "test", "close_as": "closed"}
-    assert client.post("/cases/c-000000000000/close", json=body).status_code == 501
+    body = {"kind": "note", "text": "test"}
+    assert client.post("/input", json=body).status_code == 501
 
 
 def test_live_socket_starts_with_mode(client):

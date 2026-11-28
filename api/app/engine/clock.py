@@ -26,7 +26,21 @@ REPLAY_HOURS = 15
 DEFAULT_SPEED = 60.0
 
 
+# Escalation deadlines in (after, until].
+Timers = Callable[[Store, datetime, datetime], list[datetime]]
+# Takes new field replies into the store at t; returns changed case ids.
+Drain = Callable[[Store, datetime, set[str]], list[str]]
+
+
 def _noop(_store: Store, _t: datetime) -> list[str]:
+    return []
+
+
+def _no_timers(_store: Store, _after: datetime, _until: datetime) -> list[datetime]:
+    return []
+
+
+def _no_drain(_store: Store, _t: datetime, _seen: set[str]) -> list[str]:
     return []
 
 
@@ -37,10 +51,15 @@ class ReplayClock:
         pack: Pack,
         pipeline: Pipeline = _noop,
         speed: float = DEFAULT_SPEED,
+        timers: Timers = _no_timers,
+        drain: Drain = _no_drain,
         wall: Callable[[], float] = time.monotonic,
     ) -> None:
         self.store = store
         self.pipeline = pipeline
+        self.timers = timers
+        self.drain = drain
+        self._seen: set[str] = set()
         self.hierarchy = Hierarchy.from_pack(pack)
         self.events = pending_events(pack)
         self._context = situation_refs(pack)
@@ -52,6 +71,7 @@ class ReplayClock:
         self._playing_since: float | None = None
         self._written: dict[str, datetime] = self._already_written()
         self._lock = threading.RLock()
+        self.lock = self._lock
         self._started = False
 
     # --- state ----------------------------------------------------------------------------
@@ -171,13 +191,26 @@ class ReplayClock:
         for item in due:
             self._write(item, item.at)
         # Fired "If" events written ahead of the clock become visible now too.
-        moments = sorted(
-            {ts for ts in self._written.values() if previous < ts <= target} | {target}
-        )
-        for moment in moments:
+        moments = {ts for ts in self._written.values() if previous < ts <= target} | {target}
+        done: set[datetime] = set()
+        while pending := sorted(m for m in moments if m not in done):
+            moment = pending[0]
             self._t = moment
             self.pipeline(self.store, moment)
+            done.add(moment)
+            # Escalation deadlines set by this run (or earlier) must fire at their own time.
+            moments |= set(self.timers(self.store, moment, target))
         self._t = target
+
+    def refresh(self) -> list[str]:
+        """Start, catch up while playing, and take in new WhatsApp replies at the current time."""
+        with self._lock:
+            self.ensure_started()
+            self.tick()
+            changed = self.drain(self.store, self._t, self._seen)
+            if changed:
+                changed += self.pipeline(self.store, self._t)
+            return changed
 
 
 _clock: ReplayClock | None = None
@@ -189,8 +222,11 @@ def get_clock() -> ReplayClock:
     global _clock
     with _clock_lock:
         if _clock is None:
-            from app.engine.pipeline import run_pipeline
+            from app.engine.actions import drain_field_events
+            from app.engine.pipeline import run_pipeline, timers
 
             pack = read_pack(get_settings().data_dir)
-            _clock = ReplayClock(get_store(), pack, pipeline=run_pipeline)
+            _clock = ReplayClock(
+                get_store(), pack, pipeline=run_pipeline, timers=timers, drain=drain_field_events
+            )
         return _clock

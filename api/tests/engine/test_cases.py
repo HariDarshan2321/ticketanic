@@ -26,7 +26,8 @@ def test_r1_and_r2_open_one_studio_case_at_snapshot(store, pack):
     case = _studio_case(store, clock.start)
     assert case.card_id == "lock_battery_before_arrival"
     assert case.lane == "below" and case.priority == "high"
-    assert case.owner.team == "property_management_de" and case.owner.person == "Sophie Wendt"
+    assert case.owner.team == "property_management_de" and case.owner.person is None
+    assert {s.owner for s in case.steps} == {"Sophie Wendt"}  # suggested until she accepts
     assert case.due_at == T("2026-11-28T12:00:00+01:00")  # high = 2 h
     assert case.building_id == "bld-c4dd6b9eba2c" and case.city == "Berlin"
     assert "22:00" in (case.next_step or "")

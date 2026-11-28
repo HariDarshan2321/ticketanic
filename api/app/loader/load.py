@@ -264,6 +264,7 @@ class _Builder:
             pid, attrs = p["_id"], p.get("attributes") or {}
             team = by_id.get(p.get("parent") or "", {}).get("name")
             night = night_window(attrs.get("availability"))
+            contacts = p.get("contacts") or []
             for attribute, value in (
                 ("kind", p.get("type")),
                 ("name", p.get("name")),
@@ -274,6 +275,7 @@ class _Builder:
                 ("availability", attrs.get("availability")),
                 ("night_cover_start", night[0] if night else None),
                 ("night_cover_end", night[1] if night else None),
+                ("phone", next((c["value"] for c in contacts if c.get("type") == "phone"), None)),
             ):
                 self.fact(pid, attribute, value, ts, name, etype="person")
 

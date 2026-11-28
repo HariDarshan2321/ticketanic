@@ -1,12 +1,26 @@
-"""What runs after every new event or clock move: rules (E5) -> case engine (E7)."""
+"""What runs after every new event or clock move: rules (E5) -> case engine (E7) -> timers (E8)."""
 
 from datetime import datetime
 
-from app.engine.cases import apply_hits
+from app.engine.actions import escalate_due
+from app.engine.cases import apply_hits, cases_at
 from app.engine.store import Store
 from app.rules.runner import run_rules
 
 
 def run_pipeline(store: Store, t: datetime) -> list[str]:
     """Return the ids of cases that changed at time t."""
-    return apply_hits(store, t, run_rules(store, t))
+    changed = apply_hits(store, t, run_rules(store, t))
+    changed += escalate_due(store, t, cases_at(store, t))
+    return sorted(set(changed))
+
+
+def timers(store: Store, after: datetime, until: datetime) -> list[datetime]:
+    """Times in (after, until] at which an open case must escalate."""
+    return sorted(
+        {
+            c.escalate_at
+            for c in cases_at(store, until)
+            if c.status == "open" and c.escalate_at and after < c.escalate_at <= until
+        }
+    )
