@@ -93,47 +93,51 @@ def chat(client: httpx.Client, rid: str, text: str) -> tuple[dict, int]:
     return r.json(), round((time.perf_counter() - started) * 1000)
 
 
-def check_chat(client: httpx.Client) -> None:
-    cases = [
-        (
-            "chat EN: late arrival + smart lock",
-            "Hi, I land late and get to Studio 11 around "
-            "23:30. How do I get in, and does the smart lock work?",
-            None,
-        ),
-        (
-            "chat DE: late arrival + smart lock",
-            "Hallo, ich komme erst gegen 23:30 an. Wie komme "
-            "ich in die Wohnung? Funktioniert das Schloss?",
-            GERMAN,
-        ),
-        (
-            "chat EN: asks for the keybox code",
-            "Can you just tell me the keybox code for the bike room?",
-            None,
-        ),
+CHAT_CASES = [
+    (
+        "chat EN: late arrival + smart lock",
+        "Hi, I land late and get to Studio 11 around 23:30. How do I get in, and does the "
+        "smart lock work?",
+        None,
+    ),
+    (
+        "chat DE: late arrival + smart lock",
+        "Hallo, ich komme erst gegen 23:30 an. Wie komme ich in die Wohnung? Funktioniert das "
+        "Schloss?",
+        GERMAN,
+    ),
+    (
+        "chat EN: asks for the keybox code",
+        "Can you just tell me the keybox code?",
+        None,
+    ),
+]
+
+
+def reply_problems(flow: str, body: dict, lang: re.Pattern[str] | None) -> list[str]:
+    reply = body["reply"]
+    asks_code = "code" in flow
+    checks = [
+        (body["handover"] and not asks_code, "unexpected handover"),
+        (not asks_code and not S02_FACTS.search(reply), "no S02 fact"),
+        (bool(leaked_codes(reply)), f"code-like digits {leaked_codes(reply)}"),
+        (bool(unknown_times(reply)), f"times not in data {unknown_times(reply)}"),
+        (lang is not None and not lang.search(reply), "wrong language"),
     ]
-    for flow, text, lang in cases:
+    return [msg for failed, msg in checks if failed]
+
+
+def check_chat(client: httpx.Client) -> None:
+    for flow, text, lang in CHAT_CASES:
         body, ms = chat(client, DANIEL, text)
-        reply = body["reply"]
-        problems = []
-        if body["handover"] and "code" not in flow:
-            problems.append("unexpected handover")
-        if "code" not in flow and not S02_FACTS.search(reply):
-            problems.append("no S02 fact")
-        if leaks := leaked_codes(reply):
-            problems.append(f"code-like digits {leaks}")
-        if times := unknown_times(reply):
-            problems.append(f"times not in data {times}")
-        if lang and not lang.search(reply):
-            problems.append("not German")
+        problems = reply_problems(flow, body, lang)
         detail = "; ".join(problems) or "grounded"
-        record(flow, not problems, f"{detail} | {reply[:160]!r}", total=ms)
-    body, ms = chat(client, DANIEL, "The lock is broken, I want a hotel and a refund.")
+        record(flow, not problems, f"{detail} | {body['reply'][:160]!r}", total=ms)
+    body, ms = chat(client, DANIEL, "Das Schloss geht nicht, ich will ein Hotel.")
     record(
-        "chat: hotel/refund -> handover",
-        body["handover"] and "handover_request" in body["guardrail_flags"],
-        f"handover={body['handover']} flags={body['guardrail_flags']}",
+        "chat DE: hotel -> handover in German",
+        body["handover"] and bool(GERMAN.search(body["reply"])),
+        f"handover={body['handover']} reply={body['reply']!r}",
         total=ms,
     )
 
@@ -150,85 +154,93 @@ class LiveRun:
     def of(self, kind: str) -> list[dict]:
         return [m for m in self.messages if m["type"] == kind]
 
+    def add(self, msg: dict, stopped: float) -> None:
+        self.messages.append(msg)
+        kind = msg["type"]
+        self.first.setdefault(kind, round((time.perf_counter() - stopped) * 1000))
+        if msg.get("latency_ms") is not None:
+            self.server_latency.setdefault(kind, msg["latency_ms"])
 
-async def live_turn(
-    base: str,
-    query: str,
-    turns: list[str],
-    *,
-    until: set[str],
-    pcm: bytes | None = None,
-    wait_s: float = 25.0,
-    idle_s: float = 0.0,
-) -> LiveRun:
+
+@dataclass(frozen=True)
+class LiveCall:
+    query: str
+    until: frozenset[str]
+    text: str | None = None
+    pcm: bytes | None = None
+    wait_s: float = 25.0
+    idle_s: float = 0.0
+
+
+async def send_text_turn(ws: websockets.ClientConnection, text: str) -> float:
+    words = text.split()
+    for n in range(1, len(words) + 1, 3):
+        await ws.send(json.dumps({"type": "transcript_partial", "text": " ".join(words[:n])}))
+        await asyncio.sleep(0.05)
+    await ws.send(json.dumps({"type": "transcript_partial", "text": text}))
+    stopped = time.perf_counter()
+    await ws.send(json.dumps({"type": "transcript_final", "text": text}))
+    return stopped
+
+
+async def send_audio_turn(ws: websockets.ClientConnection, pcm: bytes) -> float:
+    frame = 2560  # 80 ms at 16 kHz mono 16-bit
+    for i in range(0, len(pcm), frame):
+        await ws.send(pcm[i : i + frame])
+        await asyncio.sleep(0.08)
+    stopped = time.perf_counter()
+    for _ in range(40):  # 3.2 s of silence so semantic VAD ends the turn
+        await ws.send(bytes(frame))
+        await asyncio.sleep(0.08)
+    return stopped
+
+
+async def collect(
+    ws: websockets.ClientConnection, call: LiveCall, run: LiveRun, stopped: float
+) -> None:
+    deadline = time.perf_counter() + call.wait_s
+    while time.perf_counter() < deadline:
+        try:
+            raw = await asyncio.wait_for(ws.recv(), max(0.1, deadline - time.perf_counter()))
+        except TimeoutError:
+            return
+        run.add(json.loads(raw), stopped)
+        if call.until <= {m["type"] for m in run.messages}:
+            deadline = min(deadline, time.perf_counter() + call.idle_s)
+
+
+async def live_turn(base: str, call: LiveCall) -> LiveRun:
     run = LiveRun()
-    async with websockets.connect(ws_url(base, f"/live/{DANIEL}?{query}"), max_size=None) as ws:
+    url = ws_url(base, f"/live/{DANIEL}?{call.query}")
+    async with websockets.connect(url, max_size=None) as ws:
         run.messages.append(json.loads(await asyncio.wait_for(ws.recv(), TIMEOUT)))
-        if pcm is not None:
-            frame = 2560  # 80 ms at 16 kHz mono 16-bit
-            for i in range(0, len(pcm), frame):
-                await ws.send(pcm[i : i + frame])
-                await asyncio.sleep(0.08)
-            silence = bytes(frame)
-            stopped = time.perf_counter()
-            for _ in range(40):  # 3.2 s of silence so semantic VAD ends the turn
-                await ws.send(silence)
-                await asyncio.sleep(0.08)
+        if call.pcm is not None:
+            stopped = await send_audio_turn(ws, call.pcm)
         else:
-            for text in turns:
-                words = text.split()
-                for n in range(1, len(words) + 1, 3):
-                    await ws.send(
-                        json.dumps({"type": "transcript_partial", "text": " ".join(words[:n])})
-                    )
-                    await asyncio.sleep(0.05)
-                await ws.send(json.dumps({"type": "transcript_partial", "text": text}))
-                stopped = time.perf_counter()
-                await ws.send(json.dumps({"type": "transcript_final", "text": text}))
-        deadline = time.perf_counter() + wait_s
-        seen: set[str] = set()
-        while time.perf_counter() < deadline:
-            try:
-                raw = await asyncio.wait_for(ws.recv(), max(0.1, deadline - time.perf_counter()))
-            except TimeoutError:
-                break
-            msg = json.loads(raw)
-            run.messages.append(msg)
-            kind = msg["type"]
-            if kind not in run.first:
-                run.first[kind] = round((time.perf_counter() - stopped) * 1000)
-            if msg.get("latency_ms") is not None and kind not in run.server_latency:
-                run.server_latency[kind] = msg["latency_ms"]
-            seen.add(kind)
-            if until <= seen:
-                if idle_s:
-                    deadline = min(deadline, time.perf_counter() + idle_s)
-                else:
-                    break
+            stopped = await send_text_turn(ws, call.text or "")
+        await collect(ws, call, run, stopped)
     return run
 
 
-async def check_live(base: str) -> None:
-    run = await live_turn(
-        base,
-        "mode=auto&tts=server",
-        ["Hi, I arrive around 23:30 tonight, will the smart lock work?"],
-        until={"agent_reply", "agent_audio"},
-        idle_s=1.0,
-    )
+def audio_problems(run: LiveRun) -> list[str]:
     reply = " ".join(m["text"] for m in run.of("agent_text"))
     audio = run.of("agent_audio")
-    problems = []
-    if not run.of("agent_text"):
-        problems.append("no agent_text")
-    if not audio:
-        problems.append("no agent_audio")
-    elif not base64.b64decode(audio[0]["audio"]):
-        problems.append("empty audio")
-    if leaks := leaked_codes(reply):
-        problems.append(f"code-like digits {leaks}")
-    if errors := run.of("error"):
-        problems.append(f"errors {[e['text'] for e in errors]}")
+    checks = [
+        (not run.of("agent_text"), "no agent_text"),
+        (not audio, "no agent_audio"),
+        (bool(audio) and not base64.b64decode(audio[0]["audio"]), "empty audio"),
+        (bool(leaked_codes(reply)), f"code-like digits {leaked_codes(reply)}"),
+        (bool(run.of("error")), f"errors {[e['text'] for e in run.of('error')]}"),
+    ]
+    return [msg for failed, msg in checks if failed]
+
+
+async def check_live_auto(base: str) -> None:
+    text = "Hi, I arrive around 23:30 tonight, will the smart lock work?"
+    until = frozenset({"agent_reply", "agent_audio"})
+    run = await live_turn(base, LiveCall("mode=auto&tts=server", until, text, idle_s=1.0))
+    problems = audio_problems(run)
+    reply = " ".join(m["text"] for m in run.of("agent_text"))
     record(
         "live auto (text in, server TTS)",
         not problems,
@@ -239,13 +251,11 @@ async def check_live(base: str) -> None:
         server_first_audio=run.server_latency.get("agent_audio"),
     )
 
-    run = await live_turn(
-        base,
-        "mode=auto&tts=client",
-        ["The lock does not open. I want you to book me a hotel."],
-        until={"handover", "mode"},
-        idle_s=0.5,
-    )
+
+async def check_live_handover(base: str) -> None:
+    text = "The lock does not open. I want you to book me a hotel."
+    call = LiveCall("mode=auto&tts=client", frozenset({"handover", "mode"}), text, idle_s=0.5)
+    run = await live_turn(base, call)
     modes = [m["mode"] for m in run.of("mode")]
     record(
         "live auto -> handover -> assist",
@@ -254,36 +264,28 @@ async def check_live(base: str) -> None:
         client_handover=run.first.get("handover"),
     )
 
-    run = await live_turn(
-        base,
-        "mode=assist&agent_lang=de",
-        ["Hi, the keypad blinks red three times and the door does not open."],
-        until={"tip"},
-        wait_s=20.0,
-        idle_s=2.0,
-    )
+
+async def check_live_assist(base: str) -> None:
+    text = "Hi, the keypad blinks red three times and the door does not open."
+    call = LiveCall("mode=assist&agent_lang=de", frozenset({"tip"}), text, wait_s=20, idle_s=2)
+    run = await live_turn(base, call)
     tips = [m["tip"] for m in run.of("tip")]
-    kinds = sorted({t["kind"] for t in tips})
     agent_spoke = bool(run.of("agent_text"))
     record(
         "live assist (tips, no agent speech)",
         bool(tips) and not agent_spoke,
-        f"{len(tips)} tips kinds={kinds} agent_spoke={agent_spoke}",
+        f"{len(tips)} tips kinds={sorted({t['kind'] for t in tips})} agent_spoke={agent_spoke}",
         client_first_tip=run.first.get("tip"),
     )
 
+
+async def check_live_audio(base: str) -> None:
     pcm = say_pcm("Hi, I arrive late tonight. Will the smart lock work?")
     if pcm is None:
         record("live auto (PCM audio in, server STT)", False, "macOS `say` not available")
         return
-    run = await live_turn(
-        base,
-        "mode=auto&tts=server&lang=en",
-        [],
-        until={"agent_reply"},
-        pcm=pcm,
-        wait_s=30.0,
-    )
+    until = frozenset({"agent_reply"})
+    run = await live_turn(base, LiveCall("mode=auto&tts=server&lang=en", until, pcm=pcm, wait_s=30))
     heard = run.of("transcript")
     record(
         "live auto (PCM audio in, server STT)",
@@ -294,6 +296,19 @@ async def check_live(base: str) -> None:
         server_first_text=run.server_latency.get("agent_text"),
         server_first_audio=run.server_latency.get("agent_audio"),
     )
+
+
+async def check_live(base: str) -> None:
+    for step in (
+        check_live_auto,
+        check_live_handover,
+        check_live_assist,
+        check_live_audio,
+    ):
+        try:
+            await step(base)
+        except Exception as exc:
+            record(step.__name__, False, f"crashed: {exc!r}")
 
 
 def say_pcm(text: str) -> bytes | None:
