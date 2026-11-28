@@ -1,16 +1,20 @@
-"""FastAPI app: routers, CORS, /health, and the live WebSocket message schemas in OpenAPI."""
+"""FastAPI app: logging, routers, CORS, and the live WebSocket message schemas in OpenAPI."""
+
+import json
+import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic.json_schema import models_json_schema
 
-from app.contracts import Health, LiveClientMessage, LiveServerMessage, LiveTip
+from app.contracts import LiveClientMessage, LiveServerMessage, LiveTip
 from app.headers import SecurityHeaders
 from app.routers import (
     auth,
     cards,
     cases,
     chat,
+    health,
     input,
     kb,
     live,
@@ -22,7 +26,33 @@ from app.routers import (
 )
 from app.settings import get_settings
 
-VERSION = "0.1.0"
+
+class JsonLogFormatter(logging.Formatter):
+    """One JSON object per line; Cloud Logging reads `severity` and `message`."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        entry = {
+            "severity": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            entry["exception"] = self.formatException(record.exc_info)
+        return json.dumps(entry, ensure_ascii=False)
+
+
+def configure_logging() -> None:
+    handler = logging.StreamHandler()
+    handler.setFormatter(JsonLogFormatter())
+    root = logging.getLogger()
+    root.handlers[:] = [handler]
+    root.setLevel(logging.INFO)
+    # Request URLs can carry tickets; httpx logs every outbound URL at INFO.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+configure_logging()
+VERSION = health.VERSION
 
 app = FastAPI(
     title="Ticketanic API",
@@ -40,15 +70,24 @@ app.add_middleware(SecurityHeaders)
 
 ROUTERS = tuple(
     m.router
-    for m in (radar, cases, sources, input, replay, auth, kb, cards, chat, voice, live, webhooks)
+    for m in (
+        radar,
+        cases,
+        sources,
+        input,
+        replay,
+        auth,
+        kb,
+        cards,
+        chat,
+        voice,
+        live,
+        webhooks,
+        health,
+    )
 )
 for router in ROUTERS:
     app.include_router(router)
-
-
-@app.get("/health", response_model=Health, tags=["meta"])
-def health():
-    return Health(status="ok", use_fixtures=get_settings().use_fixtures, version=VERSION)
 
 
 _base_openapi = app.openapi

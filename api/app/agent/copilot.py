@@ -159,7 +159,7 @@ class Copilot:
             async with asyncio.timeout(LLM_TIMEOUT_S):
                 text = "".join([chunk async for chunk in llm.stream(request)])
         except Exception as exc:  # copilot falls back to templates, never blocks the call
-            log.warning("copilot LLM failed: %s", exc)
+            log.warning("copilot LLM failed: %s", type(exc).__name__)
             return None
         guest_line, _, agent_line = (part.strip() for part in text.partition(SPLIT))
         if not guest_line or not agent_line:

@@ -161,7 +161,7 @@ class LiveSession:
                     latency_ms=latency,
                 )
         except Exception as exc:  # voice fails soft: the client still has agent_text to show/speak
-            log.warning("TTS failed: %s", exc)
+            log.warning("TTS failed: %s", type(exc).__name__)
             await self.send(type="error", text="tts unavailable; speak agent_text locally")
 
     def _schedule_tips(self, delay: float) -> None:
@@ -225,7 +225,7 @@ class AudioBridge:
                     elif isinstance(action, gradium.TurnEnd):
                         await self.session.on_final(action.text)
         except Exception as exc:
-            log.warning("STT stream ended: %s", exc)
+            log.warning("STT stream ended: %s", type(exc).__name__)
             await self.session.send(type="error", text="stt stream ended")
 
     async def close(self) -> None:

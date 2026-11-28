@@ -438,7 +438,7 @@ class GuestAgent:
                         state.spoken.append(result.text)
                         yield result.text
         except Exception as exc:  # LLM down or slow: hand over instead of going silent.
-            log.warning("guest agent LLM failed: %s", exc)
+            log.warning("guest agent LLM failed: %s", type(exc).__name__)
             state.flag("low_confidence")
             state.handover_reason = "agent unavailable"
 
