@@ -86,7 +86,7 @@ def test_unknown_case_is_404(client):
 
 
 def test_stubs_answer_501_without_fixtures(client, no_fixtures):
-    assert client.get("/radar").status_code == 501
+    assert client.get("/kb?status=pending").status_code == 501
 
 
 def test_live_socket_streams_tips(client):

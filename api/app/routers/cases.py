@@ -14,7 +14,7 @@ from app.contracts import (
     Owner,
 )
 from app.routers._stub import not_found, require_fixtures
-from app.settings import SNAPSHOT_AT
+from app.settings import SNAPSHOT_AT, get_settings
 
 router = APIRouter(prefix="/cases", tags=["engine"])
 
@@ -35,9 +35,19 @@ def _append(case: Case, type_: str, data: dict, actor: str) -> None:
 
 @router.get("/{case_id}", response_model=Case)
 def get_case(case_id: str, t: Annotated[datetime | None, Query()] = None):
-    # TODO(E11): fold case_events up to t; mask door codes by role.
-    require_fixtures("E11")
-    return _fixture_case(case_id)
+    if get_settings().use_fixtures:
+        return _fixture_case(case_id)
+    from app.engine.cases import fold, history, masked
+    from app.engine.clock import get_clock
+
+    clock = get_clock()
+    clock.ensure_started()
+    at = t or clock.state().t
+    found = fold(history(clock.store, at, case_id).get(case_id, []))
+    if found is None:
+        raise not_found(f"case {case_id}")
+    # TODO(E11): unmask codes for roles that may see them.
+    return masked(found)
 
 
 @router.post("/{case_id}/dispatch", response_model=DispatchResponse)
