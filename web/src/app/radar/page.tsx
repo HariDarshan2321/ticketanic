@@ -1,4 +1,5 @@
 import { ApiError } from "@/components/ApiError";
+import { AssistantPanel } from "@/components/AssistantPanel";
 import { RadarLive } from "@/components/RadarLive";
 import { PageHeader } from "@/components/ui";
 import { unwrap } from "@/lib/api";
@@ -20,6 +21,7 @@ export default async function RadarPage() {
         Every open problem, with an owner and a next step. Fix it before the guest notices.
       </PageHeader>
       <RadarLive initial={radar} />
+      <AssistantPanel />
     </>
   );
 }
