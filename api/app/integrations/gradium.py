@@ -30,6 +30,7 @@ TTS_URL = "wss://api.gradium.ai/api/speech/tts"
 LANGUAGES = ("en", "de", "fr", "es", "pt")
 MOCK_TOKEN_PREFIX = "mock-"  # noqa: S105 - marker, not a credential
 TIMEOUT_S = 5.0
+DEFAULT_VOICE_ID = "Bla6SbVMczYnOhfK"
 
 
 class GradiumConfig(BaseSettings):
@@ -38,13 +39,13 @@ class GradiumConfig(BaseSettings):
     )
 
     # Doc example voice; set GRADIUM_VOICE_IDS='{"de": "..."}' for a voice per language.
-    voice_id: str = "Bla6SbVMczYnOhfK"
+    voice_id: str = DEFAULT_VOICE_ID
     voice_ids: dict[str, str] = {}
     stt_delay_in_frames: int = 10
     tts_output_format: str = "pcm"
 
     def voice_for(self, language: str) -> str:
-        return self.voice_ids.get(language, self.voice_id)
+        return self.voice_ids.get(language) or self.voice_id or DEFAULT_VOICE_ID
 
 
 def api_key() -> str:
