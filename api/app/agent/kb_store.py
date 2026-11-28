@@ -61,3 +61,9 @@ class MemoryCardStore:
     def card_records(self, card_id: str | None = None) -> list[CardRecord]:
         latest = {(r.card_id, r.version): r for r in self._rows if card_id in (None, r.card_id)}
         return [latest[k].model_copy(deep=True) for k in sorted(latest)]
+
+
+def latest_approved(store: KBStore, entry_id: str) -> KBRevision | None:
+    """What the guest agent may say: the newest approved revision."""
+    approved = [r for r in store.revisions(entry_id) if r.status == "approved"]
+    return approved[-1] if approved else None

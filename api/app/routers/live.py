@@ -131,7 +131,7 @@ class LiveSession:
                 yield sentence
 
         first = True
-        lang = self.language or (await self.agent.context()).language
+        lang = self.agent.lang(await self.agent.context())
         try:
             async for chunk in gradium.synthesize(sentences(), lang):
                 latency = _ms_since(stopped) if first else None

@@ -103,6 +103,26 @@ def check_sentence(sentence: str, ctx: AgentContext) -> GuardResult:
     return GuardResult(None if flags else sentence, tuple(flags))
 
 
+_STOP_WORDS = {
+    "de": "ich nicht und ist das die der wir sie bitte wie hallo danke wohnung schloss kann "
+    "funktioniert geht mein",
+    "fr": "je nous est pas le la les bonjour merci vous porte appartement une et ne",
+    "es": "yo no es el los hola gracias puerta piso una y funciona que por",
+    "pt": "eu não é o os olá obrigado obrigada porta uma e funciona que apartamento",
+    "en": "i the is not and we you please hello hi thanks door lock my it can does what how",
+}
+_LANGUAGE_WORDS = {lang: frozenset(words.split()) for lang, words in _STOP_WORDS.items()}
+
+
+def detect_language(text: str) -> str | None:
+    """Cheap stop-word vote so fixed lines (handover, no-code) match what the guest wrote."""
+    words = set(re.findall(r"[^\W\d_]+", text.lower()))
+    scores = {lang: len(words & vocab) for lang, vocab in _LANGUAGE_WORDS.items()}
+    best = max(scores, key=lambda lang: scores[lang])
+    ranked = sorted(scores.values(), reverse=True)
+    return best if ranked[0] >= 2 and ranked[0] > ranked[1] else None
+
+
 def guest_asks_for_human_decision(text: str) -> bool:
     return bool(_GUEST_ASKS_MONEY_MOVE_HOTEL.search(text))
 
@@ -171,9 +191,10 @@ class GuestAgent:
         self.conversation_id = f"{channel}-{reservation_id}-{uuid.uuid4().hex[:8]}"
         self.history: list[Turn] = []
         self._context: asyncio.Task[AgentContext] | None = None
+        self._spoken_language: str | None = None
 
     def prefetch(self) -> asyncio.Task[AgentContext]:
-        """Start loading cases + KB on the first partial words; idempotent."""
+        """Start loading cases + KB on the first partial words; idempotent within a turn."""
         if self._context is None:
             self._context = asyncio.create_task(self.provider.load(self.reservation_id))
         return self._context
@@ -182,7 +203,7 @@ class GuestAgent:
         return await self.prefetch()
 
     def lang(self, ctx: AgentContext) -> str:
-        lang = self.language or ctx.language
+        lang = self.language or self._spoken_language or ctx.language
         return lang if lang in HANDOVER_LINE else "en"
 
     # Tools the agent (and later Gemini function calling) may use.
@@ -208,6 +229,9 @@ class GuestAgent:
     async def turn(self, text: str) -> AsyncIterator[AgentOutput]:
         """One guest turn: yields guarded sentences as they are ready, then a TurnResult."""
         ctx = await self.context()
+        # Reload next turn so approved KB fixes and new case steps reach the guest.
+        self._context = None
+        self._spoken_language = detect_language(text) or self._spoken_language
         await self._log(ctx, "guest_msg", "guest", text, claim=True)
         self.history.append(Turn("guest", text))
         lang = self.lang(ctx)
