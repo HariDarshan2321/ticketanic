@@ -109,6 +109,27 @@ def test_check_signature_rejects(env, case):
         vonage.check_signature(auth, body)
 
 
+def _token(claims: dict, algorithm: str = "HS256") -> str:
+    return jwt.encode(claims, None if algorithm == "none" else SECRET, algorithm=algorithm)
+
+
+@pytest.mark.filterwarnings("ignore::jwt.warnings.InsecureKeyLengthWarning")
+@pytest.mark.parametrize("algorithm", ["none", "HS512"])
+def test_check_signature_rejects_other_algorithms(env, algorithm):
+    env(vonage_signature_secret=SECRET)
+    raw = b'{"a": 1}'
+    token = _token({"payload_hash": hashlib.sha256(raw).hexdigest()}, algorithm)
+    with pytest.raises(vonage.SignatureError):
+        vonage.check_signature(f"Bearer {token}", raw)
+
+
+def test_check_signature_requires_payload_hash(env):
+    env(vonage_signature_secret=SECRET)
+    token = _token({"iss": "Vonage", "iat": int(time.time())})
+    with pytest.raises(vonage.SignatureError):
+        vonage.check_signature(f"Bearer {token}", b'{"forged": true}')
+
+
 def test_unsigned_allowed_only_in_mock_mode(vonage_keys):
     vonage.check_signature(None, b"{}")
     vonage_keys(vonage_mock="false")

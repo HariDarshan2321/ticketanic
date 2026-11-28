@@ -204,7 +204,7 @@ Typed request/response bodies: `api/app/contracts/api.py`. `/radar` returns `{t,
 - [ ] **A9 Playbook cards** `api/playbooks/` — write with the mentor from HOW_WE_WORK: §6 lockout (lock battery), §7 broken item / own boiler, §8 wifi, §9 not clean, §10 move + double booking, §11 building emergency (5/15/60 min), §1 late checkout, §3 extension; drafts for pests, noise, pets, platform disputes ("needs Arbio approval").
 - [ ] **A10 Knowledge learning** `api/app/agent/learn.py` — on R2/R3/R4 hit: Gemini drafts corrected KB text + evidence → `kb_revisions` status `pending` → approve → `approved` (new revision, approver name) → guest agent reads it next turn. Done when: Henrik's router question flips from wrong to right after approval in one session.
 - [ ] **A11 Card learning** — when a case closes with `card_id=null`: Gemini drafts a card from its `case_events` → `cards` status `draft` → approve → active on the next matching hit.
-- [ ] **A12 Aikido** — connect the GitHub repo (read-only), scan, fix findings, save before/after to `docs/aikido-report.md`.
+- [x] **A12 Aikido** — connect the GitHub repo (read-only), scan, fix findings, save before/after to `docs/aikido-report.md`.
 
 ---
 
