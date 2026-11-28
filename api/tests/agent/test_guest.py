@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from app.agent.context import AgentContext, FixtureContextProvider
@@ -9,9 +12,23 @@ from app.agent.guest import (
     guest_asks_for_human_decision,
     sentences,
 )
+from app.agent.kb_store import MemoryKBStore
 from app.agent.llm import MockLLM
 from app.fixtures import case
 
+
+@pytest.mark.anyio
+async def test_property_and_city_kb_reach_the_agent_but_not_ai_ineligible_entries():
+    pack = json.loads(EVAL_PACK.read_text())
+    provider = FixtureContextProvider(MemoryKBStore(), sources=pack, cases=[])
+    ctx = await provider.load("rsv-972e641d2606")
+    ids = {k.entry_id for k in ctx.kb}
+    assert {"kne-c8bca49063ac", "kne-354d3eb61abf", "kne-940f5a5a1162"} <= ids
+    assert ctx.building_id == "bld-c4dd6b9eba2c"
+    assert "kne-8cce5f74aeba" not in ids
+
+
+EVAL_PACK = Path(__file__).resolve().parents[2] / "evals" / "pack.json"
 ANNA = "rsv-3eeb36b503f1"
 ANNA_CASE = "c-3b9f04e1d2a7"
 
@@ -215,3 +232,22 @@ async def test_italian_guest_gets_the_italian_handover_line():
     agent = GuestAgent(ANNA, FixtureContextProvider(), llm=MockLLM(lambda _: "x"))
     spoken, _ = await _run(agent, "Buongiorno, potete prenotare un hotel? Non è possibile così")
     assert spoken[-1].startswith("Capisco.")
+
+
+@pytest.mark.anyio
+async def test_reply_language_follows_the_guest_not_the_booking():
+    seen: list[str] = []
+
+    def capture(request):
+        seen.append(request.system)
+        return "Ok."
+
+    ctx = _ctx(language="es")
+
+    class Provider(FixtureContextProvider):
+        async def load(self, reservation_id: str) -> AgentContext:
+            return ctx
+
+    agent = GuestAgent(ANNA, Provider(), llm=MockLLM(capture))
+    await _run(agent, "Where is the garage entry and where is the remote?")
+    assert "('en')" in seen[0]

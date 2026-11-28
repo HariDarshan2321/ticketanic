@@ -4,14 +4,15 @@ import { useState } from "react";
 
 import { browserApi } from "@/lib/api";
 
-const APPROVER = "Lena Hartmann";
-
-// TODO(W6): Edit opens an editor; approver comes from the session (A5).
+// TODO(W6): Edit opens an editor.
 export function ApproveButtons({ kind, id }: { kind: "kb" | "card"; id: string }) {
   const [result, setResult] = useState<string | null>(null);
 
   async function decide(action: "approve" | "reject") {
-    const body = { action, approver: APPROVER };
+    const me = await browserApi.GET("/auth/me");
+    if (!me.data) return;
+    // The API takes the approver from the session; this field only satisfies the contract.
+    const body = { action, approver: me.data.name };
     const res =
       kind === "kb"
         ? await browserApi.POST("/kb/{entry_id}/approve", { params: { path: { entry_id: id } }, body })
@@ -19,13 +20,13 @@ export function ApproveButtons({ kind, id }: { kind: "kb" | "card"; id: string }
     setResult(res.data ? `${res.data.status} by ${res.data.approved_by}` : "failed");
   }
 
-  if (result) return <span className="text-sm text-slate-500">{result}</span>;
+  if (result) return <span className="text-sm text-muted" role="status">{result}</span>;
   return (
     <div className="flex gap-2">
-      <button onClick={() => decide("approve")} className="rounded bg-accent px-3 py-1.5 text-sm font-semibold text-white">
+      <button onClick={() => decide("approve")} className="btn btn-primary btn-sm">
         Approve
       </button>
-      <button onClick={() => decide("reject")} className="rounded border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700">
+      <button onClick={() => decide("reject")} className="btn btn-ghost btn-sm">
         Reject
       </button>
     </div>

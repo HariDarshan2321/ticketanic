@@ -7,12 +7,14 @@ from fastapi.testclient import TestClient
 from pydantic_settings import BaseSettings
 
 from app.agent.learn import get_card_store, get_kb_store
-from app.auth.staff import staff_settings
+from app.auth import session
+from app.auth.staff import staff_settings, staff_user
 from app.db.client import get_client
 from app.engine.actions import engine_settings
 from app.extract.gemini import get_gemini
 from app.integrations.vonage import extra_settings
 from app.main import app
+from app.routers import auth as auth_router
 from app.settings import API_DIR, REPO_DIR, get_settings
 
 ENV_FILES = (REPO_DIR / ".env", API_DIR / ".env")
@@ -37,11 +39,19 @@ CACHES = (
     get_kb_store,
     get_card_store,
 )
+LIMITS = (
+    auth_router.login_limit,
+    auth_router.verify_limit,
+    auth_router.login_user_limit,
+    auth_router.verify_request_limit,
+)
 
 
 def _clear_caches() -> None:
     for cache in CACHES:
         cache.cache_clear()
+    for limit in LIMITS:
+        limit.reset()
 
 
 def _app_settings_classes() -> list[type[BaseSettings]]:
@@ -85,8 +95,15 @@ def isolated_env(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 
 
 @pytest.fixture
-def client() -> TestClient:
+def anon() -> TestClient:
     return TestClient(app)
+
+
+@pytest.fixture
+def client(anon: TestClient) -> TestClient:
+    """Logged-in staff client; use `anon` for unauthenticated calls."""
+    anon.cookies.set(session.SESSION_COOKIE, session.encode(staff_user()))
+    return anon
 
 
 @pytest.fixture

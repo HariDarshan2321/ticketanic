@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic.json_schema import models_json_schema
 
 from app.contracts import Health, LiveClientMessage, LiveServerMessage, LiveTip
+from app.headers import SecurityHeaders
 from app.routers import (
     auth,
     cards,
@@ -30,11 +31,12 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[get_settings().web_origin],
+    allow_origins=get_settings().web_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+app.add_middleware(SecurityHeaders)
 
 ROUTERS = tuple(
     m.router
