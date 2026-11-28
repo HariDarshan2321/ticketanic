@@ -151,3 +151,36 @@ class VoiceToken(Contract):
 
 class WebhookAck(Contract):
     ok: bool
+
+
+class GuestLink(Contract):
+    token: str = Field(description="HMAC-signed reservation id + expiry; opaque to clients.")
+    path: str = Field(description="Web path of the guest page: /g/<token>.")
+    expires_at: Ts
+
+
+class GuestStay(Contract):
+    reservation_id: str = Field(description="Used by the existing chat and voice endpoints.")
+    guest_name: str | None = None
+    flat_name: str | None = None
+    arrival_date: str | None = None
+    departure_date: str | None = None
+    check_in_time: str | None = None
+    check_out_time: str | None = None
+    language: str = "en"
+
+
+class GuestReportResponse(Contract):
+    case_id: str
+    priority: Literal["urgent", "high", "medium", "low"]
+    next_update_by: Ts | None = None
+    line: str = Field(description="Confirmation sentence in the guest's language.")
+
+
+class GuestCaseStatus(Contract):
+    """What a guest may see of a case: no steps, owners, phones, notes or codes."""
+
+    case_id: str
+    state: Literal["received", "in_progress", "done"]
+    next_update_by: Ts | None = None
+    guest_line: str | None = None
