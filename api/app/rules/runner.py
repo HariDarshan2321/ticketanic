@@ -1,5 +1,6 @@
 """Run collision rules over facts/events as of time t (E5). Each rule is one SQL file here."""
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -14,6 +15,7 @@ from app.contracts.common import BERLIN, Contract
 from app.engine.store import Store
 
 RULES_DIR = Path(__file__).parent
+log = logging.getLogger(__name__)
 
 R1_PROVIDER = "vendor_b"  # the lock that loses its keypad link when the battery is low
 R1_BATTERY_BELOW = 20

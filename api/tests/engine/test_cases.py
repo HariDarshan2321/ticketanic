@@ -82,3 +82,21 @@ def test_case_titles_and_labels_never_show_codes(store, pack):
 )
 def test_sla(priority, expected):
     assert due_at(priority, T("2026-11-28T10:00:00+01:00")) == T(expected)
+
+
+def test_radar_at_t_does_not_depend_on_how_we_got_there(store):
+    late, early = T("2026-11-28T15:00:00+01:00"), T("2026-11-28T12:00:00+01:00")
+    run_pipeline(store, late)  # first seen at 15:00
+    assert _studio_case(store, late)
+    assert not [c for c in _open(store, early) if c.scope_ids == [RSV]]
+    run_pipeline(store, early)  # after a rewind the rule already fires at 12:00
+    assert _studio_case(store, early)
+    assert _studio_case(store, late).history[0].ts == early
+
+
+def test_case_history_is_masked(store, pack):
+    from app.engine.cases import masked
+
+    run_pipeline(store, T("2026-11-28T10:00:00+01:00"))
+    for case in cases_at(store, T("2026-11-28T10:00:00+01:00")):
+        assert "1937" not in masked(case).model_dump_json()

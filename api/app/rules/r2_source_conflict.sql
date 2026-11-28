@@ -17,7 +17,7 @@ SELECT
   arrayMap(
     x -> (
       concat(replaceAll(attribute, '_', ' '), ' in ', replaceAll(x.2, '.json', ''), ': ',
-             if(endsWith(attribute, '_code'), concat('ends in ', right(x.1, 2)), x.1)),
+             if(endsWith(attribute, '_code'), 'value hidden, differs', x.1)),
       x.2, x.3),
     arraySort(x -> (x.2, x.3), groupArray((value, source_file, source_id)))
   ) AS evidence,

@@ -51,10 +51,11 @@ WITH
            s.rsv_id AS rsv_id, s.guest_name, s.state, u.unit_name,
            if(s.eta != '', s.eta, s.check_in_time) AS arrival_time,
            night.person_id, night.person_name, night.start AS night_start,
-           toUInt32(splitByChar(':', if(s.eta != '', s.eta, s.check_in_time))[1]) * 60
-             + toUInt32(splitByChar(':', if(s.eta != '', s.eta, s.check_in_time))[2]) AS arrival_min,
-           toUInt32(splitByChar(':', night.start)[1]) * 60
-             + toUInt32(splitByChar(':', night.start)[2]) AS night_min
+           toUInt32OrNull(splitByChar(':', if(s.eta != '', s.eta, s.check_in_time))[1]) * 60
+             + toUInt32OrNull(splitByChar(':', if(s.eta != '', s.eta, s.check_in_time))[2])
+             AS arrival_min,
+           toUInt32OrNull(splitByChar(':', night.start)[1]) * 60
+             + toUInt32OrNull(splitByChar(':', night.start)[2]) AS night_min
     FROM locks AS l
     INNER JOIN stays AS s ON s.unit_id = l.unit_id
     LEFT JOIN units AS u ON u.unit_id = l.unit_id
@@ -85,5 +86,6 @@ SELECT
     'deadline', formatDateTime(toDateTime('2000-01-01 00:00:00') + toIntervalMinute(night_min - 60), '%H:%i')
   ) AS data
 FROM joined
-WHERE night_min >= 60 AND arrival_min >= night_min - 60
+WHERE arrival_min IS NOT NULL AND night_min IS NOT NULL
+  AND night_min >= 60 AND arrival_min >= night_min - 60
 ORDER BY rsv_id

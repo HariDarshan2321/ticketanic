@@ -10,7 +10,6 @@ import threading
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from functools import lru_cache
 
 from app.contracts import Event, ReplayEvent, ReplayState
 from app.engine.derive import facts_from_event
@@ -181,8 +180,17 @@ class ReplayClock:
         self._t = target
 
 
-@lru_cache
-def get_clock() -> ReplayClock:
-    from app.engine.pipeline import run_pipeline
+_clock: ReplayClock | None = None
+_clock_lock = threading.Lock()
 
-    return ReplayClock(get_store(), read_pack(get_settings().data_dir), pipeline=run_pipeline)
+
+def get_clock() -> ReplayClock:
+    """One clock per process; the API must run with a single worker (seq is per process)."""
+    global _clock
+    with _clock_lock:
+        if _clock is None:
+            from app.engine.pipeline import run_pipeline
+
+            pack = read_pack(get_settings().data_dir)
+            _clock = ReplayClock(get_store(), pack, pipeline=run_pipeline)
+        return _clock

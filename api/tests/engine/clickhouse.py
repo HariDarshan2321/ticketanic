@@ -34,6 +34,7 @@ def _connect(database: str = "default"):
         password=url.password or "",
         database=database,
         secure=url.scheme == "https",
+        autogenerate_session_id=False,
         connect_timeout=3,
     )
 

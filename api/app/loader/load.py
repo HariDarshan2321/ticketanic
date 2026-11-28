@@ -181,7 +181,9 @@ class _Builder:
                 "extras": extras or None,
             }
             for attribute, value in values.items():
-                self.fact(rid, attribute, value, ts, name)
+                # The ETA is what the guest told us: a claim, so lower confidence.
+                confidence = 0.6 if attribute == "eta" else 1.0
+                self.fact(rid, attribute, value, ts, name, confidence=confidence)
             payload = {
                 "arrival": r.get("arrivalDate"),
                 "departure": r.get("departureDate"),

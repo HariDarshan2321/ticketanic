@@ -16,7 +16,7 @@ from app.contracts import Card, Case, CaseEvent, CaseSummary, Evidence, Owner, S
 from app.contracts.cases import Priority
 from app.contracts.common import BERLIN
 from app.engine.cards import match_card
-from app.engine.mask import mask_text
+from app.engine.mask import mask_record, mask_text
 from app.engine.store import Store
 from app.loader.hierarchy import Hierarchy, get_hierarchy
 from app.rules.runner import Hit
@@ -124,6 +124,7 @@ def masked(case: Case) -> Case:
         s.text = mask_text(s.text)
     for ev in c.evidence:
         ev.label = mask_text(ev.label)
+    c.history = [h.model_copy(update={"data": mask_record(h.data)}) for h in c.history]
     return c
 
 
@@ -252,7 +253,6 @@ def apply_hits(store: Store, t: datetime, hits: list[Hit], h: Hierarchy | None =
     w = _Writer(store, t)
     visible = {cid: c for cid, evs in history(store, t).items() if (c := fold(evs)) is not None}
     open_cases = [c for c in visible.values() if c.status == "open"]
-    ever = {r["case_id"] for r in store.query("SELECT DISTINCT case_id FROM case_events")}
     known = {
         c.case_id: {(e.source_file, e.source_id, e.label) for e in c.evidence} for c in open_cases
     }
@@ -275,9 +275,9 @@ def apply_hits(store: Store, t: datetime, hits: list[Hit], h: Hierarchy | None =
         if cid in visible:
             if visible[cid].status == "open":
                 _add_evidence(w, cid, known.setdefault(cid, set()), hit)
-        elif cid not in ever:
+        elif cid not in known:
+            # Not visible at t (maybe opened later before a rewind): open it as of t.
             _open(w, cid, hit, h)
-            ever.add(cid)
             known[cid] = {(e["source_file"], e["source_id"], e["label"]) for e in _evidence(hit)}
             if hit.data.get("unit_id"):
                 hosts.setdefault(hit.data["unit_id"], (cid, hit.rule))
