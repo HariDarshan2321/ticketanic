@@ -44,13 +44,24 @@ class Hierarchy:
 
     @classmethod
     def from_pack(cls, pack: Pack) -> "Hierarchy":
-        extra = {r["resourceId"]: r["unitResourceId"] for r in pack["reservations.json"]}
-        for unit in pack["units.json"]:
-            for step in (unit.get("accessInfo") or {}).get("checkInSteps") or []:
+        h = cls.from_records(pack["properties.json"] + pack["units.json"])
+        h.parents.update({r["resourceId"]: r["unitResourceId"] for r in pack["reservations.json"]})
+        lock_units: dict[str, list[str]] = {}
+        for layer in pack["units.json"] + pack["properties.json"]:
+            for step in (layer.get("accessInfo") or {}).get("checkInSteps") or []:
                 lock_id = (step.get("lock") or {}).get("smartLockResourceId")
                 if lock_id:
-                    extra.setdefault(lock_id, unit["resourceId"])
-        return cls.from_records(pack["properties.json"] + pack["units.json"], extra)
+                    lock_units.setdefault(lock_id, []).append(layer["resourceId"])
+        # A lock shared by several units (gate, house door) hangs under their common ancestor.
+        for lock_id, units in lock_units.items():
+            parent = units[0] if len(set(units)) == 1 else h.common_ancestor(units)
+            if parent:
+                h.parents[lock_id] = parent
+        return h
+
+    def common_ancestor(self, entity_ids: list[str]) -> str | None:
+        chains = [self.ancestors(e) for e in entity_ids]
+        return next((a for a in chains[0] if all(a in c for c in chains[1:])), None)
 
     def parent(self, entity_id: str) -> str | None:
         return self.parents.get(entity_id)
