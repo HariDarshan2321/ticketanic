@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 DATA_REPO := https://github.com/Namainchick/arbio-bbh-2026.git
 
-.PHONY: setup dev dev-api dev-web test smoke lint format openapi fetch-data demo build up deploy-api
+.PHONY: eval eval-live setup dev dev-api dev-web test smoke lint format openapi fetch-data demo build up deploy-api
 
 setup: ## Install API and web dependencies, create .env
 	@test -f .env || cp .env.example .env
@@ -34,6 +34,12 @@ format:
 openapi: ## Regenerate docs/openapi.json and web/src/lib/api-types.ts after a contract change
 	cd api && uv run python -m scripts.dump_openapi
 	cd web && pnpm gen:api
+
+eval: ## Guest agent golden-set eval on recorded Gemini output (no network); fails under thresholds
+	cd api && uv run python -m evals.run
+
+eval-live: ## Same eval against real Gemini; re-records api/evals/recordings (needs GEMINI_API_KEY)
+	cd api && uv run python -m evals.run --live
 
 build:
 	cd web && pnpm build
