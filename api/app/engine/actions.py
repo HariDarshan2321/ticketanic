@@ -108,6 +108,7 @@ def dispatch(
     t: datetime,
     step_id: str | None = None,
     to_person: str | None = None,
+    actor: str = "staff",
 ) -> tuple[Case, str, bool]:
     """Send the current (or given) step on WhatsApp; returns (case, message id, mocked)."""
     from app.integrations import vonage
@@ -156,7 +157,7 @@ def dispatch(
             "mocked": sent.mocked,
             "escalate_at": escalate_at,
         },
-        "staff",
+        actor,
     )
     return case_at(store, case_id, t), sent.message_uuid, sent.mocked
 
@@ -193,6 +194,21 @@ def close(store: Store, case_id: str, t: datetime, reason: str, close_as: str, a
     closed = case_at(store, case_id, t)
     draft_card_for(closed, card_store_for(store))
     return closed
+
+
+def assign(store: Store, case_id: str, t: datetime, person: str, team: str, actor: str) -> Case:
+    case = case_at(store, case_id, t)
+    if case.status != "open":
+        raise ActionError("case is not open")
+    _append(store, case_id, t, "assigned", {"team": team, "person": person}, actor)
+    return case_at(store, case_id, t)
+
+
+def add_note(store: Store, case_id: str, t: datetime, text: str, actor: str) -> Case:
+    case_at(store, case_id, t)
+    evidence = {"label": mask_text(f"Note: {text}"), "source_file": "note", "source_id": actor}
+    _append(store, case_id, t, "evidence_added", {"evidence": [evidence]}, actor)
+    return case_at(store, case_id, t)
 
 
 def escalate_due(store: Store, t: datetime, cases: list[Case]) -> list[str]:
