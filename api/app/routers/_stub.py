@@ -1,3 +1,5 @@
+"""Shared router helpers: the fixture-only guard and the 404 builder."""
+
 from fastapi import HTTPException, status
 
 from app.settings import get_settings

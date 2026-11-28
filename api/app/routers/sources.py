@@ -1,3 +1,5 @@
+"""Raw data-pack record behind an evidence chip, with codes masked."""
+
 from functools import lru_cache
 from typing import Any
 

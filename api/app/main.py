@@ -1,3 +1,5 @@
+"""FastAPI app: routers, CORS, /health, and the live WebSocket message schemas in OpenAPI."""
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic.json_schema import models_json_schema

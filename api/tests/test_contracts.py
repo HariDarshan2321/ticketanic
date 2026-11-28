@@ -10,7 +10,7 @@ from app.contracts import Card, Case, Event
 from app.db.client import TABLES, schema_statements
 from app.settings import get_settings
 
-FOUR_DIGIT_CODE = re.compile(r"(?i)(code|pin)\D{0,25}\d{4}")
+FOUR_DIGIT_CODE = re.compile(r"(?i)(?<!zip)(code|pin)\D{0,25}\d{4}")
 
 
 def test_schema_creates_every_table():

@@ -1,3 +1,5 @@
+"""Playbook cards: list them and approve, edit or reject drafts by name."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status

@@ -32,6 +32,8 @@ class AgentContext(BaseModel):
     cases: list[Case] = Field(default_factory=list)
     kb: list[KBEntry] = Field(default_factory=list)
     unit_facts: dict[str, str] = Field(default_factory=dict)
+    address: str | None = None
+    city: str | None = None
     secrets: list[str] = Field(
         default_factory=list, description="Door/keybox code values; never sent or spoken."
     )
@@ -53,7 +55,7 @@ class AgentContext(BaseModel):
 
 
 class ContextProvider(Protocol):
-    """Implemented with fixtures here; the engine supplies a ClickHouse-backed one."""
+    """Only a fixture-backed implementation exists; a ClickHouse-backed one is planned."""
 
     async def load(self, reservation_id: str) -> AgentContext: ...
 
@@ -117,6 +119,7 @@ class FixtureContextProvider:
         unit = src.get("units.json", {}).get(unit_id or "", {})
         facts = _unit_facts(unit, rsv)
         secrets = extract_secrets([*(k.body for k in kb), *facts.values()])
+        address, city = _address(src.get("properties.json", {}), unit.get("parent"))
         return AgentContext(
             reservation_id=reservation_id,
             guest_name=guest.get("firstName"),
@@ -127,6 +130,8 @@ class FixtureContextProvider:
             kb=kb,
             unit_facts=facts,
             secrets=secrets,
+            address=address,
+            city=city,
         )
 
     def _store(self) -> KBStore:
@@ -171,6 +176,19 @@ def _touches(case: Case, reservation_id: str, unit_id: str | None) -> bool:
     )
 
 
+def _address(
+    properties: dict[str, dict[str, Any]], parent: str | None
+) -> tuple[str | None, str | None]:
+    by_pms = {p.get("pmsId"): p for p in properties.values()}
+    address = city = None
+    while parent and (node := by_pms.get(parent)):
+        addr = (node.get("profile") or {}).get("address") or {}
+        address = address or addr.get("publicAddress") or addr.get("fullAddress")
+        city = city or node.get("city") or addr.get("city")
+        parent = node.get("parent")
+    return address, city
+
+
 def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
     facts: dict[str, str] = {}
     profile = unit.get("profile", {})
@@ -192,5 +210,5 @@ def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
 
 @cache
 def get_context_provider() -> ContextProvider:
-    """FastAPI dependency; the engine swaps in its ClickHouse provider here."""
+    """FastAPI dependency; the swap point for a ClickHouse-backed provider."""
     return FixtureContextProvider()

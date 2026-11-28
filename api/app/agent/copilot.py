@@ -3,8 +3,10 @@
 import asyncio
 import logging
 import re
+from collections.abc import Callable
 from datetime import datetime
 
+from app.agent import lookups
 from app.agent.context import AgentContext, ContextProvider
 from app.agent.guest import check_sentence, guest_asks_for_human_decision
 from app.agent.llm import LLMRequest, LLMStream, Turn
@@ -91,7 +93,9 @@ class Copilot:
         provider: ContextProvider,
         agent_language: str = "de",
         llm: LLMStream | None = None,
+        now: Callable[[], datetime] = lambda: datetime.now(BERLIN),
     ) -> None:
+        self._now = now
         self.reservation_id = reservation_id
         self.provider = provider
         self.agent_language = agent_language
@@ -107,13 +111,16 @@ class Copilot:
         ctx = await self.prefetch()
         lang = guest_language or ctx.language
         topics = detect_topics(transcript)
-        now = datetime.now(BERLIN)
+        now = self._now()
         case = _matching_case(ctx, topics)
+        on_call = lookups.on_call_tip(topics, now)
+        hotel = await lookups.hotel_tip(ctx, now) if lookups.wants_hotel(transcript) else None
         tips = [
             *_facts(ctx, topics, now),
             *_warnings(topics, transcript, now),
             *([_card_tip(case, now)] if case else []),
             *_lookups(ctx, case, topics, now),
+            *[t for t in (on_call, hotel) if t],
             await self._next_sentence(ctx, transcript, topics, lang, now),
         ]
         return tips

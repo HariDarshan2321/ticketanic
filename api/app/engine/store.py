@@ -49,6 +49,8 @@ class Store:
         self.client = client
         self._seq: int | None = None
         self._lock = threading.Lock()
+        # Ids already handled by lazy steps (e.g. email extraction), per store.
+        self.memo: dict[str, set[str]] = {}
 
     # --- sequence -------------------------------------------------------------------------
     def next_seq(self, n: int = 1) -> int:
