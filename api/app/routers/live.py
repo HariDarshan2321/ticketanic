@@ -108,7 +108,7 @@ class LiveSession:
         self.mode = mode
         await self.send(type="mode", mode=mode)
         if mode == "assist":
-            if self._reply:
+            if self._reply and self._reply is not asyncio.current_task():
                 self._reply.cancel()
             self._schedule_tips(0)
 
@@ -132,11 +132,14 @@ class LiveSession:
                     await audio_queue.put(out.text)
                 elif isinstance(out, TurnResult):
                     await self._after_turn(out)
-        finally:
-            await audio_queue.put(None)
+        except asyncio.CancelledError:
             if tts:
-                with contextlib.suppress(Exception):
-                    await tts
+                tts.cancel()  # barge-in: stop speaking at once
+            raise
+        await audio_queue.put(None)
+        if tts:
+            with contextlib.suppress(Exception):
+                await tts
 
     async def _after_turn(self, result: TurnResult) -> None:
         await self.send(type="agent_reply", text=result.reply)

@@ -82,3 +82,10 @@ async def test_token_calls_gradium_with_server_key(monkeypatch):
     assert token.token == "tok-1"
     assert seen == {"url": "https://api.gradium.ai/api/api-keys/token", "key": "server-secret"}
     get_settings.cache_clear()
+
+
+def test_dev_test_page_is_served_outside_openapi(client):
+    response = client.get("/voice/test")
+    assert response.status_code == 200
+    assert "/live/" in response.text
+    assert "/voice/test" not in client.get("/openapi.json").json()["paths"]
