@@ -20,14 +20,15 @@
       "entry_id": "kne-4ce8284acf81",
       "revision": 2,
       "title": "Kanalblick 1.2 internet",
-      "body": "WLAN: **KB12-5G**\nPasswort: on the sticker under the router.\nRouter: FRITZ!Box 5590 Fiber, hallway cupboard, top shelf (since 15.11.2026).\n\nIf the internet is not working: unplug the FRITZ!Box, wait 30 seconds, plug it in again. Takes about 3 minutes until the Power/Fiber lights are steady.\n",
+      "body": "WLAN: **KB12-5G**\nRouter: FRITZ!Box 5590 Fiber, hallway cupboard, top shelf. New since 15.11.2026.\nConnection: Fiber, 500 Mbit.\n",
       "links": [
         "unt-467bd4d4d64f"
       ],
       "status": "pending",
       "approved_by": null,
       "evidence": [
-        "cleaning_and_repairs.json:31906841"
+        "cleaning_and_repairs.json:31906841",
+        "units.json:unt-467bd4d4d64f"
       ],
       "ts": "2026-11-28T10:01:00+01:00"
     },
@@ -36,6 +37,12 @@
         "label": "Repair 15 Nov: FRITZ!Box 5590, network KB12-5G",
         "source_file": "cleaning_and_repairs.json",
         "source_id": "31906841",
+        "url": null
+      },
+      {
+        "label": "Unit wifi: KB12-5G, FRITZ!Box 5590 Fiber, hallway cupboard, top shelf",
+        "source_file": "units.json",
+        "source_id": "unt-467bd4d4d64f",
         "url": null
       }
     ]

@@ -29,6 +29,8 @@ While `USE_FIXTURES=true` every route serves data from `api/app/fixtures/` (copi
 | POST | `/chat/{reservation_id}` | A7 | `ChatResponse` | guest chat → agent reply (+ handover, guardrail flags) |
 | GET | `/voice/token` | A2 | `VoiceToken` | short-lived Gradium token for the browser |
 | WS | `/live/{reservation_id}` | A7/A8 | `LiveServerMessage` | transcript in (`LiveClientMessage`), Auto replies / Assist `LiveTip`s out |
+| POST | `/ops/assistant` | ops | `OpsTurnResponse` | staff text turn with the ops assistant: reply, tool calls, pending write |
+| WS | `/ops/assistant/live?ticket=&conversation_id=` | ops | `OpsLiveServerMessage` | same assistant by voice: PCM frames as `/live` in, `turn` + Gradium `audio` out; `OpsLiveClientMessage` `text`/`confirm`/`cancel` |
 | POST | `/webhooks/vonage/inbound` | A4 | `WebhookAck` | WhatsApp replies ("1", "2", voice notes) |
 | POST | `/webhooks/vonage/status` | A4 | `WebhookAck` | delivery status |
 
@@ -82,3 +84,9 @@ All server messages are the `LiveServerMessage` contract (`api/app/contracts/liv
 **Latency ("guest stopped → first agent words").** Measured from the last guest word received (last `transcript_partial` or STT `text`) to the first guarded `agent_text` (and to the first `agent_audio` chunk). Both values arrive as `latency_ms` on those messages and are logged by `ticketanic.live`. Target about 1 s. How to measure: run `make dev`, open `http://localhost:8000/voice/test`, connect, speak or send a turn, read `[first words … ms]` / `[first audio … ms]`. With mocks it is ~1 ms; with keys it is Gemini time-to-first-sentence plus Gradium TTS time-to-first-audio (Gradium quotes < 300 ms). The prefetch starts on the first partial, so case/KB loading is off the critical path. With server STT, Gradium text lags speech by `delay_in_frames` × 80 ms (default 10 = 0.8 s) and end of turn needs 3 quiet VAD steps (0.24 s); lower `GRADIUM_STT_DELAY_IN_FRAMES` (7-55) to trade accuracy for speed.
 
 `POST /chat/{reservation_id}` uses the same guest agent without audio; history is kept per reservation in memory.
+
+## Ops assistant (`/ops/assistant`)
+
+Staff ask about cases and command actions by text or voice. Gemini function calling (Interactions API, `GEMINI_STREAM_MODEL`; neon measured ~6 s per tool round trip, hydrogen ~1.3-3 s). Read tools: `list_cases`, `get_case`, `who_is_on_call`, `search_kb`. Write tools: `assign_owner`, `dispatch`, `escalate`, `add_note`, `close_case`, `approve_kb_fix`.
+
+Enforced in code (`api/app/agent/ops.py`, `ops_tools.py`, tests in `api/tests/agent/test_ops.py`): a write never runs on the model's call; it becomes `pending` and runs only after the staff member says yes (or sends `confirm: true`); anything else cancels it. Writes only target ids a tool returned in this conversation (or the open case page). Every write is a case event with actor `<staff name> via ops assistant`. Replies and tool results pass `mask_text`; case ids no tool returned are removed. Without a Gemini key a scripted planner answers (CI).

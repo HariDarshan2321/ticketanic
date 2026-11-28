@@ -1,0 +1,511 @@
+"""Ops assistant tools over the same engine/fixture functions the routers call."""
+
+import json
+import logging
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from app import fixtures
+from app.agent import learn
+from app.agent.lookups import _on_duty_score
+from app.contracts import ApprovalRequest, Case, CaseEvent, Owner, SessionUser
+from app.engine.mask import mask_record, mask_text
+from app.settings import SNAPSHOT_AT, get_settings
+
+log = logging.getLogger("ticketanic.ops")
+
+READ_TOOLS = ("list_cases", "get_case", "who_is_on_call", "search_kb")
+WRITE_TOOLS = ("assign_owner", "dispatch", "escalate", "add_note", "close_case", "approve_kb_fix")
+CASE_ID = re.compile(r"\bc-[0-9a-f]{6,}\b")
+
+_STR = {"type": "string"}
+DECLARATIONS: list[dict[str, Any]] = [
+    {
+        "name": "list_cases",
+        "description": "Open cases, most urgent first. All filters optional.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "lane": {"type": "string", "enum": ["above", "below"]},
+                "priority": {"type": "string", "enum": ["urgent", "high", "medium", "low"]},
+                "team": _STR,
+                "overdue": {"type": "boolean"},
+            },
+        },
+    },
+    {
+        "name": "get_case",
+        "description": "Full case: steps, owner, evidence, guest line, SLA.",
+        "parameters": {"type": "object", "properties": {"case_id": _STR}, "required": ["case_id"]},
+    },
+    {
+        "name": "who_is_on_call",
+        "description": "Who is on duty in a team at a time (ISO, default now).",
+        "parameters": {
+            "type": "object",
+            "properties": {"team": _STR, "at": _STR},
+            "required": ["team"],
+        },
+    },
+    {
+        "name": "search_kb",
+        "description": "Search knowledge entries and pending knowledge fixes.",
+        "parameters": {"type": "object", "properties": {"query": _STR}, "required": ["query"]},
+    },
+    {
+        "name": "assign_owner",
+        "description": "Make a person the owner of a case. Needs staff confirmation.",
+        "parameters": {
+            "type": "object",
+            "properties": {"case_id": _STR, "person": _STR},
+            "required": ["case_id", "person"],
+        },
+    },
+    {
+        "name": "dispatch",
+        "description": "Send the current step to the owner by WhatsApp. Needs confirmation.",
+        "parameters": {"type": "object", "properties": {"case_id": _STR}, "required": ["case_id"]},
+    },
+    {
+        "name": "escalate",
+        "description": "Escalate a case to the team lead. Needs confirmation.",
+        "parameters": {"type": "object", "properties": {"case_id": _STR}, "required": ["case_id"]},
+    },
+    {
+        "name": "add_note",
+        "description": "Add a staff note to a case. Needs confirmation.",
+        "parameters": {
+            "type": "object",
+            "properties": {"case_id": _STR, "text": _STR},
+            "required": ["case_id", "text"],
+        },
+    },
+    {
+        "name": "close_case",
+        "description": "Close a case. outcome: prevented or closed. Needs confirmation.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "case_id": _STR,
+                "outcome": {"type": "string", "enum": ["prevented", "closed"]},
+            },
+            "required": ["case_id", "outcome"],
+        },
+    },
+    {
+        "name": "approve_kb_fix",
+        "description": "Approve a pending knowledge fix by its entry id. Needs confirmation.",
+        "parameters": {"type": "object", "properties": {"rev_id": _STR}, "required": ["rev_id"]},
+    },
+]
+
+
+class ToolError(Exception):
+    """Shown to the model and the user as a plain sentence."""
+
+
+@dataclass
+class ToolOutcome:
+    result: str
+    label: str
+    ok: bool = True
+    case_id: str | None = None
+
+
+# --- data access: fixtures (in-process overlay) or the replay engine ---------------------------
+_OVERLAY: dict[str, Case] = {}
+
+
+def reset_fixture_state() -> None:
+    _OVERLAY.clear()
+
+
+def _real() -> bool:
+    return not get_settings().use_fixtures
+
+
+def _now() -> datetime:
+    if not _real():
+        return SNAPSHOT_AT
+    from app.engine.clock import get_clock
+
+    clock = get_clock()
+    clock.refresh()
+    return clock.state().t
+
+
+def all_cases() -> list[Case]:
+    if not _real():
+        return [_OVERLAY.get(c.case_id) or c for c in fixtures.cases()]
+    from app.engine.cases import cases_at, masked
+    from app.engine.clock import get_clock
+
+    return [masked(c) for c in cases_at(get_clock().store, _now())]
+
+
+def find_case(case_id: str) -> Case:
+    if not _real():
+        found = _OVERLAY.get(case_id) or fixtures.case(case_id)
+        if found is None:
+            raise ToolError(f"There is no case {case_id}.")
+        return found.model_copy(deep=True)
+    from app.engine.actions import case_at
+    from app.engine.cases import masked
+
+    try:
+        return masked(case_at(_clock().store, case_id, _now()))
+    except KeyError as exc:
+        raise ToolError(f"There is no case {case_id}.") from exc
+
+
+def _clock():
+    from app.engine.clock import get_clock
+
+    return get_clock()
+
+
+def _engine_write(case_id: str, action: Callable[..., Any]) -> Any:
+    from app.engine.actions import ActionError
+
+    clock = _clock()
+    clock.refresh()
+    with clock.lock:
+        try:
+            result = action(clock.store, case_id, clock.t)
+        except KeyError as exc:
+            raise ToolError(f"There is no case {case_id}.") from exc
+        except ActionError as exc:
+            raise ToolError(f"That did not work: {exc}.") from exc
+        clock.pipeline(clock.store, clock.t)
+    return result
+
+
+def _fixture_append(case: Case, type_: str, data: dict[str, Any], actor: str) -> Case:
+    seq = max((e.seq for e in case.history), default=0) + 1
+    case.history.append(
+        CaseEvent(case_id=case.case_id, ts=SNAPSHOT_AT, seq=seq, type=type_, data=data, actor=actor)
+    )
+    _OVERLAY[case.case_id] = case
+    return case
+
+
+def people() -> dict[str, dict[str, Any]]:
+    return fixtures.sources().get("people.json", {})
+
+
+def _teams() -> dict[str, str]:
+    return {k: p["name"] for k, p in people().items() if p.get("type") == "Team"}
+
+
+def person_team(name: str) -> str | None:
+    teams = _teams()
+    for p in people().values():
+        if p.get("type") == "Employee" and p.get("name", "").lower() == name.lower():
+            return teams.get(p.get("parent") or "")
+    return None
+
+
+def _canonical_person(name: str) -> str | None:
+    return next(
+        (
+            p["name"]
+            for p in people().values()
+            if p.get("type") == "Employee" and p.get("name", "").lower() == name.strip().lower()
+        ),
+        None,
+    )
+
+
+def _brief(case: Case) -> dict[str, Any]:
+    return {
+        "case_id": case.case_id,
+        "title": case.title,
+        "priority": case.priority,
+        "lane": case.lane,
+        "status": case.status,
+        "owner": case.owner.person or f"team {case.owner.team}",
+        "due_at": case.due_at.isoformat() if case.due_at else None,
+        "next_step": case.next_step,
+    }
+
+
+def dispatch_target(case: Case) -> str | None:
+    step = next((s for s in case.steps if s.state != "done"), None)
+    return case.owner.person or (step.owner if step else None)
+
+
+@dataclass
+class OpsTools:
+    """One conversation's tools; `seen` holds every id a tool returned or the user opened."""
+
+    user: SessionUser
+    seen: set[str] = field(default_factory=set)
+
+    @property
+    def actor(self) -> str:
+        return f"{self.user.name} via ops assistant"
+
+    def _known_case(self, case_id: str) -> Case:
+        case_id = (case_id or "").strip()
+        if case_id not in self.seen:
+            raise ToolError(
+                f"I have not looked up case {case_id or '(none)'} yet. List or open it first."
+            )
+        return find_case(case_id)
+
+    # --- reads --------------------------------------------------------------------------------
+    def list_cases(
+        self,
+        lane: str | None = None,
+        priority: str | None = None,
+        team: str | None = None,
+        overdue: bool | None = None,
+    ) -> ToolOutcome:
+        now = _now()
+        order = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
+        found = [c for c in all_cases() if c.status == "open"]
+        if lane:
+            found = [c for c in found if c.lane == lane]
+        if priority:
+            found = [c for c in found if c.priority == priority]
+        if team:
+            found = [c for c in found if team.lower() in c.owner.team.lower()]
+        if overdue:
+            found = [c for c in found if c.due_at and c.due_at < now]
+        found.sort(key=lambda c: (order[c.priority], c.due_at or now, c.case_id))
+        self.seen.update(c.case_id for c in found)
+        rows = [_brief(c) for c in found[:10]]
+        return ToolOutcome(
+            json.dumps({"now": now.isoformat(), "count": len(found), "cases": rows}),
+            f"Listed {len(found)} open case{'s' if len(found) != 1 else ''}",
+        )
+
+    def get_case(self, case_id: str) -> ToolOutcome:
+        case = find_case((case_id or "").strip())
+        self.seen.add(case.case_id)
+        data = {
+            **_brief(case),
+            "steps": [s.model_dump() for s in case.steps],
+            "guest_line": case.guest_line,
+            "escalate_at": case.escalate_at.isoformat() if case.escalate_at else None,
+            "evidence": [e.label for e in case.evidence][:8],
+            "recent_events": [
+                {"type": e.type, "actor": e.actor, "data": e.data} for e in case.history[-5:]
+            ],
+        }
+        return ToolOutcome(
+            json.dumps(data, default=str), f"Looked up case {case.case_id}", True, case.case_id
+        )
+
+    def who_is_on_call(self, team: str, at: str | None = None) -> ToolOutcome:
+        try:
+            when = datetime.fromisoformat(at) if at else _now()
+        except ValueError as exc:
+            raise ToolError(f"I could not read the time {at}.") from exc
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=SNAPSHOT_AT.tzinfo)
+        teams = {k: v for k, v in _teams().items() if (team or "").lower() in v.lower()}
+        if not teams:
+            raise ToolError(f"I know no team called {team}. Teams: {', '.join(_teams().values())}.")
+        rows = []
+        for p in people().values():
+            if p.get("parent") in teams and p.get("status", "active") == "active":
+                availability = (p.get("attributes") or {}).get("availability") or ""
+                score = _on_duty_score(availability, when)
+                if score > 0:
+                    rows.append((score, p["name"], teams[p["parent"]], availability))
+        rows.sort(key=lambda r: -r[0])
+        result = [{"name": n, "team": t, "availability": a} for _, n, t, a in rows[:3]]
+        label = f"On call: {rows[0][1]}" if rows else "Nobody found on call"
+        return ToolOutcome(json.dumps({"at": when.isoformat(), "on_call": result}), label)
+
+    def search_kb(self, query: str) -> ToolOutcome:
+        words = [w for w in re.findall(r"\w+", (query or "").lower()) if len(w) > 2]
+        hits = []
+        for entry_id, raw in fixtures.sources().get("knowledge.json", {}).items():
+            rev = raw.get("latestRevision") or {}
+            text = f"{rev.get('title', '')} {rev.get('body', '')}"
+            if not words or any(w in text.lower() for w in words):
+                hits.append(
+                    {
+                        "entry_id": entry_id,
+                        "title": rev.get("title"),
+                        "body": rev.get("body", "")[:300],
+                    }
+                )
+        pending = []
+        for fix in learn.list_kb_fixes(learn.get_kb_store(), "pending"):
+            text = f"{fix.current.title} {fix.reason}"
+            if not words or any(w in text.lower() for w in words):
+                pending.append(
+                    {"rev_id": fix.entry_id, "title": fix.current.title, "reason": fix.reason}
+                )
+                self.seen.add(fix.entry_id)
+        return ToolOutcome(
+            json.dumps({"entries": hits[:5], "pending_fixes": pending[:5]}),
+            f"Searched knowledge for “{query}”",
+        )
+
+    # --- writes: `plan_*` checks and phrases the confirmation, `run_*` executes ----------------
+    def plan(self, name: str, args: dict[str, Any]) -> tuple[dict[str, str], str, str | None]:
+        """Validate a write before asking; returns (clean args, confirmation prompt, case id)."""
+        if name == "approve_kb_fix":
+            rev = str(args.get("rev_id", "")).strip()
+            fix = self._pending_fix(rev)
+            return {"rev_id": rev}, f"Approve the knowledge fix for “{fix.current.title}”?", None
+        case = self._known_case(str(args.get("case_id", "")))
+        if case.status != "open" and name != "add_note":
+            raise ToolError(f"Case {case.case_id} is already {case.status}.")
+        cid, title = case.case_id, case.title
+        if name == "assign_owner":
+            person = _canonical_person(str(args.get("person", "")))
+            if person is None:
+                raise ToolError(f"I do not know a person called {args.get('person')}.")
+            return (
+                {"case_id": cid, "person": person},
+                f"Assign {person} as owner of case {cid} ({title})?",
+                cid,
+            )
+        if name == "dispatch":
+            person = dispatch_target(case)
+            if person is None:
+                raise ToolError(f"Case {cid} has nobody to dispatch to. Assign an owner first.")
+            return (
+                {"case_id": cid, "person": person},
+                f"Dispatch {person} for case {cid} ({title}) by WhatsApp?",
+                cid,
+            )
+        if name == "escalate":
+            return {"case_id": cid}, f"Escalate case {cid} ({title}) to the team lead?", cid
+        if name == "add_note":
+            text = mask_text(str(args.get("text", "")).strip())[:500]
+            if not text:
+                raise ToolError("The note is empty.")
+            return {"case_id": cid, "text": text}, f"Add this note to case {cid}: “{text}”?", cid
+        if name == "close_case":
+            outcome = str(args.get("outcome", "closed"))
+            if outcome not in ("prevented", "closed"):
+                raise ToolError("Outcome must be prevented or closed.")
+            return (
+                {"case_id": cid, "outcome": outcome},
+                f"Close case {cid} ({title}) as {outcome}?",
+                cid,
+            )
+        raise ToolError(f"Unknown action {name}.")
+
+    def _pending_fix(self, rev_id: str):
+        if rev_id not in self.seen:
+            raise ToolError(f"I have not seen knowledge fix {rev_id or '(none)'}. Search first.")
+        fix = next(
+            (
+                f
+                for f in learn.list_kb_fixes(learn.get_kb_store(), "pending")
+                if f.entry_id == rev_id
+            ),
+            None,
+        )
+        if fix is None:
+            raise ToolError(f"There is no pending knowledge fix {rev_id}.")
+        return fix
+
+    def run(self, name: str, args: dict[str, str]) -> ToolOutcome:
+        if name == "approve_kb_fix":
+            request = ApprovalRequest(action="approve", approver=self.user.name)
+            try:
+                rev = learn.review_kb_fix(learn.get_kb_store(), args["rev_id"], request)
+            except (LookupError, ValueError) as exc:
+                raise ToolError(f"That did not work: {exc}.") from exc
+            return ToolOutcome(
+                json.dumps({"approved": rev.entry_id, "by": rev.approved_by}),
+                "Approved knowledge fix",
+            )
+        cid = args["case_id"]
+        handler: Callable[[str, dict[str, str]], str] = getattr(self, f"_run_{name}")
+        label = handler(cid, args)
+        return ToolOutcome(json.dumps({"done": label, "case_id": cid}), label, True, cid)
+
+    def _run_assign_owner(self, cid: str, args: dict[str, str]) -> str:
+        person, team = args["person"], person_team(args["person"]) or "unknown"
+        if _real():
+            from app.engine import actions
+
+            _engine_write(cid, lambda s, c, t: actions.assign(s, c, t, person, team, self.actor))
+        else:
+            case = find_case(cid)
+            case.owner = Owner(team=team, person=person)
+            _fixture_append(case, "assigned", {"team": team, "person": person}, self.actor)
+        return f"Assigned {person}"
+
+    def _run_dispatch(self, cid: str, args: dict[str, str]) -> str:
+        person = args["person"]
+        if _real():
+            from app.engine import actions
+
+            _engine_write(cid, lambda s, c, t: actions.dispatch(s, c, t, None, person, self.actor))
+        else:
+            case = find_case(cid)
+            step = next((s for s in case.steps if s.state != "done"), None)
+            if step is None:
+                raise ToolError("That did not work: case has no open step.")
+            step.state = "sent"
+            data = {"step_id": step.id, "to": person, "channel": "whatsapp", "mocked": True}
+            _fixture_append(case, "dispatched", data, self.actor)
+        return f"Dispatched {person}"
+
+    def _run_escalate(self, cid: str, args: dict[str, str]) -> str:
+        reason = "escalated by staff via ops assistant"
+        if _real():
+            from app.engine import actions
+
+            _engine_write(cid, lambda s, c, t: actions.escalate(s, c, t, reason, self.actor))
+        else:
+            case = find_case(cid)
+            previous = case.owner.person
+            case.owner = Owner(team="property_management_lead")
+            _fixture_append(case, "escalated", {"from": previous, "reason": reason}, self.actor)
+        return f"Escalated case {cid}"
+
+    def _run_add_note(self, cid: str, args: dict[str, str]) -> str:
+        text = args["text"]
+        if _real():
+            from app.engine import actions
+
+            _engine_write(cid, lambda s, c, t: actions.add_note(s, c, t, text, self.actor))
+        else:
+            case = find_case(cid)
+            note = {"label": f"Note: {text}", "source_file": "note", "source_id": self.actor}
+            _fixture_append(case, "evidence_added", {"evidence": [note]}, self.actor)
+        return f"Added a note to {cid}"
+
+    def _run_close_case(self, cid: str, args: dict[str, str]) -> str:
+        outcome, reason = args["outcome"], "closed by staff via ops assistant"
+        if _real():
+            from app.engine import actions
+
+            _engine_write(cid, lambda s, c, t: actions.close(s, c, t, reason, outcome, self.actor))
+        else:
+            case = find_case(cid)
+            case.status = outcome  # type: ignore[assignment]
+            data = {"reason": reason, "close_as": outcome, "by": self.actor}
+            _fixture_append(case, "closed", data, self.actor)
+        return f"Closed case {cid} as {outcome}"
+
+    def read(self, name: str, args: dict[str, Any]) -> ToolOutcome:
+        if name not in READ_TOOLS:
+            raise ToolError(f"Unknown tool {name}.")
+        method: Callable[..., ToolOutcome] = getattr(self, name)
+        try:
+            return method(**args)
+        except TypeError as exc:
+            raise ToolError(f"Wrong arguments for {name}.") from exc
+
+
+def safe_result(text: str) -> str:
+    """Tool output for the model: codes masked in every string."""
+    try:
+        return json.dumps(mask_record(json.loads(text)), ensure_ascii=False)
+    except ValueError:
+        return mask_text(text)

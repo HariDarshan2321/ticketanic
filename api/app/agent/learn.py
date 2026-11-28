@@ -281,19 +281,27 @@ def review_card(
 
 @lru_cache
 def get_kb_store() -> KBStore:
+    if not get_settings().use_fixtures:
+        from app.agent.kb_clickhouse import ClickHouseKBStore
+        from app.engine.store import get_store
+
+        return ClickHouseKBStore(get_store())
     store = MemoryKBStore()
-    if get_settings().use_fixtures:
-        for fix in fixtures.kb_fixes():
-            store.append_revision(fix.current)
-            store.append_revision(fix.proposed)
-            store.put_fix(fix)
+    for fix in fixtures.kb_fixes():
+        store.append_revision(fix.current)
+        store.append_revision(fix.proposed)
+        store.put_fix(fix)
     return store
 
 
 @lru_cache
 def get_card_store() -> CardStore:
+    if not get_settings().use_fixtures:
+        from app.agent.kb_clickhouse import ClickHouseCardStore
+        from app.engine.store import get_store
+
+        return ClickHouseCardStore(get_store())
     store = MemoryCardStore()
-    if get_settings().use_fixtures:
-        for record in fixtures.cards():
-            store.append_card(record)
+    for record in fixtures.cards():
+        store.append_card(record)
     return store
