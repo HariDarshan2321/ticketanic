@@ -6,11 +6,13 @@ from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 from pydantic_settings import BaseSettings
 
+from app.agent.context import get_context_provider
 from app.agent.learn import get_card_store, get_kb_store
 from app.auth import session
 from app.auth.staff import staff_settings, staff_user
 from app.db.client import get_client
 from app.engine.actions import engine_settings
+from app.engine.fixture_state import get_fixture_state
 from app.extract.gemini import get_gemini
 from app.integrations.vonage import extra_settings
 from app.main import app
@@ -38,6 +40,8 @@ CACHES = (
     get_client,
     get_kb_store,
     get_card_store,
+    get_fixture_state,
+    get_context_provider,
 )
 LIMITS = (
     auth_router.login_limit,
