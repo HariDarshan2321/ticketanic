@@ -114,3 +114,29 @@ def test_server_tts_streams_agent_audio(client, monkeypatch):
         audio, _ = _until(ws, "agent_audio")
         assert audio["sample_rate"] == 48000
         assert isinstance(audio["latency_ms"], int)
+
+
+class _FakeSocket:
+    def __init__(self) -> None:
+        self.sent: list[dict] = []
+
+    async def send_json(self, message: dict) -> None:
+        self.sent.append(message)
+
+
+def test_duplicate_final_for_one_utterance_makes_one_turn():
+    import asyncio
+
+    from app.agent.context import get_context_provider
+    from app.routers.live import LiveSession
+
+    async def run() -> list[dict]:
+        ws = _FakeSocket()
+        live = LiveSession(ws, ANNA, get_context_provider(), "assist", "en", "de", False)  # type: ignore[arg-type]
+        await live.on_final("hi")
+        await live.on_final(" Hi ")
+        await live.close()
+        return ws.sent
+
+    sent = asyncio.run(run())
+    assert [m["text"] for m in sent if m["type"] == "transcript"] == ["hi"]

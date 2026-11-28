@@ -11,6 +11,7 @@ from app.agent.guest import (
     check_sentence,
     guest_asks_for_human_decision,
     sentences,
+    system_prompt,
 )
 from app.agent.kb_store import MemoryKBStore
 from app.agent.llm import MockLLM
@@ -251,3 +252,9 @@ async def test_reply_language_follows_the_guest_not_the_booking():
     agent = GuestAgent(ANNA, Provider(), llm=MockLLM(capture))
     await _run(agent, "Where is the garage entry and where is the remote?")
     assert "('en')" in seen[0]
+
+
+def test_case_summary_is_given_once_per_call():
+    ctx = AgentContext(reservation_id="rsv-1", language="en")
+    assert "already told" not in system_prompt(ctx, "en")
+    assert "already told" in system_prompt(ctx, "en", case_told=True)
