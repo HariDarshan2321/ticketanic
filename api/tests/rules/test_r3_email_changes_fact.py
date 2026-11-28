@@ -47,4 +47,21 @@ def test_pipeline_puts_the_building_case_on_the_radar(store):
     run_pipeline(store, SNAPSHOT)
     building = [c for c in cases_at(store, SNAPSHOT) if c.scope == "building"]
     assert len(building) == 1 and building[0].building_id == FRONT
-    assert building[0].owner.team == "property_management_de"
+    assert building[0].card_id == "building_emergency"
+    assert building[0].owner.team == "guest_comm_de_at"
+
+
+def test_central_heating_outage_matches_building_emergency(store):
+    from app.engine.cards import match_card
+
+    [hit] = _r3(store, SNAPSHOT)
+    assert hit.data["heating"] == "central"
+    assert match_card(hit).id == "building_emergency"
+
+
+def test_heating_kind_from_unit_text():
+    from app.loader.load import heating_kind
+
+    assert heating_kind("Gas boiler (Gastherme) Vaillant ecoTEC in the bathroom") == "own_boiler"
+    assert heating_kind("Radiators, central heating of the building (HV Brandl)") == "central"
+    assert heating_kind(None) is None
