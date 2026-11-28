@@ -108,14 +108,14 @@ footer{font-size:13.5px;color:var(--muted)}
       <div class="story">Sophie replies "1". The card now says <b>Owner: Sophie</b>.</div>
       <div class="tech">Reply arrives by webhook and is saved as a new event.<div class="chips"><span class="chip k-msg">Vonage webhook</span><span class="chip k-db">event saved</span><span class="chip k-case">owner changed</span></div></div></li>
     <li class="st"><time>10:15</time>
-      <div class="story">Daniel gets one short message: the building may have no heating tonight. Nothing about the lock, because he does not need to worry.</div>
-      <div class="tech">The guest line says only what the guest needs.<div class="chips"><span class="chip k-ai">Gemini drafts</span><span class="chip k-human">agent sends</span></div></div></li>
+      <div class="story">The card holds one short guest line for Daniel: the building may have no heating tonight. Nothing about the lock, because he does not need to worry. Staff see the line; Ticketanic does not send guest messages yet.</div>
+      <div class="tech">The guest line says only what the guest needs.<div class="chips"><span class="chip k-rule">card guest line</span><span class="chip k-human">staff see it</span></div></div></li>
     <li class="st key"><time>14:00</time>
       <div class="story">Sophie sends a voice note: <b>"Batteries done, keypad green, keybox code checked."</b></div>
-      <div class="tech">Speech becomes text, text becomes facts, the task closes with proof.<div class="chips"><span class="chip k-voice">Gradium speech-to-text</span><span class="chip k-ai">Gemini extracts</span><span class="chip k-case">task done</span></div></div></li>
+      <div class="tech">Speech becomes text; when all steps are reported done, the engine closes the case with the card's close_as.<div class="chips"><span class="chip k-voice">Gradium speech-to-text</span><span class="chip k-ai">Gemini extracts</span><span class="chip k-case">task done</span></div></div></li>
     <li class="st"><time>14:05</time>
       <div class="story">Lena approves the fix to the wrong backup code, so the next guest and the bot get the right one.</div>
-      <div class="tech">Knowledge fix written back to Nexus (the knowledge base Conduit reads).<div class="chips"><span class="chip k-human">Lena approves</span><span class="chip k-db">fact updated</span></div></div></li>
+      <div class="tech">Knowledge fix stored as a new approved revision in Ticketanic; the guest agent reads it on its next turn. No write-back to Arbio's tools.<div class="chips"><span class="chip k-human">Lena approves</span><span class="chip k-db">fact updated</span></div></div></li>
     <li class="st key"><time>18:30</time>
       <div class="story">Without Ticketanic, the lock would now send "battery critical". With it, <b>no alarm</b>.<span class="flag g">Prevented</span></div>
       <div class="tech">Case closes as "Prevented": fix confirmed, guest never affected.<div class="chips"><span class="chip k-case">case closed</span></div></div></li>
@@ -147,7 +147,7 @@ footer{font-size:13.5px;color:var(--muted)}
       <div class="tech">Knowledge says front building = central heating (building management), back building = own boilers.<div class="chips"><span class="chip k-data">knowledge</span><span class="chip k-rule">routing card</span></div></div></li>
     <li class="st"><time>10:20</time>
       <div class="story">Anna: "Any news? It is getting colder." The card already has a reply with a real time.</div>
-      <div class="tech">New message = new event; the guest-update timer resets.<div class="chips"><span class="chip k-db">event</span><span class="chip k-ai">Gemini drafts</span><span class="chip k-human">agent sends</span></div></div></li>
+      <div class="tech">New message = new event; the guest-update timer resets.<div class="chips"><span class="chip k-db">event</span><span class="chip k-rule">card guest line</span><span class="chip k-human">staff see it</span></div></div></li>
     <li class="st turn"><time>11:40</time>
       <div class="story">Kowalczyk offers: <b>today 16:00 with weekend surcharge (€180 + hours)</b>, or Monday 08:00.<span class="flag r">plan changes</span></div>
       <div class="tech">The case re-plans. The owner wants a call above €300 and is out of office until Monday, so the spend goes to an approval step.<div class="chips"><span class="chip k-case">re-plan</span><span class="chip k-human">approval with Vonage code</span></div></div></li>
@@ -164,8 +164,8 @@ footer{font-size:13.5px;color:var(--muted)}
       <div class="story">The guest case closes only when Anna confirms and is told. The flat case stays open until the boiler is fixed.</div>
       <div class="tech">Arbio's rule: done = fix confirmed + guest told.<div class="chips"><span class="chip k-case">case closed</span></div></div></li>
     <li class="st key"><time>learn</time>
-      <div class="story">Ticketanic suggests a new playbook card: <b>"Same boiler error twice in 30 days + a child → technician the same day, offer a hotel in the same message."</b> Lena approves it. Next time this happens, the system already knows.</div>
-      <div class="tech">Proposed card from a human resolution → a person approves → it fires on the next case.<div class="chips"><span class="chip k-ai">Gemini drafts card</span><span class="chip k-human">Lena approves</span><span class="chip k-rule">new rule live</span></div></div></li>
+      <div class="story">Planned (not wired yet): Ticketanic suggests a new playbook card: <b>"Same boiler error twice in 30 days + a child → technician the same day, offer a hotel in the same message."</b> Lena approves it. Next time this happens, the system already knows.</div>
+      <div class="tech">Planned: card draft from a closed case → a person approves → it fires on the next case. Today card approval works, but no closed case creates a draft.<div class="chips"><span class="chip k-ai">Gemini drafts card</span><span class="chip k-human">Lena approves</span><span class="chip k-rule">new rule live</span></div></div></li>
   </ol>
   <div class="result">
     <div class="res no"><h3>Without Ticketanic</h3>Anna asks again and again · the old fault and the €4,380 offer stay hidden · the next guest walks into a broken boiler.</div>

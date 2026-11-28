@@ -10,11 +10,12 @@
 | Secret scanning | gitleaks on every PR, push and nightly | `.github/workflows/security.yml` | done |
 | Dependencies | Pinned versions; uv `exclude-newer` and pnpm `minimumReleaseAge` refuse releases younger than 14 days; `pip-audit` and `pnpm audit` in CI | `api/pyproject.toml`, `web/pnpm-workspace.yaml`, `security.yml` | done |
 | Door codes | Masked in fixtures (test enforces); API masks codes by role (E11) | `api/tests/test_contracts.py` | fixtures done, API E11 |
-| Guest agent | Guardrails in code before anything is sent: no door/keybox codes, no money amounts or promises, no times the case does not hold; money / move / hotel / low confidence → handover. Guest words are claims, not facts | `api/app/agent/guest.py` | planned A7 |
+| Guest agent | Guardrails in code before anything is sent: no door/keybox codes, no money amounts or promises, no times the case does not hold; money / move / hotel / low confidence → handover. Guest words are claims, not facts | `api/app/agent/guest.py`; eval: 0 code leaks in 27 cases ([evals/results.md](evals/results.md)) | done (A7) |
 | Ops assistant | `/ops/assistant` needs the session cookie (401), `/ops/assistant/live` a live ticket (1008). Writes need an explicit confirmation turn; only tool-returned ids; actor = staff user via ops assistant; codes masked in replies and tool results | `api/app/agent/ops.py`, `api/app/routers/ops.py` | done |
 | Webhooks | Vonage signed JWT (HS256, `VONAGE_SIGNATURE_SECRET`) plus `payload_hash` check on `/webhooks/vonage/*`; unsigned requests pass only in mock mode, and mock mode never downloads a caller-supplied media URL; WhatsApp text and phone numbers are not logged | `api/app/routers/webhooks.py`, `api/app/integrations/vonage.py` | done (A4) |
 | Approvals | KB revisions and cards go live only with a named approver; every change is an event | `kb_revisions`, `cards`, `case_events` | contracts done |
-| Aikido | PR gating + release gate | see below | needs one-time setup |
+| Field sends | Real WhatsApp sends go only to names in `DISPATCH_PHONES` (strict allow-list); data-pack numbers are never called | `api/app/engine/actions.py` | done |
+| Aikido | Scan on 28 Nov: 2 high, 1 medium, 2 low before; 1 high open after (blocked by the 14-day release rule) | [aikido-report.md](aikido-report.md) | scan done; PR app setup below |
 
 ## Aikido setup (one time, repo admin)
 Aikido's docs recommend PR gating through the **Aikido PR Checks GitHub App** managed from the Aikido dashboard (no CI minutes, no workflow code). Source: https://help.aikido.dev/pr-and-release-gating/github-ci-pr-gating-via-aikido-dashboard
@@ -27,4 +28,4 @@ Aikido's docs recommend PR gating through the **Aikido PR Checks GitHub App** ma
 
 The older `AikidoSec/github-actions-workflow` action is marked "not recommended" by Aikido in favour of the dashboard app, so it is not used.
 
-Scan results and fixes go in `docs/aikido-report.md` (task A12).
+Scan results and fixes: [docs/aikido-report.md](aikido-report.md).
