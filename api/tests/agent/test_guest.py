@@ -190,3 +190,18 @@ async def test_prefetch_loads_cases_kb_and_unit_facts_once():
     assert [c.case_id for c in ctx.cases] == [ANNA_CASE]
     assert any("Vaillant" in k.title for k in ctx.kb)
     assert ctx.unit_facts["reservation:checkOutTime"] == "11:00"
+
+
+@pytest.mark.anyio
+async def test_new_problem_without_a_case_opens_one_with_the_guest_words():
+    provider = FixtureContextProvider()
+    agent = GuestAgent("rsv-000000000000", provider, llm=MockLLM(lambda _: "HANDOVER: unsure"))
+    assert (await agent.context()).main_case is None
+    _spoken, result = await _run(agent, "The radiator in the bedroom is broken and leaking.")
+    assert result.handover and result.case_id
+    types = [e.type for e in provider.case_events if e.case_id == result.case_id]
+    assert types[:3] == ["opened", "assigned", "prioritised"]
+    opened = provider.case_events[0].data
+    assert "radiator in the bedroom" in opened["evidence"][0]["label"]
+    assert provider.case_events[1].data["team"] == "property_management_de"
+    assert "next update by" in result.reply
