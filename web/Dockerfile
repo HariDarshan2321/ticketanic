@@ -8,9 +8,7 @@ FROM node:24-slim AS build
 RUN corepack enable
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
-ARG API_URL=http://localhost:8000
-ARG NEXT_PUBLIC_API_WS_URL=ws://localhost:8000
-ENV API_URL=$API_URL NEXT_PUBLIC_API_WS_URL=$NEXT_PUBLIC_API_WS_URL
+# API_URL and NEXT_PUBLIC_API_WS_URL come from .env.production (scripts/deploy-web.sh); an ENV here would override it.
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build
