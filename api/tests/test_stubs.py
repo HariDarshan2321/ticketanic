@@ -43,6 +43,8 @@ CALLS = [
     ),
     ("POST", "/chat/rsv-3eeb36b503f1", {"text": "Any news?"}),
     ("GET", "/voice/token", None),
+    ("GET", "/briefs/night?at=22:00", None),
+    ("GET", "/metrics/truth", None),
     ("POST", "/webhooks/vonage/inbound", {"message_type": "text", "text": "1"}),
     ("POST", "/webhooks/vonage/status", {"status": "delivered"}),
 ]

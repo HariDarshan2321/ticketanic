@@ -11,6 +11,7 @@ from app.routers import (
     cards,
     cases,
     chat,
+    creative,
     input,
     kb,
     live,
@@ -40,7 +41,21 @@ app.add_middleware(SecurityHeaders)
 
 ROUTERS = tuple(
     m.router
-    for m in (radar, cases, sources, input, replay, auth, kb, cards, chat, voice, live, webhooks)
+    for m in (
+        radar,
+        cases,
+        sources,
+        input,
+        replay,
+        auth,
+        kb,
+        cards,
+        chat,
+        voice,
+        live,
+        webhooks,
+        creative,
+    )
 )
 for router in ROUTERS:
     app.include_router(router)
