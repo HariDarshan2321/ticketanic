@@ -7,18 +7,19 @@ import { serverApi } from "@/lib/server-api";
 export const dynamic = "force-dynamic";
 
 export default async function ReplayPage() {
-  let state;
+  let state, radar;
   try {
     state = await unwrap(serverApi.GET("/replay"));
+    radar = await unwrap(serverApi.GET("/radar", { params: { query: { t: state.t } } }));
   } catch (error) {
     return <ApiError error={error} />;
   }
   return (
     <>
       <PageHeader eyebrow="Demo" title="Replay">
-        Play the weekend again. Events that start with “If” only happen when someone acts. Fire them by hand.
+        Play the weekend again. Left: what really happened. Right: what Ticketanic saw at the same minute.
       </PageHeader>
-      <ReplayPanel initial={state} />
+      <ReplayPanel initial={state} initialRadar={radar} />
     </>
   );
 }
