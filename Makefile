@@ -45,8 +45,8 @@ fetch-data: ## Clone the Arbio data pack into data/arbio (gitignored)
 	@if [ -d data/arbio/.git ]; then git -C data/arbio pull --ff-only; \
 	else mkdir -p data && git clone --depth 1 $(DATA_REPO) data/arbio; fi
 
-demo: ## Reset ClickHouse, load the pack, set the clock to Sat 10:00 (TODO: section 6 of docs/TASKS.md)
-	@echo "make demo is a placeholder until E1 (loader) and E4 (replay clock) land."
+demo: ## Reset ClickHouse and load the data pack; restart the API to reset the clock to Sat 10:00
+	cd api && uv run python -m app.loader.load
 
 deploy-api: ## Deploy the API to Cloud Run (needs GCP_PROJECT; secrets go to Secret Manager)
 	scripts/deploy-api.sh

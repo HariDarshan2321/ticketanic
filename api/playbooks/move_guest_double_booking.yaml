@@ -1,0 +1,24 @@
+id: move_guest_double_booking
+version: 1
+trigger_rule: R5
+match: {overlap: both_paid}
+scope: reservation
+owner_team: guest_comm_de_at
+pick_person: on_call
+priority: high
+steps:
+  - confirm both overlapping guests have paid and a move is really needed (a fix within 1 to 3 hours in a usable flat means the guest stays)
+  - "find a replacement in this order: same building same type, same building equal or better, nearby same category, anywhere in the city; same number of guests and beds"
+  - hold the replacement before saying anything to the guest
+  - offer the guest one option, an honest apology, any downgrade said clearly, and ask if they are happy to move
+  - "yes: move the booking and send new check-in details by hand (a manual move can stop the automatic messages)"
+  - Central Ops fixes the cleanings of both flats; block the empty flat and tell Property Management
+  - "no: cancel and refund; no free flat: the guest can cancel unused nights for free"
+  - avoid cancelling within 48 hours of arrival (platform penalty); no answer from the guest is not a yes
+# TODO(mentor): may Guest Communication start a move before Guest Experience agrees; how long the empty flat stays blocked
+guest_line: null
+escalate_when: {not_accepted_minutes: 120, to: guest_experience}
+update_guest_every_minutes: null
+done_when: [replacement_held, guest_confirmed, cleanings_updated]
+close_as: prevented
+source: "HOW_WE_WORK §10"
