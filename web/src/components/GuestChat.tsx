@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import { browserApi } from "@/lib/api";
 
+import { VoiceCall } from "./VoiceCall";
+
 type Line = { from: "guest" | "agent"; text: string };
 
-// TODO(W7): big Call button -> Gradium STT/TTS via /voice/token and /live (A2, A7).
 export function GuestChat({ reservationId }: { reservationId: string }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [handover, setHandover] = useState(false);
@@ -40,9 +41,7 @@ export function GuestChat({ reservationId }: { reservationId: string }) {
         <input name="text" aria-label="Message" placeholder="Write a message" className="field flex-1" />
         <button className="btn btn-primary">Send</button>
       </form>
-      <button disabled className="btn btn-secondary h-14 w-full rounded-full text-sm">
-        Call (voice comes with Gradium)
-      </button>
+      <VoiceCall reservationId={reservationId} />
     </div>
   );
 }
