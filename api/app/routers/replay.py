@@ -1,10 +1,11 @@
 from fastapi import APIRouter, HTTPException, status
 
 from app import fixtures
+from app.auth.session import STAFF_ONLY
 from app.contracts import ReplayCommand, ReplayState
 from app.settings import get_settings
 
-router = APIRouter(prefix="/replay", tags=["engine"])
+router = APIRouter(prefix="/replay", tags=["engine"], dependencies=STAFF_ONLY)
 
 _state: ReplayState | None = None
 

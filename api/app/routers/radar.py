@@ -3,11 +3,12 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app import fixtures
+from app.auth.session import STAFF_ONLY
 from app.contracts import RadarResponse
 from app.contracts.common import Ts
 from app.settings import SNAPSHOT_AT, get_settings
 
-router = APIRouter(tags=["engine"])
+router = APIRouter(tags=["engine"], dependencies=STAFF_ONLY)
 
 
 @router.get("/radar", response_model=RadarResponse)

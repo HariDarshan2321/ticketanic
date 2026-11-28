@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from app.agent.context import ContextProvider, get_context_provider
 from app.agent.copilot import Copilot
 from app.agent.guest import AgentSentence, GuestAgent, TurnResult
+from app.auth import session as staff_session
 from app.contracts import LiveClientMessage, LiveMode, LiveServerMessage
 from app.integrations import gradium
 
@@ -21,6 +22,7 @@ log = logging.getLogger("ticketanic.live")
 
 TIP_DEBOUNCE_S = 1.0
 BARGE_IN_WORDS = 3
+POLICY_VIOLATION = 1008
 
 
 class LiveSession:
@@ -33,8 +35,10 @@ class LiveSession:
         language: str | None,
         agent_language: str,
         server_tts: bool,
+        staff: bool = False,
     ) -> None:
         self.ws = ws
+        self.staff = staff
         self.mode: LiveMode = mode
         self.language = language
         self.server_tts = server_tts
@@ -149,6 +153,9 @@ class LiveSession:
             await self.send(type="error", text="tts unavailable; speak agent_text locally")
 
     def _schedule_tips(self, delay: float) -> None:
+        # Copilot tips carry internal context: staff connections only.
+        if not self.staff:
+            return
         if self._tips and not self._tips.done():
             self._tips.cancel()
         self._tips = asyncio.create_task(self._push_tips(delay))
@@ -225,11 +232,18 @@ async def live(
     agent_lang: str = "de",
     audio: str = "pcm_16000",
     tts: Literal["server", "client"] | None = None,
+    ticket: str | None = None,
     provider: ContextProvider = Depends(get_context_provider),  # noqa: B008
 ) -> None:
+    staff = ticket is not None and staff_session.decode(ticket, aud="live") is not None
+    if (ticket is not None and not staff) or (mode == "assist" and not staff):
+        await websocket.close(code=POLICY_VIOLATION, reason="staff ticket required")
+        return
     await websocket.accept()
     server_tts = (tts or ("server" if gradium.is_live() else "client")) == "server"
-    session = LiveSession(websocket, reservation_id, provider, mode, lang, agent_lang, server_tts)
+    session = LiveSession(
+        websocket, reservation_id, provider, mode, lang, agent_lang, server_tts, staff
+    )
     bridge = AudioBridge(session, audio)
     await session.send(type="mode", mode=mode)
     try:
@@ -254,7 +268,9 @@ async def _on_text(session: LiveSession, raw: str) -> None:
     except ValidationError:
         await session.send(type="error", text="invalid message")
         return
-    if msg.type == "set_mode" and msg.mode:
+    if msg.type == "set_mode" and msg.mode == "assist" and not session.staff:
+        await session.send(type="error", text="assist mode needs a staff ticket")
+    elif msg.type == "set_mode" and msg.mode:
         await session.set_mode(msg.mode)
     elif msg.type == "transcript_partial" and msg.text:
         await session.on_partial(msg.text)

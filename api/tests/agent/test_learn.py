@@ -174,7 +174,7 @@ def test_routes_review_through_the_store(client, kb, cards, gemini):
     try:
         assert [f["entry_id"] for f in client.get("/kb").json()] == [ENTRY]
         lena = {"action": "approve", "approver": "Lena"}
-        blank = client.post(f"/kb/{ENTRY}/approve", json={**lena, "approver": " "})
+        blank = client.post(f"/kb/{ENTRY}/approve", json={**lena, "action": "edit"})
         assert blank.status_code == 422
         assert client.post(f"/kb/{ENTRY}/approve", json=lena).json()["status"] == "approved"
         assert client.post(f"/kb/{ENTRY}/approve", json=lena).status_code == 404

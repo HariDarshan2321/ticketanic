@@ -4,13 +4,14 @@ from typing import Any
 from fastapi import APIRouter
 
 from app import fixtures
+from app.auth.session import STAFF_ONLY
 from app.contracts import SourceRecord
 from app.engine.mask import mask_record
 from app.loader.pack import PACK_FILES, read_pack
 from app.routers._stub import not_found
 from app.settings import get_settings
 
-router = APIRouter(prefix="/sources", tags=["engine"])
+router = APIRouter(prefix="/sources", tags=["engine"], dependencies=STAFF_ONLY)
 
 ID_KEYS = ("resourceId", "_id", "id", "jobId")
 

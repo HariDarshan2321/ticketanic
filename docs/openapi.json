@@ -32,6 +32,22 @@
               "title": "T"
             },
             "description": "Replay time."
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
           }
         ],
         "responses": {
@@ -91,6 +107,22 @@
               ],
               "title": "T"
             }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
           }
         ],
         "responses": {
@@ -132,6 +164,22 @@
             "schema": {
               "type": "string",
               "title": "Case Id"
+            }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
             }
           }
         ],
@@ -185,6 +233,22 @@
               "type": "string",
               "title": "Case Id"
             }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
           }
         ],
         "requestBody": {
@@ -236,6 +300,22 @@
             "schema": {
               "type": "string",
               "title": "Case Id"
+            }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
             }
           }
         ],
@@ -298,6 +378,22 @@
               "type": "string",
               "title": "Source Id"
             }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
           }
         ],
         "responses": {
@@ -331,15 +427,33 @@
         ],
         "summary": "Post Input",
         "operationId": "post_input_input_post",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/InputRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -372,6 +486,24 @@
         ],
         "summary": "Get Replay",
         "operationId": "get_replay_replay_get",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -379,6 +511,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReplayState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -391,15 +533,33 @@
         ],
         "summary": "Post Replay",
         "operationId": "post_replay_replay_post",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ReplayCommand"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -507,6 +667,126 @@
         }
       }
     },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Me",
+        "operationId": "me_auth_me_get",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionUser"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Logout",
+        "operationId": "logout_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/live-ticket": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Live Ticket",
+        "description": "Short-lived ticket for the staff /live WebSocket, which runs on the API origin.",
+        "operationId": "live_ticket_auth_live_ticket_post",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveTicket"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/kb": {
       "get": {
         "tags": [
@@ -528,6 +808,22 @@
               "type": "string",
               "default": "pending",
               "title": "Status"
+            }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
             }
           }
         ],
@@ -574,6 +870,22 @@
             "schema": {
               "type": "string",
               "title": "Entry Id"
+            }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
             }
           }
         ],
@@ -640,6 +952,22 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
           }
         ],
         "responses": {
@@ -685,6 +1013,22 @@
             "schema": {
               "type": "string",
               "title": "Card Id"
+            }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
             }
           }
         ],
@@ -782,6 +1126,24 @@
         "summary": "Voice Token",
         "description": "Single-use Gradium token for one browser WebSocket; `mock-` token when no key is set.",
         "operationId": "voice_token_voice_token_get",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -789,6 +1151,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/VoiceToken"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2082,6 +2454,27 @@
         ],
         "title": "KBRevision"
       },
+      "LiveTicket": {
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "title": "Ticket",
+            "description": "Pass as `?ticket=` on the staff /live WebSocket."
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "description": "Seconds until the ticket expires."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ticket",
+          "expires_in"
+        ],
+        "title": "LiveTicket"
+      },
       "LoginRequest": {
         "properties": {
           "username": {
@@ -2114,6 +2507,20 @@
           "request_id"
         ],
         "title": "LoginResponse"
+      },
+      "LogoutResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "LogoutResponse"
       },
       "Message": {
         "properties": {

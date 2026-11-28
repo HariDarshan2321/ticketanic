@@ -40,6 +40,15 @@ class VerifyResponse(Contract):
     user: SessionUser
 
 
+class LogoutResponse(Contract):
+    ok: bool
+
+
+class LiveTicket(Contract):
+    ticket: str = Field(description="Pass as `?ticket=` on the staff /live WebSocket.")
+    expires_in: int = Field(description="Seconds until the ticket expires.")
+
+
 class RadarResponse(Contract):
     t: Ts
     above: list[CaseSummary] = Field(description="A guest wrote.")

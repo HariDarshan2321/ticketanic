@@ -1,10 +1,11 @@
 from fastapi import APIRouter
 
+from app.auth.session import STAFF_ONLY
 from app.contracts import Event, InputRequest, InputResponse
 from app.routers._stub import require_fixtures
 from app.settings import SNAPSHOT_AT
 
-router = APIRouter(tags=["engine"])
+router = APIRouter(tags=["engine"], dependencies=STAFF_ONLY)
 
 KIND_TO_EVENT = {
     "guest_message": "guest_msg",

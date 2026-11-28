@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app import fixtures
+from app.auth.session import STAFF_ONLY
 from app.contracts import (
     Case,
     CaseEvent,
@@ -16,7 +17,7 @@ from app.contracts.common import Ts
 from app.routers._stub import not_found, require_fixtures
 from app.settings import SNAPSHOT_AT, get_settings
 
-router = APIRouter(prefix="/cases", tags=["engine"])
+router = APIRouter(prefix="/cases", tags=["engine"], dependencies=STAFF_ONLY)
 
 
 def _fixture_case(case_id: str) -> Case:
