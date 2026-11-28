@@ -125,6 +125,8 @@ def fold(events: list[CaseEvent]) -> Case | None:
         elif e.type == "escalated":
             case.owner = Owner(team=e.data["team"], person=e.data.get("person"))
             case.escalate_at = None
+        elif e.type == "split":
+            case.child_ids = [*case.child_ids, *e.data.get("child_ids", [])]
         elif e.type == "closed":
             case.status = e.data.get("close_as", "closed")
     case.next_step = next((s.text for s in case.steps if s.state != "done"), None)
