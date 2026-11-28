@@ -61,6 +61,7 @@ RULES: tuple[Rule, ...] = (
         "r3_email_changes_fact.sql",
         lambda t: {"t": t, "services": list(R3_SERVICES), "tz": str(BERLIN)},
     ),
+    Rule("R4", "r4_bot_claim_vs_data.sql", lambda t: {"t": t, "tz": str(BERLIN)}),
     Rule(
         "E9",
         "e9_unread_chats.sql",
