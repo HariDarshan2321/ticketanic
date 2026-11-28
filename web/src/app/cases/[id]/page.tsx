@@ -4,7 +4,8 @@ import { ApiError } from "@/components/ApiError";
 import { OwnerChip, PriorityBadge, ScopeTag } from "@/components/badges";
 import { CaseActions } from "@/components/CaseActions";
 import { EvidenceChip } from "@/components/EvidenceChip";
-import { serverApi, unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api";
+import { serverApi } from "@/lib/server-api";
 import { berlinTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";

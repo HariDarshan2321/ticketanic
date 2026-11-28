@@ -13,19 +13,30 @@ export type LiveTip = Schemas["LiveTip"];
 export type LiveServerMessage = Schemas["LiveServerMessage"];
 export type LiveClientMessage = Schemas["LiveClientMessage"];
 
-/** Server components call the API directly; the browser goes through the /api rewrite. */
-export const serverApi = createClient<paths>({
-  baseUrl: process.env.API_URL ?? "http://localhost:8000",
-  cache: "no-store",
+/** The browser goes through the /api rewrite so the session cookie stays first-party. */
+export const browserApi = createClient<paths>({ baseUrl: "/api", credentials: "same-origin" });
+
+const AUTH_PATHS = ["/api/auth/login", "/api/auth/verify"];
+
+browserApi.use({
+  onResponse({ response, request }) {
+    const path = new URL(request.url).pathname;
+    if (response.status === 401 && !AUTH_PATHS.includes(path)) window.location.assign("/login");
+    return response;
+  },
 });
 
-export const browserApi = createClient<paths>({ baseUrl: "/api" });
+export class UnauthorizedError extends Error {}
 
-export const liveSocketUrl = (reservationId: string) =>
-  `${process.env.NEXT_PUBLIC_API_WS_URL ?? "ws://localhost:8000"}/live/${reservationId}`;
+export const liveSocketUrl = (reservationId: string, ticket?: string) =>
+  `${process.env.NEXT_PUBLIC_API_WS_URL ?? "ws://localhost:8000"}/live/${reservationId}` +
+  (ticket ? `?ticket=${encodeURIComponent(ticket)}` : "");
 
-export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown }>): Promise<T> {
-  const { data, error } = await call;
+export async function unwrap<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
+  const { data, error, response } = await call;
+  if (response.status === 401) throw new UnauthorizedError("login required");
   if (data === undefined) {
     throw new Error(`API error: ${JSON.stringify(error)}`);
   }

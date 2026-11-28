@@ -1,6 +1,7 @@
 import { ApiError } from "@/components/ApiError";
 import { CaseCard } from "@/components/CaseCard";
-import { type CaseSummary, serverApi, unwrap } from "@/lib/api";
+import { type CaseSummary, unwrap } from "@/lib/api";
+import { serverApi } from "@/lib/server-api";
 import { berlinTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";

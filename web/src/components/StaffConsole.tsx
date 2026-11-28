@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { type LiveClientMessage, type LiveServerMessage, type LiveTip, liveSocketUrl } from "@/lib/api";
+import { browserApi, type LiveClientMessage, type LiveServerMessage, type LiveTip, liveSocketUrl } from "@/lib/api";
 
 // TODO(W8): transcript comes from Gradium STT, not a text box; tips update while the guest talks.
 export function StaffConsole({ reservationId }: { reservationId: string }) {
@@ -13,17 +13,26 @@ export function StaffConsole({ reservationId }: { reservationId: string }) {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    const ws = new WebSocket(liveSocketUrl(reservationId));
-    socket.current = ws;
-    ws.onopen = () => setConnected(true);
-    ws.onclose = () => setConnected(false);
-    ws.onmessage = (event) => {
-      const msg = JSON.parse(event.data) as LiveServerMessage;
-      if (msg.type === "transcript" && msg.text) setTranscript((t) => [...t, msg.text as string]);
-      if (msg.type === "tip" && msg.tip) setTips((t) => [...t, msg.tip as LiveTip]);
-      if (msg.type === "mode" && msg.mode) setMode(msg.mode);
+    let ws: WebSocket | null = null;
+    let cancelled = false;
+    // The socket runs on the API origin, so it authenticates with a short-lived ticket.
+    browserApi.POST("/auth/live-ticket").then(({ data }) => {
+      if (cancelled || !data) return;
+      ws = new WebSocket(liveSocketUrl(reservationId, data.ticket));
+      socket.current = ws;
+      ws.onopen = () => setConnected(true);
+      ws.onclose = () => setConnected(false);
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data) as LiveServerMessage;
+        if (msg.type === "transcript" && msg.text) setTranscript((t) => [...t, msg.text as string]);
+        if (msg.type === "tip" && msg.tip) setTips((t) => [...t, msg.tip as LiveTip]);
+        if (msg.type === "mode" && msg.mode) setMode(msg.mode);
+      };
+    });
+    return () => {
+      cancelled = true;
+      ws?.close();
     };
-    return () => ws.close();
   }, [reservationId]);
 
   function send(message: LiveClientMessage) {
