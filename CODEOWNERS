@@ -1,0 +1,22 @@
+# Area ownership. Replace the placeholder handles (`@engine-owner`, `@web-owner`,
+# `@agent-owner`) with real GitHub handles, then uncomment the lines below.
+# Shared contracts need a review from all three areas.
+
+# /api/app/contracts/        @engine-owner @web-owner @agent-owner
+# /api/app/db/schema.sql     @engine-owner @web-owner @agent-owner
+# /docs/openapi.json         @engine-owner @web-owner @agent-owner
+
+# /api/app/loader/           @engine-owner
+# /api/app/rules/            @engine-owner
+# /api/app/engine/           @engine-owner
+# /api/app/replay/           @engine-owner
+# /api/app/cards/            @engine-owner
+# /api/app/db/client.py      @engine-owner
+
+# /web/                      @web-owner
+
+# /api/app/agent/            @agent-owner
+# /api/app/extract/          @agent-owner
+# /api/app/integrations/     @agent-owner
+# /api/app/auth/             @agent-owner
+# /api/playbooks/            @agent-owner
