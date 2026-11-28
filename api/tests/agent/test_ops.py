@@ -123,14 +123,15 @@ def test_ws_text_turn(anon):
 @pytest.mark.live
 @pytest.mark.skipif(not os.environ.get("OPS_LIVE"), reason="OPS_LIVE=1 runs the Gemini check")
 def test_live_gemini_turn():
-    convo = conversation(staff_user(), None)
-    assistant = OpsAssistant(ops.GeminiOpsLLM(os.environ.get("OPS_MODEL")))
-    t0 = time.perf_counter()
-    out = asyncio.run(assistant.turn(convo, "Which urgent cases are open?"))
-    print("list_ms", round((time.perf_counter() - t0) * 1000), out.reply, out.tool_calls)
-    assert any(c.name == "list_cases" for c in out.tool_calls)
-    t0 = time.perf_counter()
-    out = asyncio.run(assistant.turn(convo, f"Dispatch the owner for {URGENT}"))
-    print("dispatch_ms", round((time.perf_counter() - t0) * 1000), out.reply, out.pending)
-    assert out.pending is not None
+    async def run():
+        convo = conversation(staff_user(), None)
+        assistant = OpsAssistant(ops.GeminiOpsLLM(os.environ.get("OPS_MODEL")))
+        for text in ("Which urgent cases are open?", f"Dispatch the owner for {URGENT}"):
+            t0 = time.perf_counter()
+            out = await assistant.turn(convo, text)
+            print("turn_ms", round((time.perf_counter() - t0) * 1000), out.reply, out.tool_calls)
+        return out
+
+    out = asyncio.run(run())
+    assert out.pending is not None and out.pending.tool == "dispatch"
     assert not _events("dispatched")

@@ -48,8 +48,10 @@ class GeminiOpsLLM:
 
     def __init__(self, model: str | None = None) -> None:
         self.client = get_gemini()
-        self.model = model or get_settings().gemini_model
-        self.thinking = GeminiSettings().stream_thinking_level
+        settings = GeminiSettings()
+        # Measured: neon ~6.2 s, hydrogen ~2.5 s per tool round trip; voice needs hydrogen.
+        self.model = model or settings.stream_model or get_settings().gemini_model
+        self.thinking = settings.stream_thinking_level
 
     async def step(self, steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
         started = time.monotonic()

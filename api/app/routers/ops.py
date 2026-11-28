@@ -39,11 +39,18 @@ async def assistant_turn(body: OpsTurnRequest, user: Staff, assistant: Assistant
 class OpsLiveSession:
     """Duck-typed for `AudioBridge`: language, send, on_partial, on_final."""
 
-    def __init__(self, ws: WebSocket, user: SessionUser, assistant: OpsAssistant, tts: bool):
+    def __init__(
+        self,
+        ws: WebSocket,
+        user: SessionUser,
+        assistant: OpsAssistant,
+        tts: bool,
+        conversation_id: str | None = None,
+    ):
         self.ws = ws
         self.language: str | None = "en"
         self.assistant = assistant
-        self.convo = conversation(user, None)
+        self.convo = conversation(user, conversation_id)
         self.tts = tts
         self.case_id: str | None = None
         self._lock = asyncio.Lock()
@@ -106,6 +113,7 @@ async def assistant_live(
     ticket: str | None = None,
     audio: str = "pcm_16000",
     tts: bool = True,
+    conversation_id: str | None = None,
     assistant: OpsAssistant = Depends(get_ops_assistant),  # noqa: B008
 ) -> None:
     user = staff_session.decode(ticket, aud="live") if ticket else None
@@ -113,7 +121,7 @@ async def assistant_live(
         await websocket.close(code=POLICY_VIOLATION, reason="staff ticket required")
         return
     await websocket.accept()
-    session = OpsLiveSession(websocket, user, assistant, tts and gradium.is_live())
+    session = OpsLiveSession(websocket, user, assistant, tts and gradium.is_live(), conversation_id)
     bridge = AudioBridge(session, audio)  # type: ignore[arg-type]
     await session.send(type="ready", text=session.convo.id)
     try:
