@@ -43,8 +43,10 @@ class GeminiSettings(BaseSettings):
         extra="ignore",
     )
 
-    fallback_model: str = "gemini-3.5-flash"
-    # Lowest level gemini-3.8-flash accepts; "minimal" is refused there (ai thinking docs).
+    fallback_model: str = "gemini-3.8-flash"
+    # Live replies trade some quality for time to first token; empty = primary model.
+    stream_model: str = "gemini-4-hydrogen"
+    # Lowest level Gemini 4 accepts (low/medium/high/xhigh); "minimal" is refused.
     stream_thinking_level: str = "low"
     fallback: bool = False
     mock: bool = False
@@ -213,7 +215,7 @@ class GeminiClient:
             for word in re.findall(r"\S+\s*", self._recorded(key)["text"]):
                 yield word
             return
-        model = self.models[0]
+        model = self.settings.stream_model or self.models[0]
         request: dict[str, Any] = {
             "generation_config": {"thinking_level": self.settings.stream_thinking_level}
         }

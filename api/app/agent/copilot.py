@@ -131,7 +131,9 @@ class Copilot:
         return LiveTip(kind="next_sentence", text=guest_line, translation=translation, ts=now)
 
     async def _draft(self, ctx: AgentContext, transcript: str, lang: str) -> tuple[str, str] | None:
-        assert self.llm is not None
+        llm = self.llm
+        if llm is None:
+            return None
         system = (
             "Suggest the next sentence a support agent should say to the guest. Return it in "
             f"language '{lang}', then '{SPLIT}', then the same sentence in "
@@ -140,7 +142,7 @@ class Copilot:
         request = LLMRequest(system=system, history=[Turn("guest", transcript)], context=ctx)
         try:
             async with asyncio.timeout(LLM_TIMEOUT_S):
-                text = "".join([chunk async for chunk in self.llm.stream(request)])
+                text = "".join([chunk async for chunk in llm.stream(request)])
         except Exception as exc:  # copilot falls back to templates, never blocks the call
             log.warning("copilot LLM failed: %s", exc)
             return None

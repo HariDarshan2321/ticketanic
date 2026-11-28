@@ -9,7 +9,13 @@ import yaml
 from pydantic import BaseModel, Field, ValidationError
 
 from app import fixtures
-from app.agent.kb_store import CardStore, KBStore, MemoryCardStore, MemoryKBStore
+from app.agent.kb_store import (
+    CardStore,
+    KBStore,
+    MemoryCardStore,
+    MemoryKBStore,
+    latest_approved,
+)
 from app.contracts import (
     ApprovalRequest,
     ApprovalStatus,
@@ -76,9 +82,7 @@ def _status(request: ApprovalRequest) -> ApprovalStatus:
 
 
 def latest_kb(store: KBStore, entry_id: str) -> KBRevision | None:
-    """What the guest agent may say: the newest approved revision."""
-    approved = [r for r in store.revisions(entry_id) if r.status == "approved"]
-    return approved[-1] if approved else None
+    return latest_approved(store, entry_id)
 
 
 def _pending(store: KBStore, entry_id: str) -> KBRevision | None:

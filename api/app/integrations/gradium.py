@@ -200,8 +200,7 @@ class SttSession:
         await self._send({"type": "flush", "flush_id": flush_id})
 
     async def messages(self) -> AsyncIterator[dict[str, Any]]:
-        assert self._ws is not None
-        async for raw in self._ws:
+        async for raw in self._connection():
             msg = json.loads(raw)
             if msg.get("type") == "error":
                 raise RuntimeError(f"Gradium STT error: {msg.get('message')}")
@@ -210,8 +209,12 @@ class SttSession:
             yield msg
 
     async def _send(self, msg: dict[str, Any]) -> None:
-        assert self._ws is not None
-        await self._ws.send(json.dumps(msg))
+        await self._connection().send(json.dumps(msg))
+
+    def _connection(self) -> ClientConnection:
+        if self._ws is None:
+            raise RuntimeError("Gradium STT session is not open")
+        return self._ws
 
 
 async def transcribe_file(audio: bytes, language: str | None, input_format: str = "opus") -> str:

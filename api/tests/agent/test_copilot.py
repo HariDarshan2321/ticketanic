@@ -41,6 +41,12 @@ async def test_llm_draft_is_used_when_safe_and_dropped_when_it_leaks():
     assert "4711" not in next(t for t in tips if t.kind == "next_sentence").text
 
 
+@pytest.mark.anyio
+async def test_draft_without_llm_returns_none():
+    copilot = Copilot(ANNA, FixtureContextProvider())
+    assert await copilot._draft(None, "Any news?", "en") is None
+
+
 def test_detect_topics_multilingual():
     assert detect_topics("Es ist kalt, die Heizung geht nicht") == ["heating"]
     assert detect_topics("Le wifi ne marche pas") == ["wifi"]

@@ -9,6 +9,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel, Field
 
 from app import fixtures
+from app.agent.kb_store import KBStore, latest_approved
 from app.contracts import Case, CaseEvent, CaseEventType, Event
 from app.contracts.common import BERLIN
 
@@ -83,7 +84,8 @@ def mask_secrets(text: str, secrets: list[str]) -> str:
 class FixtureContextProvider:
     """Reads app/fixtures; writes go to in-memory lists so tests can inspect them."""
 
-    def __init__(self) -> None:
+    def __init__(self, kb_store: KBStore | None = None) -> None:
+        self._kb_store = kb_store
         self.events: list[Event] = []
         self.case_events: list[CaseEvent] = []
         self._seq = itertools.count(100_000)
@@ -111,6 +113,7 @@ class FixtureContextProvider:
             for link in rec.get("links", [])
             if link.get("resourceId") in scope
         ]
+        kb = _with_approved_revisions(kb, self._store(), scope)
         unit = src.get("units.json", {}).get(unit_id or "", {})
         facts = _unit_facts(unit, rsv)
         secrets = extract_secrets([*(k.body for k in kb), *facts.values()])
@@ -125,6 +128,13 @@ class FixtureContextProvider:
             unit_facts=facts,
             secrets=secrets,
         )
+
+    def _store(self) -> KBStore:
+        if self._kb_store is None:
+            from app.agent.learn import get_kb_store  # learn imports the Gemini client
+
+            self._kb_store = get_kb_store()
+        return self._kb_store
 
     async def add_case_event(
         self, case_id: str, type: CaseEventType, data: dict[str, Any], actor: str
@@ -142,6 +152,16 @@ class FixtureContextProvider:
 
     async def log_event(self, event: Event) -> None:
         self.events.append(event)
+
+
+def _with_approved_revisions(kb: list[KBEntry], store: KBStore, scope: set[str]) -> list[KBEntry]:
+    """Approved KB fixes (A10) replace the data-pack text from the next turn on."""
+    out: list[KBEntry] = []
+    for entry in kb:
+        if rev := latest_approved(store, entry.entry_id):
+            entry = entry.model_copy(update={"title": rev.title, "body": rev.body})
+        out.append(entry)
+    return out
 
 
 def _touches(case: Case, reservation_id: str, unit_id: str | None) -> bool:

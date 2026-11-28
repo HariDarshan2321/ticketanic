@@ -15,7 +15,6 @@ import jwt
 from pydantic import BaseModel, ConfigDict, SecretStr
 from pydantic_settings import BaseSettings
 from vonage import Auth, HttpClientOptions, Vonage
-from vonage_jwt.verify_jwt import verify_signature
 from vonage_messages import WhatsappText
 
 from app.contracts import Event
@@ -140,15 +139,12 @@ def check_signature(authorization: str | None, raw_body: bytes) -> None:
     if scheme.lower() != "bearer" or not token:
         raise SignatureError("missing bearer token")
     try:
-        if not verify_signature(token, secret):
-            raise SignatureError("bad signature")
-    except SignatureError:
-        raise
-    except Exception as err:
-        raise SignatureError("malformed token") from err
-    claims = jwt.decode(token, options={"verify_signature": False})
-    expected = claims.get("payload_hash")
-    if expected and not hmac.compare_digest(expected, hashlib.sha256(raw_body).hexdigest()):
+        claims = jwt.decode(
+            token, secret, algorithms=["HS256"], options={"require": ["payload_hash"]}
+        )
+    except jwt.InvalidTokenError as err:
+        raise SignatureError("bad or malformed token") from err
+    if not hmac.compare_digest(str(claims["payload_hash"]), hashlib.sha256(raw_body).hexdigest()):
         raise SignatureError("payload hash mismatch")
 
 
