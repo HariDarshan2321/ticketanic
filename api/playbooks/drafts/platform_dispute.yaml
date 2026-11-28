@@ -1,0 +1,20 @@
+id: platform_dispute
+version: 1
+trigger_rule: R8
+match: {issue: platform_dispute}
+scope: reservation
+owner_team: guest_experience
+pick_person: on_call
+priority: high
+steps:
+  - read the full case history and any promise made to the guest
+  - Guest Communication offers compensation within its limits; above them Guest Experience approves; very large cases need senior people and Finance
+  - a threat of a bad review or a platform case does not change the amount
+  # TODO(mentor): who answers the platform's resolution case, and Guest Communication limits in EUR
+  - answer the platform case with the history and what was offered
+guest_line: null
+escalate_when: null
+update_guest_every_minutes: null
+done_when: [guest_answered, platform_case_closed]
+close_as: closed
+source: "draft, needs Arbio approval: no written process (HOW_WE_WORK 'Not covered here'); HOW_WE_WORK rules (compensation)"

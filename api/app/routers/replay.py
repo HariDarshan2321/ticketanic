@@ -2,32 +2,22 @@ from fastapi import APIRouter, HTTPException, status
 
 from app import fixtures
 from app.contracts import ReplayCommand, ReplayState
-from app.routers._stub import require_fixtures
+from app.settings import get_settings
 
 router = APIRouter(prefix="/replay", tags=["engine"])
 
 _state: ReplayState | None = None
 
 
-def _current() -> ReplayState:
+def _fixture_state() -> ReplayState:
     global _state
     if _state is None:
         _state = fixtures.replay().model_copy(deep=True)
     return _state
 
 
-@router.get("", response_model=ReplayState)
-def get_replay():
-    # TODO(E3/E4): replay clock and situation events from the data pack.
-    require_fixtures("E4")
-    return _current()
-
-
-@router.post("", response_model=ReplayState)
-def post_replay(body: ReplayCommand):
-    # TODO(E4): jumping or firing must run the same pipeline as live input.
-    require_fixtures("E4")
-    state = _current()
+def _fixture_command(body: ReplayCommand) -> ReplayState:
+    state = _fixture_state()
     if body.t is not None:
         state.t = body.t
         for event in state.events:
@@ -39,4 +29,35 @@ def post_replay(body: ReplayCommand):
         if event is None or not event.conditional:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "fire needs a conditional event_id")
         event.fired = True
+    return state
+
+
+@router.get("", response_model=ReplayState)
+def get_replay():
+    if get_settings().use_fixtures:
+        return _fixture_state()
+    from app.engine.clock import get_clock
+
+    clock = get_clock()
+    clock.ensure_started()
+    return clock.state()
+
+
+@router.post("", response_model=ReplayState)
+def post_replay(body: ReplayCommand):
+    if get_settings().use_fixtures:
+        return _fixture_command(body)
+    from app.engine.clock import get_clock
+
+    clock = get_clock()
+    state = clock.state()
+    if body.fire is not None:
+        try:
+            state = clock.fire(body.fire)
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+    if body.t is not None:
+        state = clock.set(body.t)
+    if body.play is not None:
+        state = clock.play(body.play)
     return state

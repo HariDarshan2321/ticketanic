@@ -1,0 +1,20 @@
+id: late_checkout
+version: 1
+trigger_rule: R6
+match: {}
+scope: reservation
+owner_team: guest_comm_de_at
+pick_person: on_call
+priority: medium
+steps:
+  - check the cleaning plan and ask the cleaning partner before promising anything
+  - answer the guest the same day, also when the answer is no
+  - into the afternoon only when no new guest arrives that day; then block the day and send a payment link
+  - move the cleaning job time together with the check-out time
+  - extend the guest's access code to the new check-out time
+guest_line: null
+escalate_when: null
+update_guest_every_minutes: null
+done_when: [cleaning_moved, access_code_extended, guest_told]
+close_as: prevented
+source: "HOW_WE_WORK §1"

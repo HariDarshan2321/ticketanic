@@ -1,0 +1,19 @@
+id: stay_extension
+version: 1
+trigger_rule: R5
+match: {request: extension}
+scope: reservation
+owner_team: guest_comm_de_at
+pick_person: on_call
+priority: medium
+steps:
+  - check availability and answer the guest the same day; if the flat is taken, offer alternatives
+  - accept the extension on the platform the guest booked on
+  - if that does not work, make a new booking by hand and remove the departure cleaning of the original booking
+  - "Austria: stays over 30 nights need a contract addendum, ask Property Management Austria"
+guest_line: null
+escalate_when: null
+update_guest_every_minutes: null
+done_when: [extension_answered, departure_cleaning_removed, guest_told]
+close_as: closed
+source: "HOW_WE_WORK §3; unt-a3bd2dc97b50 notes"

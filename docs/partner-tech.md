@@ -16,9 +16,9 @@ Why this split: Gemini does the thinking, Gradium does the voice (so audio laten
 ## Gemini
 
 - SDK: `google-genai==3.3.0` (official Google Gen AI Python SDK), **Interactions API** via `client.aio.interactions.create(model=, input=, store=False)`. Wrapper: `api/app/extract/gemini.py`. New AI Studio accounts are refused on classic `models/*:generateContent`, so we do not use it.
-- Models: `GEMINI_MODEL=gemini-4-carbon` (strongest on our key; measured 3–5 s per chat answer), `GEMINI_FALLBACK_MODEL=gemini-4-neon`.
+- Models: `GEMINI_MODEL=gemini-4-carbon` (extraction, learning loop, copilot; strongest on our key), `GEMINI_STREAM_MODEL=gemini-4-carbon` (live agent and chat replies; voice is for the field team, so quality beats first-token speed), `GEMINI_FALLBACK_MODEL=gemini-4-neon`.
 - Structured output: top-level `response_format={"type": "text", "mime_type": "application/json", "schema": Model.model_json_schema()}`, result in `output_text`, parsed back with Pydantic.
-- Streaming (live agent, chat): `stream=True`, text from `step.delta` events with `delta.type == "text"`, usage from `interaction.completed`. `generation_config.thinking_level = "low"` (`GEMINI_STREAM_THINKING_LEVEL`): works on `gemini-4-carbon` and `gemini-4-neon`.
+- Streaming (live agent, chat): `stream=True`, text from `step.delta` events with `delta.type == "text"`, usage from `interaction.completed`. `generation_config.thinking_level = "low"` (`GEMINI_STREAM_THINKING_LEVEL`): the lowest level Gemini 4 accepts (`low`, `medium`, `high`, `xhigh`).
 - Reliability: SDK `HttpRetryOptions` backs off on 408/5xx (e.g. 503 overloaded), then one try on `GEMINI_FALLBACK_MODEL`. 429 is not retried: it raises `GeminiQuotaExceeded` ("spend cap reached").
 - Usage stays small: data-pack extraction reads committed recordings first (`api/app/extract/fallbacks/`, refresh with `GEMINI_RECORD=1`); each call logs model, latency and input/output/thought token counts, never the key or guest text.
 - Offline: `GEMINI_FALLBACK=1` (or `FALLBACK=true`) replays recordings only; no key or `GEMINI_MOCK=1` gives fixture answers (the live agent then uses its grounded mock). `pytest -m live` runs the golden tests against the real API (needs `GEMINI_API_KEY`).
