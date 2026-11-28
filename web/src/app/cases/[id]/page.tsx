@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ApiError } from "@/components/ApiError";
+import { AssistantPanel } from "@/components/AssistantPanel";
 import { DueBadge, OwnerChip, PriorityBadge, ScopeTag } from "@/components/badges";
 import { CaseActions } from "@/components/CaseActions";
 import { EvidenceChip } from "@/components/EvidenceChip";
@@ -28,6 +29,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   }
   return (
     <div className="space-y-10">
+      <AssistantPanel caseId={item.case_id} />
       <header className="space-y-4">
         <Link href="/radar" className="eyebrow inline-flex items-center gap-1 hover:text-ink">
           <span aria-hidden>←</span> Radar
