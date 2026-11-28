@@ -21,6 +21,19 @@ export function EvidenceChip({ evidence }: { evidence: Evidence }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [record]);
 
+  if (evidence.source_file === "guest_photos") {
+    return (
+      <a
+        href={`/api/guest-photos/${encodeURIComponent(evidence.source_id)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-full bg-surface px-3 py-1.5 text-sm underline"
+      >
+        {evidence.label}
+      </a>
+    );
+  }
+
   return (
     <>
       <button
