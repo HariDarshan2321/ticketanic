@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app import fixtures
 from app.contracts import (
@@ -15,7 +15,7 @@ from app.contracts import (
     Owner,
 )
 from app.contracts.common import Ts
-from app.routers._stub import not_found, require_fixtures
+from app.routers._stub import not_found
 from app.settings import SNAPSHOT_AT, get_settings
 
 router = APIRouter(prefix="/cases", tags=["engine"])
@@ -43,7 +43,7 @@ def get_case(case_id: str, t: Annotated[Ts | None, Query()] = None):
     from app.engine.clock import get_clock
 
     clock = get_clock()
-    clock.ensure_started()
+    clock.refresh()
     at = t or clock.state().t
     found = fold(history(clock.store, at, case_id).get(case_id, []))
     if found is None:
@@ -52,10 +52,35 @@ def get_case(case_id: str, t: Annotated[Ts | None, Query()] = None):
     return masked(found)
 
 
+def _real(case_id: str, action):
+    from app.engine.actions import ActionError
+    from app.engine.cases import masked
+    from app.engine.clock import get_clock
+
+    clock = get_clock()
+    clock.refresh()
+    with clock.lock:
+        try:
+            result = action(clock.store, case_id, clock.t)
+        except KeyError as exc:
+            raise not_found(f"case {case_id}") from exc
+        except ActionError as exc:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+        clock.pipeline(clock.store, clock.t)
+    if isinstance(result, tuple):
+        return (masked(result[0]), *result[1:])
+    return masked(result)
+
+
 @router.post("/{case_id}/dispatch", response_model=DispatchResponse)
 def dispatch(case_id: str, body: DispatchRequest):
-    # TODO(E7+A4): send the current step via Vonage WhatsApp and write `dispatched`.
-    require_fixtures("E7/A4")
+    if not get_settings().use_fixtures:
+        from app.engine import actions
+
+        case, message_id, mocked = _real(
+            case_id, lambda s, cid, t: actions.dispatch(s, cid, t, body.step_id, body.to_person)
+        )
+        return DispatchResponse(case=case, message_id=message_id, mocked=mocked)
     case = _fixture_case(case_id)
     step = next((s for s in case.steps if s.id == body.step_id), case.steps[0])
     step.state = "sent"
@@ -66,8 +91,10 @@ def dispatch(case_id: str, body: DispatchRequest):
 
 @router.post("/{case_id}/escalate", response_model=Case)
 def escalate(case_id: str, body: EscalateRequest):
-    # TODO(E8): move owner per the card's escalate_when and write `escalated`.
-    require_fixtures("E8")
+    if not get_settings().use_fixtures:
+        from app.engine import actions
+
+        return _real(case_id, lambda s, cid, t: actions.escalate(s, cid, t, body.reason))
     case = _fixture_case(case_id)
     previous = case.owner.person
     case.owner = Owner(team="property_management_lead")
@@ -77,8 +104,14 @@ def escalate(case_id: str, body: EscalateRequest):
 
 @router.post("/{case_id}/close", response_model=Case)
 def close(case_id: str, body: CloseRequest):
-    # TODO(E7): write `closed`; trigger card learning (A11) when card_id is null.
-    require_fixtures("E7")
+    if not get_settings().use_fixtures:
+        from app.engine import actions
+
+        # TODO(A11): draft a card from the case events when card_id is null.
+        return _real(
+            case_id,
+            lambda s, cid, t: actions.close(s, cid, t, body.reason, body.close_as, "staff"),
+        )
     case = _fixture_case(case_id)
     case.status = body.close_as
     _append(case, "closed", {"reason": body.reason, "close_as": body.close_as}, "staff")

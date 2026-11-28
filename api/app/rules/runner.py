@@ -13,6 +13,7 @@ from app.contracts import Evidence
 from app.contracts.cases import Scope
 from app.contracts.common import BERLIN, Contract
 from app.engine.store import Store
+from app.rules.thanks import is_thanks
 
 RULES_DIR = Path(__file__).parent
 log = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ log = logging.getLogger(__name__)
 R1_PROVIDER = "vendor_b"  # the lock that loses its keypad link when the battery is low
 R1_BATTERY_BELOW = 20
 R2_ATTRIBUTES = ("backup_code", "wifi_ssid", "door_code")
+R3_SERVICES = ("heating", "hot_water", "water", "electricity", "lift", "internet")
 
 
 class Hit(Contract):
@@ -35,6 +37,7 @@ class Rule:
     id: str
     sql_file: str
     params: Callable[[datetime], dict[str, Any]]
+    keep: Callable[["Hit"], bool] = lambda _hit: True
 
     @property
     def sql(self) -> str:
@@ -53,6 +56,18 @@ RULES: tuple[Rule, ...] = (
         },
     ),
     Rule("R2", "r2_source_conflict.sql", lambda t: {"t": t, "attributes": list(R2_ATTRIBUTES)}),
+    Rule(
+        "R3",
+        "r3_email_changes_fact.sql",
+        lambda t: {"t": t, "services": list(R3_SERVICES), "tz": str(BERLIN)},
+    ),
+    Rule("R4", "r4_bot_claim_vs_data.sql", lambda t: {"t": t, "tz": str(BERLIN)}),
+    Rule(
+        "E9",
+        "e9_unread_chats.sql",
+        lambda t: {"t": t},
+        keep=lambda hit: not is_thanks(hit.data["message_id"], hit.data["text"]),
+    ),
 )
 
 
@@ -63,15 +78,15 @@ def run_rule(store: Store, rule: Rule, t: datetime) -> list[Hit]:
             Evidence(label=label, source_file=file, source_id=src)
             for label, file, src in row["evidence"]
         ]
-        hits.append(
-            Hit(
-                rule=rule.id,
-                scope=row["scope"],
-                scope_ids=list(row["scope_ids"]),
-                evidence=evidence,
-                data=dict(row["data"]),
-            )
+        hit = Hit(
+            rule=rule.id,
+            scope=row["scope"],
+            scope_ids=list(row["scope_ids"]),
+            evidence=evidence,
+            data=dict(row["data"]),
         )
+        if rule.keep(hit):
+            hits.append(hit)
     return hits
 
 

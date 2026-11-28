@@ -86,7 +86,22 @@ def _leaks_code(sentence: str, ctx: AgentContext) -> bool:
         return True
     if _CODE_CONTEXT.search(sentence) or _SPELLED_DIGITS.search(sentence):
         return True
-    return any(not _YEAR.match(m.group(0)) for m in _LONG_NUMBER.finditer(sentence))
+    grounded = {n for n in _known_numbers(ctx) if n not in ctx.secrets}
+    return any(
+        not _YEAR.match(m.group(0)) and m.group(0) not in grounded
+        for m in _LONG_NUMBER.finditer(sentence)
+    )
+
+
+def _known_numbers(ctx: AgentContext) -> set[str]:
+    """Model numbers like 'FRITZ!Box 5590' from approved KB text; codes are excluded by caller."""
+    texts = [*(k.body for k in ctx.kb), *(k.title for k in ctx.kb), *ctx.unit_facts.values()]
+    return {
+        m.group(0)
+        for t in texts
+        for m in _LONG_NUMBER.finditer(t)
+        if not _CODE_CONTEXT.search(t[max(0, m.start() - 40) : m.end()])
+    }
 
 
 def check_sentence(sentence: str, ctx: AgentContext) -> GuardResult:

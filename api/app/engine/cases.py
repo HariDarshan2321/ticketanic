@@ -25,6 +25,10 @@ WORKDAY_END = time(18, 0)
 NO_CARD_TEAM = "unassigned"  # no card -> the copilot proposes the next step
 
 
+def _ts(value: str | None) -> datetime | None:
+    return datetime.fromisoformat(value) if value else None
+
+
 def case_id_for(rule: str, scope_ids: list[str]) -> str:
     digest = hashlib.sha1(f"{rule}|{','.join(scope_ids)}".encode(), usedforsecurity=False)
     return f"c-{digest.hexdigest()[:12]}"
@@ -98,6 +102,29 @@ def fold(events: list[CaseEvent]) -> Case | None:
                 item = Evidence(**raw)
                 if (item.source_file, item.source_id, item.label) not in known:
                     case.evidence.append(item)
+        elif e.type == "dispatched":
+            for step in case.steps:
+                if step.id == e.data.get("step_id"):
+                    step.state, step.owner = "sent", e.data.get("to") or step.owner
+            case.escalate_at = _ts(e.data.get("escalate_at"))
+        elif e.type == "accepted":
+            person = e.data.get("person")
+            case.owner = Owner(team=e.data.get("team") or case.owner.team, person=person)
+            for step in case.steps:
+                if step.state != "done" and (
+                    step.id == e.data.get("step_id") or step.owner == person
+                ):
+                    step.state, step.owner = "accepted", person or step.owner
+            case.escalate_at = None
+        elif e.type == "step_done":
+            for step in case.steps:
+                if step.id in e.data.get("step_ids", []):
+                    step.state = "done"
+        elif e.type == "escalated":
+            case.owner = Owner(team=e.data["team"], person=e.data.get("person"))
+            case.escalate_at = None
+        elif e.type == "split":
+            case.child_ids = [*case.child_ids, *e.data.get("child_ids", [])]
         elif e.type == "closed":
             case.status = e.data.get("close_as", "closed")
     case.next_step = next((s.text for s in case.steps if s.state != "done"), None)
@@ -204,7 +231,7 @@ def _open(w: _Writer, case_id: str, hit: Hit, h: Hierarchy) -> None:
     person = pick_person(w.store, card, w.t) if card else None
     anchor = hit.data.get("unit_id") or hit.scope_ids[0]
     city = h.find(anchor, "city")
-    priority: Priority = card.priority if card else "medium"
+    priority: Priority = card.priority if card else hit.data.get("priority") or "medium"
     escalate_at = (
         (w.t + timedelta(minutes=card.escalate_when.not_accepted_minutes)).isoformat()
         if card and card.escalate_when
@@ -216,21 +243,24 @@ def _open(w: _Writer, case_id: str, hit: Hit, h: Hierarchy) -> None:
         {
             "rule": hit.rule,
             "title": mask_text(hit.data.get("title") or f"{hit.rule} on {anchor}"),
-            "lane": "below",
+            "lane": hit.data.get("lane") or "below",
             "scope": card.scope if card else hit.scope,
             "scope_ids": hit.scope_ids,
             "unit_id": hit.data.get("unit_id") or None,
+            "lock_id": hit.data.get("lock_id") or None,
             "card_id": card.id if card else None,
             "city": h.names.get(city) if city else None,
             "building_id": h.find(anchor, "building"),
             "steps": _steps(card, hit, person),
             "guest_line": card.guest_line if card else None,
             "escalate_at": escalate_at,
+            "escalate_to": card.escalate_when.to if card and card.escalate_when else None,
             "evidence": _evidence(hit),
         },
     )
-    team = card.owner_team if card else NO_CARD_TEAM
-    w.add(case_id, "assigned", {"team": team, "person": person})
+    team = card.owner_team if card else hit.data.get("owner_team") or NO_CARD_TEAM
+    # The picked person is only suggested; they own the case once they accept the dispatch.
+    w.add(case_id, "assigned", {"team": team, "person": None, "suggested": person})
     w.add(
         case_id,
         "prioritised",
@@ -256,9 +286,9 @@ def apply_hits(store: Store, t: datetime, hits: list[Hit], h: Hierarchy | None =
     }
     # unit -> (case_id, rule) of an open case about that unit, including ones opened in this run
     hosts = {
-        u: (c.case_id, _opened(c).get("rule"))
+        u: (c.case_id, opened_data(c).get("rule"))
         for c in open_cases
-        if (u := _opened(c).get("unit_id"))
+        if (u := opened_data(c).get("unit_id"))
     }
     firing: set[str] = set()
 
@@ -281,7 +311,7 @@ def apply_hits(store: Store, t: datetime, hits: list[Hit], h: Hierarchy | None =
                 hosts.setdefault(hit.data["unit_id"], (cid, hit.rule))
 
     for case in open_cases:
-        rule = _opened(case).get("rule")
+        rule = opened_data(case).get("rule")
         if (
             rule
             and case.case_id not in firing
@@ -292,5 +322,5 @@ def apply_hits(store: Store, t: datetime, hits: list[Hit], h: Hierarchy | None =
     return w.flush()
 
 
-def _opened(case: Case) -> dict[str, Any]:
+def opened_data(case: Case) -> dict[str, Any]:
     return next(e.data for e in case.history if e.type == "opened")

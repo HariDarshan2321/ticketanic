@@ -9,7 +9,10 @@ from app.engine.pipeline import run_pipeline
 
 @pytest.fixture
 def real(store, pack, no_fixtures, monkeypatch):
-    clock = ReplayClock(store, pack, pipeline=run_pipeline)
+    from app.engine.actions import drain_field_events
+    from app.engine.pipeline import timers
+
+    clock = ReplayClock(store, pack, pipeline=run_pipeline, timers=timers, drain=drain_field_events)
     monkeypatch.setattr(clock_module, "get_clock", lambda: clock)
     return clock
 
@@ -19,7 +22,7 @@ def test_radar_shows_the_studio_case_from_the_data_pack(client, real):
     assert body["t"].startswith("2026-11-28T10:00")
     studio = [c for c in body["below"] if c["scope_ids"] == ["rsv-198d6c3f0eda"]]
     assert len(studio) == 1
-    assert studio[0]["owner"]["person"] == "Sophie Wendt"
+    assert studio[0]["owner"]["team"] == "property_management_de"
     assert studio[0]["card_id"] == "lock_battery_before_arrival"
 
 
@@ -45,3 +48,17 @@ def test_replay_jump_and_unknown_case(client, real):
     assert any(e["fired"] for e in state["events"])
     assert client.get("/cases/c-000000000000").status_code == 404
     assert client.post("/replay", json={"fire": "nope"}).status_code == 400
+
+
+def test_dispatch_escalate_close_over_http(client, real):
+    case_id = next(c["case_id"] for c in client.get("/radar").json()["below"] if c["card_id"])
+    sent = client.post(f"/cases/{case_id}/dispatch", json={})
+    assert sent.status_code == 200 and sent.json()["mocked"] is True
+    escalated = client.post(f"/cases/{case_id}/escalate", json={"reason": "does not answer"})
+    assert escalated.json()["owner"]["team"] == "property_management_lead"
+    closed = client.post(
+        f"/cases/{case_id}/close", json={"reason": "batteries changed", "close_as": "prevented"}
+    )
+    assert closed.json()["status"] == "prevented"
+    assert client.post(f"/cases/{case_id}/close", json={"reason": "again"}).status_code == 409
+    assert case_id not in {c["case_id"] for c in client.get("/radar").json()["below"]}
