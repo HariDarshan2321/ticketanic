@@ -1,3 +1,5 @@
+"""Case, step, owner and case-event contracts; a case is a fold of its case events."""
+
 from typing import Any, Literal
 
 from pydantic import Field

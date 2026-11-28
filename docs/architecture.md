@@ -1,133 +1,116 @@
 # Architecture
 
-One FastAPI process, one ClickHouse database, one Next.js app. Everything that happens is an event; every case change is a `case_events` row; current state is computed, never updated in place.
+One FastAPI process, one ClickHouse database, one Next.js app. Every change is an appended row; current state is computed, never updated in place. Decisions: [adr/](adr/).
 
-## (a) System flow
+## 1. System context
 ```mermaid
 flowchart LR
-  subgraph Sources
-    J[Data pack JSON: units, reservations, chats, emails, jobs, locks, knowledge, people]
-    LI[Live input: staff form, guest chat and voice, WhatsApp replies]
-  end
-  J --> LD[loader: one event per record]
-  LI --> IN[POST /input, /chat, /webhooks/vonage]
-  LD --> GX[Gemini extraction: email_facts, message_claims, job_note_facts]
-  IN --> GX
-  GX --> EV[(events)]
-  GX --> FA[(facts)]
-  EV --> RU[rules R1..R8: SQL at time T]
-  FA --> RU
-  RU --> CM[card matcher: trigger_rule + match]
-  CM --> CE[case engine: open, scope, split, assign, SLA due_at]
-  CE --> CEV[(case_events)]
-  CEV --> RAD[/radar, /cases/]
-  CE --> WA[Vonage WhatsApp to the owner]
-  CE --> ESC[escalation timer]
-  RAD --> WEB[Next.js]
+  Guest((Guest)) -- chat / voice --> T[Ticketanic]
+  Staff((Guest Communication staff)) -- radar, approvals, Assist --> T
+  Field((Field person)) -- WhatsApp reply, voice note --> T
+  Pack[(Arbio data pack JSON)] --> T
+  T --> Gemini
+  T --> Gradium
+  T --> Vonage
+  T --> Tavily
 ```
-The replay clock feeds the timed "what can still happen" events through the same path as live input, so the demo and production share code.
+Three humans, one system. The guest talks to the agent, staff decide, the field person acts from the phone they already use. The data pack stands in for the operator's systems.
 
-## (b) Live call
+## 2. Containers
+```mermaid
+flowchart TB
+  subgraph GCP[Google Cloud]
+    CR[Cloud Run: FastAPI, 1 always-on instance]
+    SM[Secret Manager]
+  end
+  Web[Next.js web] -- REST /api rewrite, WebSocket /live --> CR
+  SM -- keys at deploy --> CR
+  CR -- SQL, append-only --> CH[(ClickHouse Cloud)]
+  CR -- Interactions API --> GM[Gemini 4 Neon / Hydrogen]
+  CR -- STT/TTS WebSockets --> GR[Gradium]
+  CR -- Messages, Verify v2 --> VO[Vonage]
+  VO -- signed webhooks --> CR
+  CR -- search --> TV[Tavily]
+```
+One process keeps the WebSocket, replay clock and in-memory stores together (trade-off in [ADR 0007](adr/0007-secret-manager-single-instance.md)). Keys never reach the browser: Gradium gets single-use tokens from `/voice/token`. The live API runs with `USE_FIXTURES=true`; the ClickHouse path runs in tests and with `make demo`.
+
+## 3. Live call (one stream, two modes)
 ```mermaid
 sequenceDiagram
-  participant G as Guest (browser)
-  participant GR as Gradium STT/TTS
+  participant B as Browser
   participant API as /live/{reservation}
-  participant CH as ClickHouse
-  participant GM as Gemini
-  participant S as Staff screen
-  G->>API: GET /voice/token (short-lived)
-  G->>GR: audio stream
-  GR-->>API: partial transcript (~80 ms frames)
-  API->>CH: prefetch on first words: open cases, KB unit→building→property→city, facts
-  GR-->>API: end of turn (flush)
-  alt Auto mode
-    API->>GM: stream answer with tools get_case, get_kb, add_case_event, request_handover
-    GM-->>API: sentences
-    API->>API: guardrails (no codes, no money, no unknown times)
+  participant GR as Gradium
+  participant GM as Gemini Hydrogen
+  B->>API: PCM frames (or transcript events)
+  API->>GR: STT stream
+  GR-->>API: partial text
+  API->>API: first partial: prefetch cases + approved KB
+  GR-->>API: 3 quiet VAD steps -> flush -> turn end
+  alt Auto
+    API->>GM: stream reply (data in system prompt)
+    GM-->>API: tokens -> whole sentences
+    API->>API: guardrails per sentence (code, money, promise, time)
     API->>GR: TTS sentence by sentence
-    GR-->>G: voice
-  else Assist mode
-    API->>GM: growing transcript (debounced ~1 s)
-    GM-->>API: facts, matching card, next sentence, lookups
-    API-->>S: LiveTip messages
+    GR-->>B: agent_audio (+ agent_text, latency_ms)
+  else Assist
+    API-->>B: tip messages, debounced 1 s while the guest talks
   end
-  API->>CH: guest words as guest_msg events (claims)
+  Note over API: money / move / hotel / no safe answer -> handover -> Assist
 ```
-Money, moves, hotels or low confidence switch Auto → Assist (`request_handover`). Chat uses the same path without STT/TTS.
+Context loads on the first words, so it is off the critical path. Sentences go to TTS as soon as they pass the guardrails. Three new words while the agent speaks cancel the reply (barge-in). Code: `api/app/routers/live.py`, `api/app/agent/guest.py`, `api/app/agent/copilot.py`.
 
-## (c) Learning loop
-```mermaid
-flowchart TD
-  H[R2 / R3 / R4 hit: two sources disagree, email changes a fact, bot claim contradicts data] --> D[Gemini drafts corrected KB text + evidence]
-  D --> P[(kb_revisions status=pending)]
-  P --> A{Staff: approve / edit / reject}
-  A -- approve --> N[(new revision status=approved, approved_by)]
-  N --> GA[guest agent reads it on the next turn]
-  C[case closed by hand with card_id = null] --> DC[Gemini drafts a card from case_events]
-  DC --> CD[(cards status=draft)]
-  CD --> A2{Staff approves}
-  A2 --> CA[card active on the next matching hit]
-```
-Guest claims never become facts directly. Nothing goes live without a named approver.
-
-## (d) Data model
+## 4. Event sourcing and data model
 ```mermaid
 erDiagram
-  events {
-    DateTime64 ts
-    UInt64 seq
-    String kind
-    Array entity_ids
-    String payload
-    String source_file
-    String source_id
-    String actor
-  }
-  facts {
-    String entity_type
-    String entity_id
-    String attribute
-    String value
-    DateTime64 ts
-    UInt64 seq
-    String source_file
-    String source_id
-    Float32 confidence
-  }
-  case_events {
-    String case_id
-    DateTime64 ts
-    UInt64 seq
-    String type
-    String data
-    String actor
-  }
-  cards {
-    String card_id
-    UInt32 version
-    String yaml
-    String status
-    String approved_by
-  }
-  kb_revisions {
-    String entry_id
-    UInt32 revision
-    String body
-    String status
-    String approved_by
-    Array evidence
-  }
-  messages {
-    String conversation_id
-    String reservation_id
-    String sender
-    String channel
-    String text
-  }
-  events ||--o{ facts : "extracted into"
-  facts ||--o{ case_events : "rule hits open"
-  cards ||--o{ case_events : "steps and owner"
-  kb_revisions ||--o{ messages : "agent answers from"
+  events { DateTime64 ts  UInt64 seq  String kind  Array entity_ids  String payload  String source_file  String source_id  String actor }
+  facts { String entity_id  String attribute  String value  DateTime64 ts  UInt64 seq  String source_file  Float32 confidence }
+  case_events { String case_id  DateTime64 ts  UInt64 seq  String type  String data  String actor }
+  cards { String card_id  UInt32 version  String yaml  String status  String approved_by }
+  kb_revisions { String entry_id  UInt32 revision  String body  String status  String approved_by  Array evidence }
+  messages { String conversation_id  String reservation_id  String sender  String channel  String text }
+  events ||--o{ facts : "derive / extract"
+  facts ||--o{ case_events : "rule hits"
+  cards ||--o{ case_events : "steps, owner"
 ```
-DDL: [`api/app/db/schema.sql`](../api/app/db/schema.sql). Current value of a fact at T: `argMax(value, (ts, seq))` grouped by entity and attribute (`FACTS_AT_SQL` in `api/app/db/client.py`). Pydantic models: [`api/app/contracts/`](../api/app/contracts/).
+All six tables are `MergeTree`, insert only ([`schema.sql`](../api/app/db/schema.sql)). The value of a fact at T is `argMax(value, (ts, seq))` over rows with `ts <= T` (`FACTS_AT_SQL`, `api/app/db/client.py`); `seq` breaks ties. A case is the fold of its `case_events` (`fold` in `api/app/engine/cases.py`), so replay to any time is a query, and rewind needs no deletes.
+
+## 5. Learning loop
+```mermaid
+sequenceDiagram
+  participant R as Rule / closed case
+  participant L as learn.py
+  participant GM as Gemini Neon
+  participant S as Staff (named)
+  participant A as Guest agent
+  R->>L: StaleHit (facts + evidence)
+  L->>L: reject guest-claim sources
+  L->>GM: draft corrected KB text / card
+  GM-->>L: draft
+  L->>L: store as pending (new row)
+  S->>L: approve / edit / reject, approver name required
+  L->>L: append approved row
+  A->>L: next turn: latest approved revision
+```
+AI drafts, a named human decides, the agent reads the result on the next turn. Evidence from `conversations.json` or `messages` raises `GuestClaimError`. Today the drafts are seeded from fixtures and stored in memory; the automatic rule-hit trigger is Planned. Code: `api/app/agent/learn.py`, `api/app/agent/kb_store.py`.
+
+## 6. Field loop
+```mermaid
+sequenceDiagram
+  participant E as Case step
+  participant V as Vonage
+  participant P as Field phone
+  participant W as /webhooks/vonage/inbound
+  participant G as Gradium STT
+  E->>V: send_whatsapp(task) [dispatch route Planned]
+  V->>P: WhatsApp
+  P->>V: "1" or voice note
+  V->>W: signed JWT + payload_hash
+  W->>W: verify signature
+  alt text
+    W->>W: field_reply event (accept / cannot)
+  else audio
+    W->>G: download (app JWT) -> transcribe in background
+    G-->>W: transcript -> field_voice event
+  end
+```
+The field person needs no app: one digit or a voice note. The reply links to the last task sent to that number. Voice notes run in a background task so Vonage gets a fast 200. Events stay in memory today; writing them into the case engine is Planned. Code: `api/app/integrations/vonage.py`, `api/app/routers/webhooks.py`.

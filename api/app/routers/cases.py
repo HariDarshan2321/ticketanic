@@ -1,3 +1,5 @@
+"""Cases: read (fixtures or ClickHouse), dispatch, escalate and close (E7, E8)."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status

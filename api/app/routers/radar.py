@@ -1,3 +1,5 @@
+"""Radar: open cases at time t, split above (a guest wrote) and below (predicted)."""
+
 from typing import Annotated
 
 from fastapi import APIRouter, Query

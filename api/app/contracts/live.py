@@ -1,3 +1,5 @@
+"""Messages and the live call WebSocket protocol (client and server frames, tips)."""
+
 from typing import Literal
 
 from pydantic import Field

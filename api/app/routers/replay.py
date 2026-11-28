@@ -1,3 +1,5 @@
+"""Replay clock: read and move the clock, play or pause, fire conditional events."""
+
 from fastapi import APIRouter, HTTPException, status
 
 from app import fixtures

@@ -1,22 +1,20 @@
-# Area ownership. Replace the placeholder handles (`@engine-owner`, `@web-owner`,
-# `@agent-owner`) with real GitHub handles, then uncomment the lines below.
-# Shared contracts need a review from all three areas.
+# Shared contracts need both owners.
+/api/app/contracts/        @HariDarshan2321 @sezginhuseyin
+/api/app/db/schema.sql     @HariDarshan2321 @sezginhuseyin
+/docs/openapi.json         @HariDarshan2321 @sezginhuseyin
 
-# /api/app/contracts/        @engine-owner @web-owner @agent-owner
-# /api/app/db/schema.sql     @engine-owner @web-owner @agent-owner
-# /docs/openapi.json         @engine-owner @web-owner @agent-owner
+/api/app/engine/           @sezginhuseyin
+/api/app/loader/           @sezginhuseyin
+/api/app/db/               @sezginhuseyin
+/api/app/rules/            @sezginhuseyin
+/api/app/replay/           @sezginhuseyin
 
-# /api/app/loader/           @engine-owner
-# /api/app/rules/            @engine-owner
-# /api/app/engine/           @engine-owner
-# /api/app/replay/           @engine-owner
-# /api/app/cards/            @engine-owner
-# /api/app/db/client.py      @engine-owner
+/api/app/agent/            @HariDarshan2321
+/api/app/extract/          @HariDarshan2321
+/api/app/integrations/     @HariDarshan2321
+/api/app/auth/             @HariDarshan2321
+/api/playbooks/            @HariDarshan2321
+/docs/                     @HariDarshan2321
 
-# /web/                      @web-owner
-
-# /api/app/agent/            @agent-owner
-# /api/app/extract/          @agent-owner
-# /api/app/integrations/     @agent-owner
-# /api/app/auth/             @agent-owner
-# /api/playbooks/            @agent-owner
+# Web teammate's GitHub handle not found; owner until it is.
+/web/                      @HariDarshan2321

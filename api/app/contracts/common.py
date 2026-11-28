@@ -1,3 +1,5 @@
+"""Base contract (extra fields forbidden), timezone, timestamps and evidence."""
+
 from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field

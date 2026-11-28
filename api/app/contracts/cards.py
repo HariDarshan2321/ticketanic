@@ -1,3 +1,5 @@
+"""Playbook card and card-record contracts."""
+
 from typing import Literal
 
 from pydantic import Field

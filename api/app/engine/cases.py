@@ -1,8 +1,6 @@
-"""Case engine (E7, first slice): rule hits -> case_events; cases are folded from case_events.
+"""Case engine (E7, first slice): rule hits -> case_events; a case is the fold of its rows.
 
-Nothing is updated in place. A case is visible at t once its `opened` row has ts <= t.
-This slice opens, assigns, prioritises, adds evidence and closes when the rule stops firing.
-Split, re-scope and dispatch follow in E7/E8.
+Opens, assigns, prioritises, adds evidence, closes when the rule stops firing; split is E7/E8.
 """
 
 import hashlib

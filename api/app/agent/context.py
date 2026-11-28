@@ -55,7 +55,7 @@ class AgentContext(BaseModel):
 
 
 class ContextProvider(Protocol):
-    """Implemented with fixtures here; the engine supplies a ClickHouse-backed one."""
+    """Only a fixture-backed implementation exists; a ClickHouse-backed one is planned."""
 
     async def load(self, reservation_id: str) -> AgentContext: ...
 
@@ -210,5 +210,5 @@ def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
 
 @cache
 def get_context_provider() -> ContextProvider:
-    """FastAPI dependency; the engine swaps in its ClickHouse provider here."""
+    """FastAPI dependency; the swap point for a ClickHouse-backed provider."""
     return FixtureContextProvider()

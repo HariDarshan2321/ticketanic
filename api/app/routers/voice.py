@@ -1,3 +1,5 @@
+"""Gradium browser token and the dev-only live call test page."""
+
 from pathlib import Path
 
 import httpx

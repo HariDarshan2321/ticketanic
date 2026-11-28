@@ -1,3 +1,5 @@
+"""Live staff input (E10): staff post a new event, the engine re-plans."""
+
 from fastapi import APIRouter, HTTPException, status
 
 from app.contracts import Event, InputRequest, InputResponse
