@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     clickhouse_secure: bool = True
 
     gemini_api_key: SecretStr = SecretStr("")
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-4-carbon"
     gradium_api_key: SecretStr = SecretStr("")
     vonage_api_key: str = ""
     vonage_api_secret: SecretStr = SecretStr("")
