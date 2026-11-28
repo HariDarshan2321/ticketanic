@@ -9,6 +9,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings
 
 from app.contracts import SessionUser
+from app.integrations import vonage
 from app.settings import Settings, get_settings
 
 BCRYPT_MAX_BYTES = 72
@@ -44,8 +45,8 @@ def check_password(username: str, password: str) -> bool:
     s = staff_settings()
     stored = s.staff_password_hash.get_secret_value().encode()
     if not stored:
-        # Fixture mode keeps the old stub behaviour; live mode refuses to run without a hash.
-        if get_settings().use_fixtures:
+        # No hash means no password check, so allow it only when 2FA is the fixture mock too.
+        if get_settings().use_fixtures and not vonage.credentials_present():
             return hmac.compare_digest(username.encode(), s.staff_username.encode())
         raise NotConfiguredError("STAFF_PASSWORD_HASH is not set")
     user_ok = hmac.compare_digest(username.encode(), s.staff_username.encode())

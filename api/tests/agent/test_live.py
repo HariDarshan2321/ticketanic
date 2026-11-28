@@ -3,6 +3,8 @@ from collections.abc import AsyncIterator
 
 import pytest
 
+from app.auth import session
+from app.auth.staff import staff_user
 from app.integrations import gradium
 from app.integrations.gradium import AudioChunk
 from app.settings import get_settings
@@ -48,8 +50,12 @@ def test_auto_mode_answers_anna_with_the_next_step(client):
         assert not any(m["type"] in ("handover", "agent_audio") for m in seen)
 
 
+def _ticket() -> str:
+    return session.live_ticket(staff_user())
+
+
 def test_hotel_request_hands_over_and_switches_to_assist_with_tips(client):
-    with client.websocket_connect(f"/live/{ANNA}") as ws:
+    with client.websocket_connect(f"/live/{ANNA}?ticket={_ticket()}") as ws:
         ws.receive_json()
         _say(ws, "transcript_final", "It is freezing. Can you book us a hotel?")
         handover, _ = _until(ws, "handover")
@@ -60,7 +66,9 @@ def test_hotel_request_hands_over_and_switches_to_assist_with_tips(client):
 
 
 def test_assist_mode_streams_tips_not_answers(client):
-    with client.websocket_connect(f"/live/{ANNA}?mode=assist&agent_lang=de") as ws:
+    with client.websocket_connect(
+        f"/live/{ANNA}?mode=assist&agent_lang=de&ticket={_ticket()}"
+    ) as ws:
         assert ws.receive_json()["mode"] == "assist"
         _say(ws, "transcript_final", "It is so cold and my son is two")
         _, seen = _until(ws, "tip")
@@ -71,14 +79,14 @@ def test_assist_mode_streams_tips_not_answers(client):
 
 
 def test_mode_switch_message(client):
-    with client.websocket_connect(f"/live/{ANNA}") as ws:
+    with client.websocket_connect(f"/live/{ANNA}?ticket={_ticket()}") as ws:
         ws.receive_json()
         ws.send_text(json.dumps({"type": "set_mode", "mode": "assist"}))
         assert ws.receive_json() == {"type": "mode", "mode": "assist"}
 
 
 def test_audio_without_key_reports_once(client):
-    with client.websocket_connect(f"/live/{ANNA}") as ws:
+    with client.websocket_connect(f"/live/{ANNA}?ticket={_ticket()}") as ws:
         ws.receive_json()
         ws.send_bytes(b"\x00" * 2560)
         ws.send_bytes(b"\x00" * 2560)

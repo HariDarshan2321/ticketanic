@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { browserApi, liveSocketUrl, type LiveServerMessage } from "@/lib/api";
+import { liveSocketUrl, type LiveServerMessage } from "@/lib/api";
 
 type Status = "idle" | "connecting" | "live" | "ended" | "error";
 type Turn = { from: "guest" | "agent"; text: string };
@@ -97,8 +97,6 @@ export function VoiceCall({ reservationId }: { reservationId: string }) {
     setHandover(null);
     setTurns([]);
     try {
-      const { data } = await browserApi.GET("/voice/token");
-      if (!data) throw new Error("Voice is not available right now.");
       const socket = new WebSocket(`${liveSocketUrl(reservationId)}?mode=auto&lang=en`);
       ws.current = socket;
       socket.onmessage = (e) => onMessage(JSON.parse(e.data));

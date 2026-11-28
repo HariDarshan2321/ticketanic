@@ -4,14 +4,15 @@ import { useState } from "react";
 
 import { browserApi } from "@/lib/api";
 
-const APPROVER = "Lena Hartmann";
-
-// TODO(W6): Edit opens an editor; approver comes from the session (A5).
+// TODO(W6): Edit opens an editor.
 export function ApproveButtons({ kind, id }: { kind: "kb" | "card"; id: string }) {
   const [result, setResult] = useState<string | null>(null);
 
   async function decide(action: "approve" | "reject") {
-    const body = { action, approver: APPROVER };
+    const me = await browserApi.GET("/auth/me");
+    if (!me.data) return;
+    // The API takes the approver from the session; this field only satisfies the contract.
+    const body = { action, approver: me.data.name };
     const res =
       kind === "kb"
         ? await browserApi.POST("/kb/{entry_id}/approve", { params: { path: { entry_id: id } }, body })

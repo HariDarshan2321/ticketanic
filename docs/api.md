@@ -2,13 +2,18 @@
 
 Run `make dev` and open **http://localhost:8000/docs** for the live OpenAPI UI. The schema is also committed at [`docs/openapi.json`](openapi.json) (regenerate with `make openapi`; a test fails if it drifts). Request/response models: [`api/app/contracts/api.py`](../api/app/contracts/api.py).
 
+**Auth:** every route except `/health`, `/chat/*`, `/auth/login|verify|logout`, `/webhooks/vonage/*` (signed) and guest `/live` needs the staff session cookie, else `401`. See [security.md](security.md).
+
 While `USE_FIXTURES=true` every route serves data from `api/app/fixtures/` (copied from the Arbio pack, codes masked). With `USE_FIXTURES=false` a route that is not implemented yet answers `501`.
 
 | Method | Path | Area | Response | Purpose |
 |---|---|---|---|---|
 | GET | `/health` | - | `Health` | liveness, fixture mode |
 | POST | `/auth/login` | A5 | `LoginResponse` | password → starts Vonage Verify, returns `request_id` |
-| POST | `/auth/verify` | A5 | `VerifyResponse` | code → session cookie (fixture code `123456`) |
+| POST | `/auth/verify` | A5 | `VerifyResponse` | code → session cookie (fixture code `123456` only in fixture mode with Vonage mocked) |
+| GET | `/auth/me` | A5 | `SessionUser` | the logged-in user |
+| POST | `/auth/logout` | A5 | `LogoutResponse` | clears the session cookie |
+| POST | `/auth/live-ticket` | A5 | `LiveTicket` | 60 s ticket for the staff `/live` WebSocket |
 | GET | `/radar?t=` | E11 | `RadarResponse` | open cases at time t, `above` and `below` lanes |
 | GET | `/cases/{id}?t=` | E11 | `Case` | full case with evidence and history |
 | POST | `/cases/{id}/dispatch` | E7/A4 | `DispatchResponse` | send current step to the owner by WhatsApp |
@@ -47,7 +52,7 @@ WebSocket message schemas (`LiveClientMessage`, `LiveServerMessage`, `LiveTip`) 
 
 One stream, two modes. **Auto**: the guest agent answers (Layer 1). **Assist**: a human speaks and the copilot pushes tips (Layer 2). Either side can switch mid-call; the agent switches to Assist itself on a handover.
 
-**Query parameters:** `mode=auto|assist` (default `auto`), `lang` (guest language `en|de|fr|es|pt`; default from the reservation), `agent_lang` (staff language for tip translations, default `de`), `audio` (Gradium input format of binary frames, default `pcm_16000`), `tts=server|client` (default `server` when `GRADIUM_API_KEY` is set, else `client`).
+**Query parameters:** `mode=auto|assist` (default `auto`), `lang` (guest language `en|de|fr|es|pt`; default from the reservation), `agent_lang` (staff language for tip translations, default `de`), `audio` (Gradium input format of binary frames, default `pcm_16000`), `tts=server|client` (default `server` when `GRADIUM_API_KEY` is set, else `client`), `ticket` (staff ticket from `/auth/live-ticket`; needed for `mode=assist` and for tips; a bad ticket closes the socket with 1008).
 
 **Client → server**
 | Frame | Meaning |

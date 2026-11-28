@@ -1,7 +1,8 @@
 import { ApiError } from "@/components/ApiError";
 import { RadarLive } from "@/components/RadarLive";
 import { PageHeader } from "@/components/ui";
-import { serverApi, unwrap } from "@/lib/api";
+import { unwrap } from "@/lib/api";
+import { serverApi } from "@/lib/server-api";
 import { berlinTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
