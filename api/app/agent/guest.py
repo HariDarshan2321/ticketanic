@@ -278,7 +278,9 @@ class GuestAgent:
         )
 
     async def _guarded_stream(self, ctx: AgentContext, state: _TurnState) -> AsyncIterator[str]:
-        request = LLMRequest(system=system_prompt(ctx), history=list(self.history), context=ctx)
+        request = LLMRequest(
+            system=system_prompt(ctx, self.lang(ctx)), history=list(self.history), context=ctx
+        )
         lang = self.lang(ctx)
         try:
             async with asyncio.timeout(LLM_TIMEOUT_S):
@@ -344,7 +346,7 @@ async def sentences(tokens: AsyncIterator[str]) -> AsyncIterator[str]:
         yield tail
 
 
-def system_prompt(ctx: AgentContext) -> str:
+def system_prompt(ctx: AgentContext, reply_language: str | None = None) -> str:
     facts = {
         "guest": ctx.guest_name,
         "language": ctx.language,
@@ -364,7 +366,8 @@ def system_prompt(ctx: AgentContext) -> str:
     data = mask_secrets(json.dumps(facts, ensure_ascii=False), ctx.secrets)
     return (
         "You are the voice assistant of an apartment operator, on a live call with a guest. "
-        "Answer in the guest's language in 1-3 short spoken sentences. Use ONLY the data below. "
+        f"Answer in the language the guest wrote in ('{reply_language or ctx.language}'), not "
+        "the booking language, in 1-3 short spoken sentences. Use ONLY the data below. "
         "Say what is being done next, from the case. Never say door or keybox codes, money "
         "amounts, refunds or promises, and never a time that is not in the data. "
         f"If the guest wants money, a move or a hotel, or you are unsure, reply exactly "

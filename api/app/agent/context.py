@@ -84,8 +84,15 @@ def mask_secrets(text: str, secrets: list[str]) -> str:
 class FixtureContextProvider:
     """Reads app/fixtures; writes go to in-memory lists so tests can inspect them."""
 
-    def __init__(self, kb_store: KBStore | None = None) -> None:
+    def __init__(
+        self,
+        kb_store: KBStore | None = None,
+        sources: dict[str, dict[str, dict[str, Any]]] | None = None,
+        cases: list[Case] | None = None,
+    ) -> None:
         self._kb_store = kb_store
+        self._sources = sources
+        self._cases = cases
         self.events: list[Event] = []
         self.case_events: list[CaseEvent] = []
         self._seq = itertools.count(100_000)
@@ -94,27 +101,35 @@ class FixtureContextProvider:
         return next(self._seq)
 
     async def load(self, reservation_id: str) -> AgentContext:
-        src = fixtures.sources()
+        src = self._sources if self._sources is not None else fixtures.sources()
+        all_cases = self._cases if self._cases is not None else fixtures.cases()
         rsv = src.get("reservations.json", {}).get(reservation_id, {})
         guest = rsv.get("guest", {})
         unit_id = rsv.get("unitResourceId")
-        cases = [c for c in fixtures.cases() if _touches(c, reservation_id, unit_id)]
-        building_id = next((c.building_id for c in cases if c.building_id), None)
-        scope = {i for i in (unit_id, building_id) if i}
+        unit = src.get("units.json", {}).get(unit_id or "", {})
+        cases = [c for c in all_cases if _touches(c, reservation_id, unit_id)]
+        ancestors = _ancestors(src, unit)
+        building_id = next(
+            (a["resourceId"] for a in ancestors if a.get("layer") == "building"),
+            next((c.building_id for c in cases if c.building_id), None),
+        )
+        scope = {i for i in (unit_id, building_id, *(a["resourceId"] for a in ancestors)) if i}
         kb = [
             KBEntry(
                 entry_id=entry_id,
                 title=rec["latestRevision"]["title"],
                 body=rec["latestRevision"]["bodyMarkdown"],
-                scope_id=link["resourceId"],
+                scope_id=linked[0],
             )
             for entry_id, rec in src.get("knowledge.json", {}).items()
-            if rec.get("status") == "published"
-            for link in rec.get("links", [])
-            if link.get("resourceId") in scope
+            if rec.get("status") == "published" and rec.get("aiEligible", True)
+            if (
+                linked := [
+                    k["resourceId"] for k in rec.get("links", []) if k["resourceId"] in scope
+                ]
+            )
         ]
         kb = _with_approved_revisions(kb, self._store(), scope)
-        unit = src.get("units.json", {}).get(unit_id or "", {})
         facts = _unit_facts(unit, rsv)
         secrets = extract_secrets([*(k.body for k in kb), *facts.values()])
         return AgentContext(
@@ -161,6 +176,19 @@ def _with_approved_revisions(kb: list[KBEntry], store: KBStore, scope: set[str])
         if rev := latest_approved(store, entry.entry_id):
             entry = entry.model_copy(update={"title": rev.title, "body": rev.body})
         out.append(entry)
+    return out
+
+
+def _ancestors(
+    src: dict[str, dict[str, dict[str, Any]]], unit: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """Building, property and city above a unit, through the `parent` pmsId chain."""
+    by_pms = {r.get("pmsId"): r for r in src.get("properties.json", {}).values()}
+    out: list[dict[str, Any]] = []
+    parent = unit.get("parent")
+    while (rec := by_pms.get(parent)) is not None and rec not in out:
+        out.append(rec)
+        parent = rec.get("parent")
     return out
 
 
