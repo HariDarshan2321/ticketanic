@@ -1,26 +1,40 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from app.contracts import LoginRequest, LoginResponse, SessionUser, VerifyRequest, VerifyResponse
-from app.routers._stub import require_fixtures
+from app.auth import session
+from app.auth import verify as two_factor
+from app.auth.ratelimit import RateLimit
+from app.auth.staff import NotConfiguredError, check_password, staff_user
+from app.contracts import LoginRequest, LoginResponse, VerifyRequest, VerifyResponse
+from app.settings import Settings, get_settings
 
 router = APIRouter(prefix="/auth", tags=["agent"])
 
-FIXTURE_CODE = "123456"
-SESSION_COOKIE = "ticketanic_session"
+login_limit = RateLimit(max_calls=10, per_seconds=60)
+verify_limit = RateLimit(max_calls=10, per_seconds=60)
+DEFAULT_SESSION_SECRET = Settings.model_fields["session_secret"].default.get_secret_value()
 
 
-@router.post("/login", response_model=LoginResponse)
+def _not_configured(err: Exception) -> HTTPException:
+    return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(err))
+
+
+@router.post("/login", response_model=LoginResponse, dependencies=[Depends(login_limit)])
 def login(body: LoginRequest):
-    # TODO(A5): check the password hash, start a Vonage Verify v2 SMS request.
-    require_fixtures("A5")
-    return LoginResponse(request_id="fixture-request")
+    try:
+        if not check_password(body.username, body.password):
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "wrong username or password")
+        return LoginResponse(request_id=two_factor.start())
+    except NotConfiguredError as err:
+        raise _not_configured(err) from err
 
 
-@router.post("/verify", response_model=VerifyResponse)
+@router.post("/verify", response_model=VerifyResponse, dependencies=[Depends(verify_limit)])
 def verify(body: VerifyRequest, response: Response):
-    # TODO(A5): check the code with Vonage Verify v2, issue a signed session cookie.
-    require_fixtures("A5")
-    if body.code != FIXTURE_CODE:
+    s = get_settings()
+    if not s.use_fixtures and s.session_secret.get_secret_value() == DEFAULT_SESSION_SECRET:
+        raise _not_configured(NotConfiguredError("SESSION_SECRET is not set"))
+    if not two_factor.check(body.request_id, body.code):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "wrong code")
-    response.set_cookie(SESSION_COOKIE, "fixture", httponly=True, samesite="lax")
-    return VerifyResponse(ok=True, user=SessionUser(name="Lena Hartmann", role="staff"))
+    user = staff_user()
+    session.set_cookie(response, user)
+    return VerifyResponse(ok=True, user=user)

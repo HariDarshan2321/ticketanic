@@ -1,0 +1,108 @@
+import json
+from collections.abc import AsyncIterator
+
+import pytest
+
+from app.integrations import gradium
+from app.integrations.gradium import AudioChunk
+from app.settings import get_settings
+
+ANNA = "rsv-3eeb36b503f1"
+
+
+@pytest.fixture(autouse=True)
+def mock_mode(monkeypatch):
+    monkeypatch.setenv("GRADIUM_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+def _until(ws, kind: str, limit: int = 30) -> tuple[dict, list[dict]]:
+    seen = []
+    for _ in range(limit):
+        msg = ws.receive_json()
+        seen.append(msg)
+        if msg["type"] == kind:
+            return msg, seen
+    raise AssertionError(f"no {kind} in {seen}")
+
+
+def _say(ws, kind: str, text: str) -> None:
+    ws.send_text(json.dumps({"type": kind, "text": text}))
+
+
+def test_auto_mode_answers_anna_with_the_next_step(client):
+    with client.websocket_connect(f"/live/{ANNA}") as ws:
+        assert ws.receive_json() == {"type": "mode", "mode": "auto"}
+        _say(ws, "transcript_partial", "Any news?")
+        assert ws.receive_json() == {"type": "transcript_partial", "text": "Any news?"}
+        _say(ws, "transcript_final", "Any news? It is getting colder.")
+        assert ws.receive_json()["type"] == "transcript"
+        first, _ = _until(ws, "agent_text")
+        assert first["text"].startswith("Hi Anna")
+        assert isinstance(first["latency_ms"], int)
+        reply, seen = _until(ws, "agent_reply")
+        assert "Kowalczyk" in reply["text"]
+        assert not any(m["type"] in ("handover", "agent_audio") for m in seen)
+
+
+def test_hotel_request_hands_over_and_switches_to_assist_with_tips(client):
+    with client.websocket_connect(f"/live/{ANNA}") as ws:
+        ws.receive_json()
+        _say(ws, "transcript_final", "It is freezing. Can you book us a hotel?")
+        handover, _ = _until(ws, "handover")
+        assert "hotel" in handover["text"]
+        assert ws.receive_json() == {"type": "mode", "mode": "assist"}
+        tip, _ = _until(ws, "tip")
+        assert tip["tip"]["kind"] in {"fact", "warning", "card", "lookup", "next_sentence"}
+
+
+def test_assist_mode_streams_tips_not_answers(client):
+    with client.websocket_connect(f"/live/{ANNA}?mode=assist&agent_lang=de") as ws:
+        assert ws.receive_json()["mode"] == "assist"
+        _say(ws, "transcript_final", "It is so cold and my son is two")
+        _, seen = _until(ws, "tip")
+        tips = [ws.receive_json() for _ in range(3)]
+        kinds = {m["tip"]["kind"] for m in [*seen, *tips] if m["type"] == "tip"}
+        assert "fact" in kinds
+        assert not any(m["type"] == "agent_text" for m in seen)
+
+
+def test_mode_switch_message(client):
+    with client.websocket_connect(f"/live/{ANNA}") as ws:
+        ws.receive_json()
+        ws.send_text(json.dumps({"type": "set_mode", "mode": "assist"}))
+        assert ws.receive_json() == {"type": "mode", "mode": "assist"}
+
+
+def test_audio_without_key_reports_once(client):
+    with client.websocket_connect(f"/live/{ANNA}") as ws:
+        ws.receive_json()
+        ws.send_bytes(b"\x00" * 2560)
+        ws.send_bytes(b"\x00" * 2560)
+        ws.send_text(json.dumps({"type": "set_mode", "mode": "assist"}))
+        assert ws.receive_json()["type"] == "error"
+        assert ws.receive_json()["type"] == "mode"
+
+
+def test_invalid_message_gets_error(client):
+    with client.websocket_connect(f"/live/{ANNA}") as ws:
+        ws.receive_json()
+        ws.send_text("{not json")
+        assert ws.receive_json() == {"type": "error", "text": "invalid message"}
+
+
+def test_server_tts_streams_agent_audio(client, monkeypatch):
+    async def fake_synthesize(sentences: AsyncIterator[str], language: str):
+        async for sentence in sentences:
+            yield AudioChunk(audio_b64=sentence[:4], sample_rate=48000)
+
+    monkeypatch.setattr(gradium, "synthesize", fake_synthesize)
+    with client.websocket_connect(f"/live/{ANNA}?tts=server") as ws:
+        ws.receive_json()
+        _say(ws, "transcript_final", "Any news?")
+        audio, _ = _until(ws, "agent_audio")
+        assert audio["sample_rate"] == 48000
+        assert isinstance(audio["latency_ms"], int)

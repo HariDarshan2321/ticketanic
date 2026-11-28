@@ -1,0 +1,23 @@
+{
+  "facts": [
+    {
+      "building_ref": "Lindenhofer Str. 38, Vorderhaus (front building)",
+      "attribute": "heating",
+      "new_value": "off",
+      "valid_from": "2026-11-28T08:00:00+01:00",
+      "valid_until": "2026-11-28T16:00:00+01:00",
+      "until_is_estimate": true,
+      "summary": "front building heating off Sat 08:00–~16:00"
+    },
+    {
+      "building_ref": "Lindenhofer Str. 38, Vorderhaus (front building)",
+      "attribute": "hot_water",
+      "new_value": "off",
+      "valid_from": "2026-11-28T08:00:00+01:00",
+      "valid_until": "2026-11-28T16:00:00+01:00",
+      "until_is_estimate": true,
+      "summary": "front building hot water off Sat 08:00–~16:00"
+    }
+  ],
+  "summary": "Circulation pump replaced at Lindenhofer Str. 38 front building on Sat 28.11: no heating and no hot water 08:00–~16:00."
+}

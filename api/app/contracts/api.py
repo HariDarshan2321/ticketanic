@@ -137,6 +137,7 @@ class VoiceToken(Contract):
     expires_at: Ts
     stt_url: str
     tts_url: str
+    mocked: bool = False
 
 
 class WebhookAck(Contract):

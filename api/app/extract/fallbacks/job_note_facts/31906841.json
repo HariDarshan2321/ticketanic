@@ -1,0 +1,19 @@
+{
+  "unit": "unt-467bd4d4d64f",
+  "what_changed": [
+    {
+      "attribute": "router",
+      "new_value": "FRITZ!Box 5590 Fiber"
+    },
+    {
+      "attribute": "wifi_ssid",
+      "new_value": "KB12-5G"
+    },
+    {
+      "attribute": "internet_speed",
+      "new_value": "500 Mbit"
+    }
+  ],
+  "fault_code": null,
+  "follow_up": "Update the guest wifi details: the old Vodafone Station is gone."
+}

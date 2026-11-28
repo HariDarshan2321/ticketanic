@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ticketanic live call test (dev only)</title>
+<style>
+  body { font: 14px system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; }
+  fieldset { margin-bottom: 12px; }
+  #log { white-space: pre-wrap; background: #f4f4f4; padding: 8px; height: 420px; overflow: auto; }
+  .tip { color: #06c; } .agent { color: #080; } .handover, .error { color: #c00; } .partial { color: #888; }
+</style>
+</head>
+<body>
+<h1>Live call test (dev only)</h1>
+<fieldset>
+  <label>Reservation <input id="rsv" value="rsv-3eeb36b503f1" size="20"></label>
+  <label>Mode <select id="mode"><option>auto</option><option>assist</option></select></label>
+  <label>Guest lang <select id="lang"><option>en</option><option>de</option><option>fr</option><option>es</option><option>pt</option></select></label>
+  <label>TTS <select id="tts"><option value="">default</option><option>server</option><option>client</option></select></label>
+  <button id="connect">Connect</button>
+  <button id="token">Get browser token</button>
+</fieldset>
+<fieldset>
+  <input id="text" size="60" value="Any news? It is getting colder.">
+  <button id="send">Send as guest turn</button>
+  <button id="mic">Start mic</button>
+  <button id="auto">Auto</button>
+  <button id="assist">Assist (take over)</button>
+</fieldset>
+<div id="log"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const api = location.origin;
+let ws, ctx, playAt = 0, gotAudio = false;
+
+function log(cls, text) {
+  const line = document.createElement("div");
+  line.className = cls;
+  line.textContent = text;
+  $("log").prepend(line);
+}
+
+$("token").onclick = async () => {
+  const r = await fetch(`${api}/voice/token`);
+  const t = await r.json();
+  log("info", `token ${t.token.slice(0, 6)}… expires ${t.expires_at} stt=${t.stt_url}`);
+};
+
+$("connect").onclick = () => {
+  const q = new URLSearchParams({ mode: $("mode").value, lang: $("lang").value });
+  if ($("tts").value) q.set("tts", $("tts").value);
+  ws = new WebSocket(`${api.replace("http", "ws")}/live/${$("rsv").value}?${q}`);
+  ws.onmessage = (e) => onMessage(JSON.parse(e.data));
+  ws.onclose = () => log("error", "socket closed");
+};
+
+function onMessage(m) {
+  if (m.type === "transcript_partial") log("partial", `guest… ${m.text}`);
+  else if (m.type === "transcript") { gotAudio = false; log("info", `GUEST: ${m.text}`); }
+  else if (m.type === "agent_text") {
+    log("agent", `AGENT: ${m.text}${m.latency_ms != null ? `  [first words ${m.latency_ms} ms]` : ""}`);
+    if (!gotAudio && $("tts").value !== "server") speechSynthesis.speak(new SpeechSynthesisUtterance(m.text));
+  }
+  else if (m.type === "agent_audio") { gotAudio = true; play(m.audio, m.sample_rate, m.latency_ms); }
+  else if (m.type === "tip") log("tip", `TIP ${m.tip.kind}: ${m.tip.text}${m.tip.translation ? " / " + m.tip.translation : ""}`);
+  else log(m.type, `${m.type.toUpperCase()}: ${m.text ?? m.mode ?? ""}`);
+}
+
+function play(b64, rate, latency) {
+  if (latency != null) log("agent", `[first audio ${latency} ms]`);
+  ctx ??= new AudioContext();
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const pcm = new Int16Array(bytes.buffer);
+  const buf = ctx.createBuffer(1, pcm.length, rate);
+  buf.getChannelData(0).set(Float32Array.from(pcm, (s) => s / 32768));
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  playAt = Math.max(playAt, ctx.currentTime);
+  src.start(playAt);
+  playAt += buf.duration;
+}
+
+$("send").onclick = () => ws.send(JSON.stringify({ type: "transcript_final", text: $("text").value }));
+$("auto").onclick = () => ws.send(JSON.stringify({ type: "set_mode", mode: "auto" }));
+$("assist").onclick = () => ws.send(JSON.stringify({ type: "set_mode", mode: "assist" }));
+
+// 16 kHz mono PCM16 in 80 ms frames (1280 samples), as Gradium recommends for `pcm_16000`.
+const worklet = `
+class Pcm16 extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = []; }
+  process(inputs) {
+    const ch = inputs[0][0];
+    if (ch) for (const s of ch) this.buf.push(Math.max(-1, Math.min(1, s)) * 0x7fff);
+    while (this.buf.length >= 1280) this.port.postMessage(Int16Array.from(this.buf.splice(0, 1280)).buffer);
+    return true;
+  }
+}
+registerProcessor("pcm16", Pcm16);`;
+
+$("mic").onclick = async () => {
+  const mic = new AudioContext({ sampleRate: 16000 });
+  await mic.audioWorklet.addModule(URL.createObjectURL(new Blob([worklet], { type: "text/javascript" })));
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const node = new AudioWorkletNode(mic, "pcm16");
+  node.port.onmessage = (e) => ws?.readyState === 1 && ws.send(e.data);
+  mic.createMediaStreamSource(stream).connect(node);
+  log("info", "mic on (server STT needs GRADIUM_API_KEY)");
+};
+</script>
+</body>
+</html>
