@@ -1,4 +1,4 @@
-"""Read a case (fixtures or ClickHouse); case actions are fixture-only until E7/E8."""
+"""Cases: read (fixtures or ClickHouse), dispatch, escalate and close (E7, E8)."""
 
 from typing import Annotated
 
