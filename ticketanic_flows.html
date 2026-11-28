@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticketanic Journeys</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: two journeys; each step = time | what happens (story) | what the system does (tech) */
+:root{
+  --bg:#f5f8fb; --card:#fff; --text:#0d1b2a; --muted:#5a6b7b; --line:#d6e1ea; --accent:#1f6fa8; --soft:#e3f0f9;
+  --c-data:#6b7280; --c-ai:#7c3aed; --c-db:#d97706; --c-rule:#0f766e; --c-case:#1f6fa8; --c-msg:#be185d; --c-voice:#9333ea; --c-web:#0369a1; --c-human:#15803d;
+  --good:#15803d; --bad:#c2410c;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08131f;--card:#0f2133;--text:#e8f1f8;--muted:#93a8ba;--line:#21405c;--accent:#7cc4ee;--soft:#12324d;--c-data:#9ca3af;--c-ai:#a78bfa;--c-db:#fbbf24;--c-rule:#2dd4bf;--c-case:#7cc4ee;--c-msg:#f472b6;--c-voice:#c084fc;--c-web:#38bdf8;--c-human:#4ade80;--good:#4ade80;--bad:#fb923c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#08131f;--card:#0f2133;--text:#e8f1f8;--muted:#93a8ba;--line:#21405c;--accent:#7cc4ee;--soft:#12324d;--c-data:#9ca3af;--c-ai:#a78bfa;--c-db:#fbbf24;--c-rule:#2dd4bf;--c-case:#7cc4ee;--c-msg:#f472b6;--c-voice:#c084fc;--c-web:#38bdf8;--c-human:#4ade80;--good:#4ade80;--bad:#fb923c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--body)}
+.wrap{max-width:1000px;margin:0 auto;padding-block:44px 64px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));display:grid;gap:40px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)} h2{font-size:clamp(22px,3vw,30px)}
+p{margin:0 0 10px} .muted{color:var(--muted)}
+.tag{font:600 12px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+
+/* system map */
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:stretch}
+.node{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px;font-size:14px;position:relative}
+.node b{display:block;font-family:var(--display);font-size:15px;margin-bottom:2px}
+.node:not(:last-child)::after{content:"→";position:absolute;right:-9px;top:42%;color:var(--accent);font-weight:700}
+.node .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+@media (max-width:760px){.map{grid-template-columns:1fr}.node:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-14px}}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--mono);padding:4px 8px;border-radius:999px;border:1px solid currentColor;background:var(--card);white-space:nowrap}
+.k-data{color:var(--c-data)} .k-ai{color:var(--c-ai)} .k-db{color:var(--c-db)} .k-rule{color:var(--c-rule)} .k-case{color:var(--c-case)} .k-msg{color:var(--c-msg)} .k-voice{color:var(--c-voice)} .k-web{color:var(--c-web)} .k-human{color:var(--c-human)}
+
+/* journey */
+.journey{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.jhead{padding:20px 22px;background:var(--soft);display:grid;gap:6px}
+.jhead .kind{font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.kind.pro{color:var(--good)} .kind.re{color:var(--bad)}
+.cols{display:grid;grid-template-columns:72px 1fr 1.25fr;gap:0;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:10px 22px;border-bottom:1px solid var(--line)}
+.steps{list-style:none;margin:0;padding:0}
+.st{display:grid;grid-template-columns:72px 1fr 1.25fr;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);position:relative}
+.st:last-child{border-bottom:0}
+.st time{font:600 14px var(--mono);color:var(--accent);font-variant-numeric:tabular-nums}
+.st .story{font-size:15.5px}
+.st .tech{font-size:14px;color:var(--muted);display:grid;gap:6px}
+.st .tech .chips{display:flex;flex-wrap:wrap;gap:6px}
+.st.key{background:color-mix(in srgb,var(--good) 8%,transparent)}
+.st.turn{background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.st .flag{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;margin-left:6px}
+.flag.g{color:var(--good)} .flag.r{color:var(--bad)}
+@media (max-width:720px){.cols{display:none}.st{grid-template-columns:1fr;gap:6px}}
+.branch{margin:0 22px 18px;padding:12px 14px;border:1px dashed var(--bad);border-radius:12px;font-size:14.5px}
+.branch b{color:var(--bad)}
+.result{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 22px 22px}
+.res{border-radius:12px;padding:12px 14px;font-size:14.5px;border:1px solid var(--line)}
+.res h3{font-size:14px;font-family:var(--body);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.res.no h3{color:var(--bad)} .res.yes h3{color:var(--good)}
+@media (max-width:620px){.result{grid-template-columns:1fr}}
+footer{font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">Ticketanic · two user journeys, story + system</div>
+  <h1>How a problem moves through Ticketanic</h1>
+  <p class="muted" style="margin-top:10px">Left column: what happens in the story. Right column: which part of the system does the work. Both stories come from Arbio's example data (Saturday 28 Nov).</p>
+</header>
+
+<section>
+  <h2 style="margin-bottom:12px">The system in one line</h2>
+  <div class="map">
+    <div class="node"><b><span class="dot" style="background:var(--c-data)"></span>Arbio data</b>bookings, locks, cleaning plan, emails, chats, knowledge</div>
+    <div class="node"><b><span class="dot" style="background:var(--c-ai)"></span>AI reads</b>Gemini turns messy text into facts</div>
+    <div class="node"><b><span class="dot" style="background:var(--c-db)"></span>Memory</b>ClickHouse stores every fact with time and source</div>
+    <div class="node"><b><span class="dot" style="background:var(--c-rule)"></span>Rules</b>spot clashes, pick the next step from the playbook</div>
+    <div class="node"><b><span class="dot" style="background:var(--c-case)"></span>Case</b>owner, deadline, guest message → phone, screen, knowledge fix</div>
+  </div>
+  <div class="legend">
+    <span class="chip k-data">● data</span><span class="chip k-ai">● Gemini</span><span class="chip k-db">● ClickHouse</span><span class="chip k-rule">● rule / playbook card</span><span class="chip k-case">● case engine</span><span class="chip k-msg">● Vonage</span><span class="chip k-voice">● Gradium</span><span class="chip k-web">● Tavily</span><span class="chip k-human">● a person decides</span>
+  </div>
+</section>
+
+<!-- JOURNEY 1 -->
+<section class="journey">
+  <div class="jhead">
+    <span class="kind pro">Journey 1 · Proactive · nobody has complained yet</span>
+    <h2>Daniel's door will not open at midnight</h2>
+    <p class="muted">Daniel flies in late to Lindenhof Studio 11. The door lock runs on batteries. Nobody has noticed that they are almost empty.</p>
+  </div>
+  <div class="cols"><span>Time</span><span>What happens</span><span>What the system does</span></div>
+  <ol class="steps">
+    <li class="st"><time>10:00</time>
+      <div class="story">Ticketanic loads everything Arbio knows this morning.</div>
+      <div class="tech">Lock battery 9%, Daniel arrives ~23:30, only one person on the night phone, an unread email about heating works.<div class="chips"><span class="chip k-data">data</span><span class="chip k-ai">Gemini reads the email</span><span class="chip k-db">ClickHouse stores facts</span></div></div></li>
+    <li class="st"><time>10:00</time>
+      <div class="story">A card appears: <b>"23:47 tonight: Daniel locked out."</b> It also shows that two notes give different backup codes (1937 vs 2580).</div>
+      <div class="tech">Rule 1: battery low × late arrival × night cover. Rule 2: same fact, two sources, two values.<div class="chips"><span class="chip k-rule">rules fire</span><span class="chip k-case">case opened: high, 2 h</span></div></div></li>
+    <li class="st"><time>10:05</time>
+      <div class="story">The agent clicks <b>Dispatch</b>. Sophie (on call, has a car) gets a WhatsApp: "Change the lock batteries before 18:00, test the backup code."</div>
+      <div class="tech">Playbook card picks the person from on-call data and writes the task.<div class="chips"><span class="chip k-human">agent approves</span><span class="chip k-msg">Vonage WhatsApp</span></div></div></li>
+    <li class="st"><time>10:12</time>
+      <div class="story">Sophie replies "1". The card now says <b>Owner: Sophie</b>.</div>
+      <div class="tech">Reply arrives by webhook and is saved as a new event.<div class="chips"><span class="chip k-msg">Vonage webhook</span><span class="chip k-db">event saved</span><span class="chip k-case">owner changed</span></div></div></li>
+    <li class="st"><time>10:15</time>
+      <div class="story">Daniel gets one short message: the building may have no heating tonight. Nothing about the lock, because he does not need to worry.</div>
+      <div class="tech">The guest line says only what the guest needs.<div class="chips"><span class="chip k-ai">Gemini drafts</span><span class="chip k-human">agent sends</span></div></div></li>
+    <li class="st key"><time>14:00</time>
+      <div class="story">Sophie sends a voice note: <b>"Batteries done, keypad green, keybox code checked."</b></div>
+      <div class="tech">Speech becomes text, text becomes facts, the task closes with proof.<div class="chips"><span class="chip k-voice">Gradium speech-to-text</span><span class="chip k-ai">Gemini extracts</span><span class="chip k-case">task done</span></div></div></li>
+    <li class="st"><time>14:05</time>
+      <div class="story">Lena approves the fix to the wrong backup code, so the next guest and the bot get the right one.</div>
+      <div class="tech">Knowledge fix written back to Nexus (the knowledge base Conduit reads).<div class="chips"><span class="chip k-human">Lena approves</span><span class="chip k-db">fact updated</span></div></div></li>
+    <li class="st key"><time>18:30</time>
+      <div class="story">Without Ticketanic, the lock would now send "battery critical". With it, <b>no alarm</b>.<span class="flag g">Prevented</span></div>
+      <div class="tech">Case closes as "Prevented": fix confirmed, guest never affected.<div class="chips"><span class="chip k-case">case closed</span></div></div></li>
+    <li class="st key"><time>23:46</time>
+      <div class="story">Daniel types his code. <b>The door opens.</b> Nobody ever calls.</div>
+      <div class="tech">Replay shows the same night with and without Ticketanic, side by side.<div class="chips"><span class="chip k-db">replay from event log</span></div></div></li>
+  </ol>
+  <div class="branch"><b>If Sophie does not answer:</b> after 2 hours the card's escalation rule moves the case to the Property Management lead, the owner on the card changes, and the guest message is updated. Nothing waits silently.</div>
+  <div class="result">
+    <div class="res no"><h3>Without Ticketanic</h3>23:47 stuck in the staircase · 23:52 calls the night phone · 23:58 "my phone has 8%" · two backup codes, nobody knows which works.</div>
+    <div class="res yes"><h3>With Ticketanic</h3>Fixed at 14:00 · no alarm · door opens · no call · the wrong code is corrected for everyone.</div>
+  </div>
+</section>
+
+<!-- JOURNEY 2 -->
+<section class="journey">
+  <div class="jhead">
+    <span class="kind re">Journey 2 · Reactive · the guest already wrote, and the plan keeps changing</span>
+    <h2>Anna's family has no heating</h2>
+    <p class="muted">Anna, her partner and their 2-year-old stay in Lindenhof Loft 31 until Tuesday. The boiler shows error F.28: no heating, no hot water, 15 °C.</p>
+  </div>
+  <div class="cols"><span>Time</span><span>What happens</span><span>What the system does</span></div>
+  <ol class="steps">
+    <li class="st"><time>10:00</time>
+      <div class="story">Anna's chat is already a case. The card adds what nobody connected: <b>the same error happened on 12 Nov</b>, the technician said "replace this 2009 boiler", a €4,380 offer sits in the mailbox, and a new guest arrives on 1 Dec.</div>
+      <div class="tech">Rule: repeat fault on the same unit + next guest into an open problem.<div class="chips"><span class="chip k-ai">Gemini reads chat + email</span><span class="chip k-db">repair history</span><span class="chip k-rule">repeat-fault rule</span><span class="chip k-case">case: high</span></div></div></li>
+    <li class="st"><time>10:00</time>
+      <div class="story">The card also checks the building: Loft 31 has <b>its own boiler</b>, so this is a job for the technician Kowalczyk, not the building management.</div>
+      <div class="tech">Knowledge says front building = central heating (building management), back building = own boilers.<div class="chips"><span class="chip k-data">knowledge</span><span class="chip k-rule">routing card</span></div></div></li>
+    <li class="st"><time>10:20</time>
+      <div class="story">Anna: "Any news? It is getting colder." The card already has a reply with a real time.</div>
+      <div class="tech">New message = new event; the guest-update timer resets.<div class="chips"><span class="chip k-db">event</span><span class="chip k-ai">Gemini drafts</span><span class="chip k-human">agent sends</span></div></div></li>
+    <li class="st turn"><time>11:40</time>
+      <div class="story">Kowalczyk offers: <b>today 16:00 with weekend surcharge (€180 + hours)</b>, or Monday 08:00.<span class="flag r">plan changes</span></div>
+      <div class="tech">The case re-plans. The owner wants a call above €300 and is out of office until Monday, so the spend goes to an approval step.<div class="chips"><span class="chip k-case">re-plan</span><span class="chip k-human">approval with Vonage code</span></div></div></li>
+    <li class="st turn"><time>13:30</time>
+      <div class="story">Anna: "Our son has a runny nose now. Can you book us a hotel?"<span class="flag r">urgent</span></div>
+      <div class="tech">Child + cold → urgent. All 6 Berlin flats are full tonight, so moving is impossible. Candidate hotels nearby are attached.<div class="chips"><span class="chip k-rule">priority up</span><span class="chip k-db">availability check</span><span class="chip k-web">Tavily: hotels</span><span class="chip k-human">person approves cost</span></div></div></li>
+    <li class="st turn"><time>16:45</time>
+      <div class="story">Technician: the ignition part is broken, <b>it arrives Monday</b>, no safe temporary fix.<span class="flag r">plan changes</span></div>
+      <div class="tech">The case splits in three:<br>• guest case: hotel + compensation for Anna<br>• flat case: repair Monday + boiler replacement (owner consent through Property Management)<br>• next guest case: check before Hannah arrives on 1 Dec<div class="chips"><span class="chip k-case">case split by scope</span></div></div></li>
+    <li class="st"><time>17:10</time>
+      <div class="story">Anna: "We want to move or get money back." The agent sees the full history and the limits on one screen.</div>
+      <div class="tech">Compensation inside the agent's limits; above them, another team approves.<div class="chips"><span class="chip k-human">a person decides money</span></div></div></li>
+    <li class="st key"><time>after</time>
+      <div class="story">The guest case closes only when Anna confirms and is told. The flat case stays open until the boiler is fixed.</div>
+      <div class="tech">Arbio's rule: done = fix confirmed + guest told.<div class="chips"><span class="chip k-case">case closed</span></div></div></li>
+    <li class="st key"><time>learn</time>
+      <div class="story">Ticketanic suggests a new playbook card: <b>"Same boiler error twice in 30 days + a child → technician the same day, offer a hotel in the same message."</b> Lena approves it. Next time this happens, the system already knows.</div>
+      <div class="tech">Proposed card from a human resolution → a person approves → it fires on the next case.<div class="chips"><span class="chip k-ai">Gemini drafts card</span><span class="chip k-human">Lena approves</span><span class="chip k-rule">new rule live</span></div></div></li>
+  </ol>
+  <div class="result">
+    <div class="res no"><h3>Without Ticketanic</h3>Anna asks again and again · the old fault and the €4,380 offer stay hidden · the next guest walks into a broken boiler.</div>
+    <div class="res yes"><h3>With Ticketanic</h3>History on screen at 10:00 · plan changes by itself 3 times · flat, guest and next guest each tracked · a new rule learned.</div>
+  </div>
+</section>
+
+<footer>Team Ticketanic · BIG BERLIN HACK 2026 · Names and events come from Arbio's made-up example data (SITUATIONS S01, S02). Full plan: BUILD_PLAN.md</footer>
+</div>
+</body>
+</html>

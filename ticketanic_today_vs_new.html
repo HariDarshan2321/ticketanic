@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbio Today vs Ticketanic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: two lanes side by side (today | Ticketanic); pain markers on the left, innovation stars on the right */
+:root{
+  --bg:#f6f8fa; --card:#fff; --text:#0f1c2a; --muted:#5c6b79; --line:#dbe3ea;
+  --bad:#c2410c; --bad-soft:#fdeee6; --good:#0f766e; --good-soft:#e2f4f1; --star:#b45309; --star-soft:#fef3e2;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1420;--card:#122233;--text:#e9f1f7;--muted:#97aabb;--line:#24405a;--bad:#fb923c;--bad-soft:#3a1f12;--good:#2dd4bf;--good-soft:#0f3330;--star:#fbbf24;--star-soft:#3a2c0e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1420;--card:#122233;--text:#e9f1f7;--muted:#97aabb;--line:#24405a;--bad:#fb923c;--bad-soft:#3a1f12;--good:#2dd4bf;--good-soft:#0f3330;--star:#fbbf24;--star-soft:#3a2c0e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--body)}
+.wrap{max-width:1040px;margin:0 auto;padding-block:44px 64px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));display:grid;gap:40px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)} h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px}
+p{margin:0 0 10px} .muted{color:var(--muted)}
+.tag{font:600 12px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--good);margin-bottom:8px}
+
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.lanes{grid-template-columns:1fr}}
+.lane{border-radius:16px;padding:18px;border:1px solid var(--line)}
+.lane.today{background:var(--bad-soft)}
+.lane.new{background:var(--good-soft)}
+.lane h2{font-size:22px}
+.lane.today h2{color:var(--bad)} .lane.new h2{color:var(--good)}
+.lane .sub{font-size:14px;color:var(--muted);margin-bottom:14px}
+.flow{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;position:relative}
+.box:not(:last-child)::after{content:"↓";position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-weight:700;color:var(--muted);font-size:14px}
+.box b{display:block;font-size:15.5px}
+.box span{font-size:14px;color:var(--muted)}
+.pain,.star{display:inline-block;margin-top:6px;font:600 12px var(--body);padding:3px 8px;border-radius:999px}
+.pain{background:var(--bad-soft);color:var(--bad)}
+.star{background:var(--star-soft);color:var(--star)}
+.outcome{margin-top:14px;padding:12px 14px;border-radius:12px;font-weight:600}
+.today .outcome{background:var(--card);color:var(--bad);border:1px solid var(--bad)}
+.new .outcome{background:var(--card);color:var(--good);border:1px solid var(--good)}
+
+.inn{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.ic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ic .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--star-soft);color:var(--star);font-weight:700;margin-bottom:6px}
+.ic h3{font-size:17px;margin-bottom:6px}
+.ic p{font-size:14.5px;color:var(--muted);margin:0}
+.ic .vs{margin-top:8px;font-size:13.5px}
+.ic .vs s{color:var(--bad)}
+
+.tlanes{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.tlanes{grid-template-columns:1fr}}
+.tl{border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column}
+.tl.today{background:var(--bad-soft)} .tl.new{background:var(--good-soft)}
+.tl h3{font-size:20px;margin-bottom:12px}
+.tl.today h3{color:var(--bad)} .tl.new h3{color:var(--good)}
+.tb{border-radius:10px;padding:10px 12px;font-size:14px;border:1px solid var(--line);background:var(--card)}
+.tb b{display:block;font-size:15px}
+.tb span{color:var(--muted)}
+.tb i{font-style:normal;font-weight:600;color:var(--good)}
+.tb.ours{border:1.5px solid var(--good)}
+.tb.learn{border:1.5px dashed var(--star);background:var(--star-soft)}
+.tb.dead{border:1.5px dashed var(--bad)}
+.pn{display:block;margin-top:4px;font-style:normal;font-size:12.5px;font-weight:600;color:var(--bad)}
+.ta{text-align:center;color:var(--muted);font-size:13px;padding:3px 0}
+.ta.loop{color:var(--good);font-weight:600}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:420px){.split{grid-template-columns:1fr}}
+.silo{margin-top:12px;font-size:13.5px;padding:10px 12px;border-radius:10px;background:var(--card);border:1px dashed var(--bad);color:var(--muted)}
+.silo b{color:var(--bad)}
+.layers{display:grid;gap:12px}
+.ly{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.ly.strong{border:2px solid var(--good)}
+.lyhead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.lyn{font:700 13px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.lvl{font:600 12px var(--body);padding:3px 9px;border-radius:999px}
+.lvl.mid{background:var(--star-soft);color:var(--star)} .lvl.hi{background:var(--good-soft);color:var(--good)}
+.ly h3{font-size:19px;margin-bottom:4px}
+.ask{font-size:14px;color:var(--muted);font-style:italic}
+.row2{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:8px}
+.row2>div{border-radius:10px;padding:10px 12px;font-size:14.5px}
+.row2 b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.row2 .t{background:var(--bad-soft)} .row2 .t b{color:var(--bad)}
+.row2 .n{background:var(--good-soft)} .row2 .n b{color:var(--good)}
+@media (max-width:640px){.row2{grid-template-columns:1fr}}
+.compare{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:15px;min-width:560px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.t{color:var(--bad)} td.n{color:var(--good)}
+tr:last-child td{border-bottom:0}
+footer{font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">Arbio track · From Guest Problem to Fixed</div>
+  <h1>How a guest problem gets fixed: today vs with Ticketanic</h1>
+  <p class="muted" style="margin-top:10px">The left side is how Arbio works today, from their guest lead's interview, their own process notes, and their example data. The right side is our flow. Stars mark where we do something new.</p>
+</header>
+
+<section class="lanes">
+  <div class="lane today">
+    <h2>Today</h2>
+    <div class="sub">Starts when the guest complains</div>
+    <ol class="flow">
+      <li class="box"><b>1. The guest finds the problem</b><span>Cold shower, broken washer, door won't open.</span><br><span class="pain">The guest is already unhappy</span></li>
+      <li class="box"><b>2. The bot answers</b><span>It reads the knowledge base. If that is out of date, the answer is wrong.</span><br><span class="pain">Wrong in 4 of 14 example cases</span></li>
+      <li class="box"><b>3. "Passed to my colleagues"</b><span>A staff member reads the whole chat to understand it.</span><br><span class="pain">Slow, starts from zero</span></li>
+      <li class="box"><b>4. Tasks written by hand</b><span>Posted in Slack and the ticket system.</span><br><span class="pain">"Very manual, takes a lot of days"</span></li>
+      <li class="box"><b>5. The repair person misses it</b><span>Property managers are on site and don't read Slack.</span><br><span class="pain">Nobody clearly owns it</span></li>
+      <li class="box"><b>6. Job marked done</b><span>Sometimes the problem is still there.</span><br><span class="pain">No proof of fix</span></li>
+      <li class="box"><b>7. The guest asks "any news?"</b><span>And the wrong info in the knowledge base stays wrong.</span><br><span class="pain">Same mistake next time</span></li>
+    </ol>
+    <div class="outcome">Result: days of waiting, and the guest has to chase.</div>
+  </div>
+
+  <div class="lane new">
+    <h2>With Ticketanic</h2>
+    <div class="sub">Starts at the first warning sign</div>
+    <ol class="flow">
+      <li class="box"><b>1. Watch all of Arbio's data</b><span>Bookings, door locks, cleaning plan, emails, chats, knowledge.</span><br><span class="star">★ 1 · reads everything together</span></li>
+      <li class="box"><b>2. Spot the problem early</b><span>"Lock battery 9%, guest arrives at midnight." Or a guest message becomes a case at once.</span><br><span class="star">★ 2 · catches it before the guest</span></li>
+      <li class="box"><b>3. Check what the bot said</b><span>If the bot told a guest something the data disproves, it is flagged.</span><br><span class="star">★ 3 · audits the bot</span></li>
+      <li class="box"><b>4. One card: owner, next step, deadline</b><span>Next step from Arbio's own playbook. If nobody reacts in time, it escalates by itself.</span><br><span class="star">★ 4 · the ticket re-plans itself</span></li>
+      <li class="box"><b>5. Task on the right person's phone</b><span>WhatsApp. They reply "1" to accept, and a voice note when done.</span></li>
+      <li class="box"><b>6. Closed only when it is really fixed</b><span>Proof from the field, and the guest is told.</span><br><span class="star">★ 5 · proof of fix</span></li>
+      <li class="box"><b>7. Fix the source and learn</b><span>Wrong info is corrected after a person approves. A repeated fix becomes a new playbook rule.</span><br><span class="star">★ 6 · gets smarter from staff, not guests</span></li>
+    </ol>
+    <div class="outcome">Result: same-day fix, often before the guest notices.</div>
+  </div>
+</section>
+
+<section>
+  <h2>The technical flow: systems today vs our pipeline</h2>
+  <p class="muted">The same journey, shown as the systems involved. Grey boxes are Arbio's tools. Green boxes are what Ticketanic adds.</p>
+  <div class="tlanes">
+    <div class="tl today">
+      <h3>Today</h3>
+      <div class="tb sys"><b>Guest message</b><span>Airbnb, Booking.com, Expedia, Vrbo → channel manager</span></div>
+      <div class="ta">↓</div>
+      <div class="tb sys"><b>Conduit bot</b><span>answers from unit data + knowledge entries marked "AI eligible" (Nexus)</span><em class="pn">stale entry = wrong answer</em></div>
+      <div class="ta">↓ "passed to my colleagues"</div>
+      <div class="tb sys"><b>Agent inbox</b><span>a person reads the whole chat</span></div>
+      <div class="ta">↓ typed by hand</div>
+      <div class="tb sys"><b>Slack + ticket hub</b><span>message to Property Management</span><em class="pn">hub not set up as a bridge to the fixer</em></div>
+      <div class="ta">↓</div>
+      <div class="tb sys"><b>Cleaning &amp; repair plan</b><span>technician or cleaner gets a job</span><em class="pn">job "finished", problem can remain</em></div>
+      <div class="ta">↓</div>
+      <div class="tb dead"><b>Nothing flows back</b><span>Nexus is edited by hand later, if someone notices</span></div>
+      <div class="silo"><b>Never read together:</b> lock batteries · ops mailbox · cleaning plan · old chats · who is on call</div>
+    </div>
+
+    <div class="tl new">
+      <h3>Ticketanic</h3>
+      <div class="tb sys"><b>All sources</b><span>bookings, Conduit chats, smart locks, cleaning &amp; repair plan, ops mailbox, Nexus, people</span></div>
+      <div class="ta">↓</div>
+      <div class="tb ours"><b>1 · Ingest</b><span>FastAPI loader · <i>Gemini</i> turns emails, chats, notes into structured facts (JSON schema)</span></div>
+      <div class="ta">↓</div>
+      <div class="tb ours"><b>2 · Memory</b><span><i>ClickHouse</i>: every fact and event, with time and source, append-only</span></div>
+      <div class="ta">↓</div>
+      <div class="tb ours"><b>3 · Rules</b><span>SQL finds clashes: battery × arrival × night cover · email vs knowledge · bot claim vs data</span></div>
+      <div class="ta">↓</div>
+      <div class="tb ours"><b>4 · Case engine + playbook cards</b><span>scope, owner, deadline, escalation, guest line · <i>Tavily</i> for outside facts</span></div>
+      <div class="ta">↓</div>
+      <div class="split">
+        <div class="tb ours"><b>5a · Staff screen</b><span>Next.js · login with <i>Vonage Verify</i></span></div>
+        <div class="tb ours"><b>5b · Field phone</b><span><i>Vonage</i> WhatsApp out · <i>Gradium</i> voice note back</span></div>
+      </div>
+      <div class="ta loop">↺ reply becomes a new event in step 2 → case re-plans or closes</div>
+      <div class="tb learn"><b>6 · Learn</b><span>knowledge fix or new card drafted by <i>Gemini</i> → a person approves → new Nexus revision → Conduit answers right</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>The three layers in Arbio's brief</h2>
+  <p class="muted">Arbio says: pick one, two, or all three. We cover all three, and we are strongest where the pain is: Layer 3.</p>
+  <div class="layers">
+    <div class="ly">
+      <div class="lyhead"><span class="lyn">Layer 1</span><span class="lvl mid">Medium</span></div>
+      <h3>Solve the problem without a person</h3>
+      <p class="ask">Arbio asks: "voice or chat that actually handles the case end to end."</p>
+      <div class="row2"><div class="t"><b>Today</b>The bot answers questions, then says "passed to my colleagues".</div><div class="n"><b>Ticketanic</b>Many problems are fixed before the guest writes (Daniel's lock). Simple cases with an approved rule send the answer by themselves (the new router steps). A guest can call a voice line that answers from the live case (Gradium).</div></div>
+    </div>
+    <div class="ly">
+      <div class="lyhead"><span class="lyn">Layer 2</span><span class="lvl mid">Medium</span></div>
+      <h3>Help the person who takes over</h3>
+      <p class="ask">Arbio asks: "listens to the conversation, suggests what to say, looks things up, gives tips."</p>
+      <div class="row2"><div class="t"><b>Today</b>The agent reads the whole chat and searches notes, Slack and email.</div><div class="n"><b>Ticketanic</b>One card with the full history (for example "same boiler error on 12 Nov"), the next step, and a ready reply in the guest's language. Outside facts like nearby hotels come from Tavily.</div></div>
+    </div>
+    <div class="ly strong">
+      <div class="lyhead"><span class="lyn">Layer 3</span><span class="lvl hi">Strong</span></div>
+      <h3>Manage everything behind the problem</h3>
+      <p class="ask">Arbio asks: "a ticketing system that knows which team still has something to do, changes its own tickets, and makes ownership obvious."</p>
+      <div class="row2"><div class="t"><b>Today</b>Tasks are written by hand and lost in Slack. Nobody updates them when things change.</div><div class="n"><b>Ticketanic</b>Each problem has one owner, a deadline and the next step. When something new happens, the ticket changes by itself: Anna's case splits into guest, flat and next-guest tickets. A building problem is one ticket covering every guest in that building. No answer in time means automatic escalation.</div></div>
+    </div>
+    <div class="ly">
+      <div class="lyhead"><span class="lyn">The hard part</span><span class="lvl hi">Covered</span></div>
+      <h3>"Knowing the next move"</h3>
+      <p class="ask">Arbio says: the knowledge of what to do "lives in people's heads".</p>
+      <div class="row2"><div class="t"><b>Today</b>In people's heads, and in notes that disagree with each other.</div><div class="n"><b>Ticketanic</b>A readable playbook: steps, team, when to escalate, what the guest is told. It starts from Arbio's own process notes and grows when staff approve new rules.</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Where we innovate</h2>
+  <div class="inn">
+    <div class="ic"><div class="num">1</div><h3>Read everything together</h3><p>The warning signs are in different systems. We join them.</p><div class="vs"><s>Each tool sees one thing</s> → one picture</div></div>
+    <div class="ic"><div class="num">2</div><h3>Act before the complaint</h3><p>At 10:00 we find 14 problems no guest has reported yet.</p><div class="vs"><s>Wait for the guest</s> → act first</div></div>
+    <div class="ic"><div class="num">3</div><h3>Check the bot</h3><p>We catch answers that the data already disproves, like "yes, there is a washing machine" when it is broken.</p><div class="vs"><s>Confidently wrong</s> → flagged and fixed</div></div>
+    <div class="ic"><div class="num">4</div><h3>The ticket thinks</h3><p>One owner at all times. When something new happens, the plan changes. When nobody reacts, it escalates.</p><div class="vs"><s>Lost in Slack</s> → always owned</div></div>
+    <div class="ic"><div class="num">5</div><h3>Proof of fix</h3><p>A voice note from the field closes the job. No proof, no close.</p><div class="vs"><s>"Done" but still broken</s> → confirmed</div></div>
+    <div class="ic"><div class="num">6</div><h3>Learns from staff</h3><p>Fixes become knowledge updates and new rules, but only after a person approves.</p><div class="vs"><s>Edited by hand</s> → one-click approve</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Side by side</h2>
+  <div class="compare"><table>
+    <thead><tr><th></th><th>Today</th><th>With Ticketanic</th></tr></thead>
+    <tbody>
+      <tr><td>When work starts</td><td class="t">When the guest complains</td><td class="n">At the first warning sign</td></tr>
+      <tr><td>Who writes the task</td><td class="t">A person, by hand</td><td class="n">Drafted; a person clicks once</td></tr>
+      <tr><td>Who owns it</td><td class="t">Unclear, lost in Slack</td><td class="n">One named owner, shown on the card</td></tr>
+      <tr><td>When things change</td><td class="t">Someone must notice</td><td class="n">The case re-plans by itself</td></tr>
+      <tr><td>When it is done</td><td class="t">Job marked done</td><td class="n">Fix proven and guest told</td></tr>
+      <tr><td>Wrong information</td><td class="t">Stays wrong</td><td class="n">Corrected after a person approves</td></tr>
+      <tr><td>Guest experience</td><td class="t">Waits and chases</td><td class="n">Often never notices a problem</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>Team Ticketanic · BIG BERLIN HACK 2026 · "Today" is based on Arbio's interview, HOW_WE_WORK.md and the example data. Full plan: BUILD_PLAN.md</footer>
+</div>
+</body>
+</html>
