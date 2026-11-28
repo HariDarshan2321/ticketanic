@@ -20,7 +20,7 @@ class Pcm16 extends AudioWorkletProcessor {
 }
 registerProcessor("pcm16", Pcm16);`;
 
-export function VoiceCall({ reservationId }: { reservationId: string }) {
+export function VoiceCall({ reservationId, guestToken }: { reservationId: string; guestToken: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const [mode, setMode] = useState<"auto" | "assist">("auto");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -97,7 +97,7 @@ export function VoiceCall({ reservationId }: { reservationId: string }) {
     setHandover(null);
     setTurns([]);
     try {
-      const socket = new WebSocket(`${liveSocketUrl(reservationId)}?mode=auto&lang=en`);
+      const socket = new WebSocket(liveSocketUrl(reservationId, undefined, { mode: "auto", lang: "en", token: guestToken }));
       ws.current = socket;
       socket.onmessage = (e) => onMessage(JSON.parse(e.data));
       socket.onclose = () => setStatus((s) => (s === "error" ? s : "ended"));

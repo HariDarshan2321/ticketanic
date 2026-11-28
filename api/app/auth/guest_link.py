@@ -59,3 +59,8 @@ def verify(token: str, now: float | None = None) -> GuestClaim | None:
     if not rsv or expires_at < (now or time.time()):
         return None
     return GuestClaim(rsv, expires_at)
+
+
+def grants(token: str | None, reservation_id: str) -> bool:
+    claim = verify(token) if token else None
+    return claim is not None and claim.reservation_id == reservation_id

@@ -1929,12 +1929,18 @@ export interface operations {
     };
     chat_chat__reservation_id__post: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                token?: string | null;
+            };
+            header?: {
+                "x-guest-token"?: string | null;
+            };
             path: {
                 reservation_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {

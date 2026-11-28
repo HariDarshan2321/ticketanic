@@ -14,6 +14,7 @@
 <h1>Live call test (dev only)</h1>
 <fieldset>
   <label>Reservation <input id="rsv" value="rsv-3eeb36b503f1" size="20"></label>
+  <label>Guest token <input id="token" size="24" placeholder="from POST /guest-links/{rsv}"></label>
   <label>Mode <select id="mode"><option>auto</option><option>assist</option></select></label>
   <label>Guest lang <select id="lang"><option>en</option><option>de</option><option>fr</option><option>es</option><option>pt</option></select></label>
   <label>TTS <select id="tts"><option value="">default</option><option>server</option><option>client</option></select></label>
@@ -47,7 +48,7 @@ $("token").onclick = async () => {
 };
 
 $("connect").onclick = () => {
-  const q = new URLSearchParams({ mode: $("mode").value, lang: $("lang").value });
+  const q = new URLSearchParams({ mode: $("mode").value, lang: $("lang").value, token: $("token").value });
   if ($("tts").value) q.set("tts", $("tts").value);
   ws = new WebSocket(`${api.replace("http", "ws")}/live/${$("rsv").value}?${q}`);
   ws.onmessage = (e) => onMessage(JSON.parse(e.data));

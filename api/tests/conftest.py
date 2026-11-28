@@ -15,7 +15,9 @@ from app.extract.gemini import get_gemini
 from app.integrations.vonage import extra_settings
 from app.main import app
 from app.routers import auth as auth_router
+from app.routers import chat as chat_router
 from app.routers import guest as guest_router
+from app.routers import live as live_router
 from app.settings import API_DIR, REPO_DIR, get_settings
 
 ENV_FILES = (REPO_DIR / ".env", API_DIR / ".env")
@@ -47,6 +49,10 @@ LIMITS = (
     auth_router.verify_request_limit,
     guest_router.read_limit,
     guest_router.report_limit,
+    chat_router.token_limit,
+    chat_router.ip_limit,
+    live_router.guest_call_limit,
+    live_router.ip_call_limit,
 )
 
 

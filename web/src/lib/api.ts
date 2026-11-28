@@ -28,9 +28,10 @@ browserApi.use({
 
 export class UnauthorizedError extends Error {}
 
-export const liveSocketUrl = (reservationId: string, ticket?: string) =>
-  `${process.env.NEXT_PUBLIC_API_WS_URL ?? "ws://localhost:8000"}/live/${reservationId}` +
-  (ticket ? `?ticket=${encodeURIComponent(ticket)}` : "");
+export const liveSocketUrl = (reservationId: string, ticket?: string, query: Record<string, string> = {}) => {
+  const params = new URLSearchParams(ticket ? { ...query, ticket } : query).toString();
+  return `${process.env.NEXT_PUBLIC_API_WS_URL ?? "ws://localhost:8000"}/live/${reservationId}${params ? `?${params}` : ""}`;
+};
 
 export async function unwrap<T>(
   call: Promise<{ data?: T; error?: unknown; response: Response }>,

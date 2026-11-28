@@ -107,7 +107,7 @@ def test_stubs_answer_501_without_fixtures(no_fixtures):
 
 
 def test_live_socket_starts_with_mode(client):
-    with client.websocket_connect("/live/rsv-3eeb36b503f1") as ws:
+    with client.websocket_connect(f"/live/{ANNA}?token={GUEST}") as ws:
         assert ws.receive_json()["type"] == "mode"
 
 

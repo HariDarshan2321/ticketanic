@@ -71,8 +71,8 @@ export function GuestHome({ stay, token, browserLangs }: { stay: Stay; token: st
           <BigButton label={t.report} icon="!" primary onClick={() => setView("report")} />
         </div>
       )}
-      {view === "write" && <GuestChat reservationId={stay.reservation_id} />}
-      {view === "call" && <VoiceCall reservationId={stay.reservation_id} />}
+      {view === "write" && <GuestChat reservationId={stay.reservation_id} guestToken={token} />}
+      {view === "call" && <VoiceCall reservationId={stay.reservation_id} guestToken={token} />}
       {view === "report" && (
         <ReportForm
           token={token}
