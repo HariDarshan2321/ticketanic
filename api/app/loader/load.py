@@ -12,7 +12,7 @@ from typing import Any
 
 from app.contracts import Event, Fact
 from app.engine.store import KB_COLS, MESSAGE_COLS, Store
-from app.loader.extract import comparable_attributes, night_window_start
+from app.loader.extract import comparable_attributes, night_window
 from app.loader.hierarchy import Hierarchy, entity_type
 from app.loader.pack import Pack, parse_ts, read_pack
 
@@ -261,6 +261,7 @@ class _Builder:
         for p in people:
             pid, attrs = p["_id"], p.get("attributes") or {}
             team = by_id.get(p.get("parent") or "", {}).get("name")
+            night = night_window(attrs.get("availability"))
             for attribute, value in (
                 ("kind", p.get("type")),
                 ("name", p.get("name")),
@@ -269,7 +270,8 @@ class _Builder:
                 ("languages", attrs.get("languages")),
                 ("city", attrs.get("city")),
                 ("availability", attrs.get("availability")),
-                ("night_cover_start", night_window_start(attrs.get("availability"))),
+                ("night_cover_start", night[0] if night else None),
+                ("night_cover_end", night[1] if night else None),
             ):
                 self.fact(pid, attribute, value, ts, name, etype="person")
 

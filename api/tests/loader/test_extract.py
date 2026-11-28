@@ -1,4 +1,4 @@
-from app.loader.extract import comparable_attributes, night_window_start
+from app.loader.extract import comparable_attributes, night_window
 
 
 def test_backup_code_from_notes_and_kb_text(pack):
@@ -16,6 +16,9 @@ def test_text_without_a_code_yields_nothing():
 
 
 def test_night_window_only_when_it_wraps_midnight():
-    assert night_window_start("Night phone 23:00 to 07:00, Fri to Sun") == "23:00"
-    assert night_window_start("Shifts 07:00 to 23:00 every day. 23:00 to 07:00 on call") == "23:00"
-    assert night_window_start("Mon to Fri 08:00 to 18:00") is None
+    assert night_window("Night phone 23:00 to 07:00, Fri to Sun") == ("23:00", "07:00")
+    assert night_window("Shifts 07:00 to 23:00 every day. 23:00 to 07:00 on call") == (
+        "23:00",
+        "07:00",
+    )
+    assert night_window("Mon to Fri 08:00 to 18:00") is None

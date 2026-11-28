@@ -39,17 +39,13 @@ class Rule:
         return (RULES_DIR / self.sql_file).read_text()
 
 
-def _day(t: datetime) -> str:
-    return t.astimezone(BERLIN).date().isoformat()
-
-
 RULES: tuple[Rule, ...] = (
     Rule(
         "R1",
         "r1_battery_vs_arrival.sql",
         lambda t: {
             "t": t,
-            "today": _day(t),
+            "tz": str(BERLIN),
             "provider": R1_PROVIDER,
             "battery_below": R1_BATTERY_BELOW,
         },

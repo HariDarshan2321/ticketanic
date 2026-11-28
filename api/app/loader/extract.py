@@ -27,10 +27,10 @@ def comparable_attributes(text: str | None) -> dict[str, str]:
     return out
 
 
-def night_window_start(text: str | None) -> str | None:
-    """Start 'HH:MM' of a time window that wraps past midnight (a night shift), if any."""
+def night_window(text: str | None) -> tuple[str, str] | None:
+    """('HH:MM', 'HH:MM') of a time window that wraps past midnight (a night shift), if any."""
     for m in _WINDOW.finditer(text or ""):
         start, end = (int(m.group(1)), int(m.group(2))), (int(m.group(3)), int(m.group(4)))
         if start > end:
-            return f"{start[0]:02d}:{start[1]:02d}"
+            return f"{start[0]:02d}:{start[1]:02d}", f"{end[0]:02d}:{end[1]:02d}"
     return None
