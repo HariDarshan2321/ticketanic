@@ -1,0 +1,30 @@
+services:
+  api:
+    build: ./api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      USE_FIXTURES: ${USE_FIXTURES:-true}
+      WEB_ORIGIN: http://localhost:3000
+      DATA_DIR: /data/arbio/data
+    volumes:
+      - ./data/arbio:/data/arbio:ro
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: ./web
+    environment:
+      API_URL: http://api:8000
+      NEXT_PUBLIC_API_WS_URL: ws://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy

@@ -1,0 +1,46 @@
+SHELL := /bin/bash
+DATA_REPO := https://github.com/Namainchick/arbio-bbh-2026.git
+
+.PHONY: setup dev dev-api dev-web test lint format openapi fetch-data demo build up
+
+setup: ## Install API and web dependencies, create .env
+	@test -f .env || cp .env.example .env
+	cd api && uv sync --frozen
+	cd web && pnpm install --frozen-lockfile
+
+dev: ## Run API (:8000) and web (:3000) with reload
+	$(MAKE) -j2 dev-api dev-web
+
+dev-api:
+	cd api && uv run uvicorn app.main:app --reload --port 8000
+
+dev-web:
+	cd web && pnpm dev
+
+test: ## API tests + web typecheck
+	cd api && uv run pytest
+	cd web && pnpm typecheck
+
+lint: ## ruff + eslint
+	cd api && uv run ruff check . && uv run ruff format --check .
+	cd web && pnpm lint
+
+format:
+	cd api && uv run ruff format . && uv run ruff check --fix .
+
+openapi: ## Regenerate docs/openapi.json and web/src/lib/api-types.ts after a contract change
+	cd api && uv run python -m scripts.dump_openapi
+	cd web && pnpm gen:api
+
+build:
+	cd web && pnpm build
+
+up: ## Run both services in Docker
+	docker compose up --build
+
+fetch-data: ## Clone the Arbio data pack into data/arbio (gitignored)
+	@if [ -d data/arbio/.git ]; then git -C data/arbio pull --ff-only; \
+	else mkdir -p data && git clone --depth 1 $(DATA_REPO) data/arbio; fi
+
+demo: ## Reset ClickHouse, load the pack, set the clock to Sat 10:00 (TODO: section 6 of docs/TASKS.md)
+	@echo "make demo is a placeholder until E1 (loader) and E4 (replay clock) land."
