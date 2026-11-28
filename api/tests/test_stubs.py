@@ -83,9 +83,15 @@ def test_unknown_case_is_404(client):
     assert client.get("/cases/c-000000000000").status_code == 404
 
 
-def test_stubs_answer_501_without_fixtures(client, no_fixtures):
-    body = {"kind": "note", "text": "test"}
-    assert client.post("/input", json=body).status_code == 501
+def test_stubs_answer_501_without_fixtures(no_fixtures):
+    # Every route is real now; the helper stays for new stubs.
+    from fastapi import HTTPException
+
+    from app.routers._stub import require_fixtures
+
+    with pytest.raises(HTTPException) as err:
+        require_fixtures("X1")
+    assert err.value.status_code == 501
 
 
 def test_live_socket_starts_with_mode(client):
