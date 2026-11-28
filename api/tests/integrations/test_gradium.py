@@ -63,6 +63,15 @@ def test_token_is_mock_without_key(client, monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_stt_session_not_open_raises_runtime_error():
+    session = gradium.SttSession("en")
+    with pytest.raises(RuntimeError, match="not open"):
+        await session.send_audio(b"\x00\x00")
+    with pytest.raises(RuntimeError, match="not open"):
+        await anext(session.messages())
+
+
+@pytest.mark.anyio
 async def test_token_calls_gradium_with_server_key(monkeypatch):
     monkeypatch.setenv("GRADIUM_API_KEY", "server-secret")
     get_settings.cache_clear()

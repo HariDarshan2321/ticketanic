@@ -191,19 +191,18 @@ class AudioBridge:
             self._stt = await gradium.SttSession(
                 self.session.language, self.input_format
             ).__aenter__()
-            self._reader = asyncio.create_task(self._read())
+            self._reader = asyncio.create_task(self._read(self._stt))
         await self._stt.send_audio(pcm)
 
-    async def _read(self) -> None:
-        assert self._stt is not None
+    async def _read(self, stt: gradium.SttSession) -> None:
         detector = gradium.TurnDetector()
         try:
-            async for msg in self._stt.messages():
+            async for msg in stt.messages():
                 for action in detector.feed(msg):
                     if isinstance(action, gradium.Partial):
                         await self.session.on_partial(action.text)
                     elif isinstance(action, gradium.Flush):
-                        await self._stt.flush(action.flush_id)
+                        await stt.flush(action.flush_id)
                     elif isinstance(action, gradium.TurnEnd):
                         await self.session.on_final(action.text)
         except Exception as exc:
