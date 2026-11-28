@@ -1,19 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { browserApi } from "@/lib/api";
 
-// TODO(W4): reflect the owner change after the WhatsApp reply without reload.
+const POLL_MS = 3000;
+const POLL_FOR_MS = 2 * 60 * 1000;
+
 export function CaseActions({ caseId }: { caseId: string }) {
+  const router = useRouter();
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingUntil, setPendingUntil] = useState<number | null>(null);
   const path = { params: { path: { case_id: caseId } } };
+
+  // While a dispatch waits for the WhatsApp reply, re-render the server page so owner and steps update.
+  useEffect(() => {
+    if (pendingUntil === null) return;
+    const id = setInterval(() => {
+      if (Date.now() > pendingUntil) setPendingUntil(null);
+      else router.refresh();
+    }, POLL_MS);
+    return () => clearInterval(id);
+  }, [pendingUntil, router]);
 
   async function run(action: () => Promise<string>) {
     setBusy(true);
     try {
       setStatus(await action());
+      router.refresh();
     } finally {
       setBusy(false);
     }
@@ -21,13 +37,16 @@ export function CaseActions({ caseId }: { caseId: string }) {
 
   async function dispatch() {
     const { data, error } = await browserApi.POST("/cases/{case_id}/dispatch", { ...path, body: {} });
-    return data ? `Sent to ${data.case.owner.person ?? data.case.owner.team}${data.mocked ? " (mock)" : ""}` : String(error);
+    if (!data) return String(error);
+    setPendingUntil(Date.now() + POLL_FOR_MS);
+    return `Sent to ${data.case.owner.person ?? data.case.owner.team}${data.mocked ? " (mock)" : ""}. Waiting for the reply…`;
   }
   async function escalate() {
     const { data } = await browserApi.POST("/cases/{case_id}/escalate", { ...path, body: { reason: "does not answer" } });
     return data ? `Escalated to ${data.owner.person ?? data.owner.team}` : "Escalation failed";
   }
   async function close() {
+    setPendingUntil(null);
     const { data } = await browserApi.POST("/cases/{case_id}/close", { ...path, body: { reason: "fixed", close_as: "prevented" } });
     return data ? `Closed as ${data.status}` : "Close failed";
   }
@@ -46,6 +65,7 @@ export function CaseActions({ caseId }: { caseId: string }) {
       <span role="status" className="text-sm text-muted">
         {busy ? "Sending…" : status}
       </span>
+      {pendingUntil !== null && <span aria-hidden className="size-2 animate-pulse rounded-full bg-ok" />}
     </div>
   );
 }

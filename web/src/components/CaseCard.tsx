@@ -4,7 +4,18 @@ import type { CaseSummary } from "@/lib/api";
 
 import { DueBadge, OwnerChip, PriorityBadge, ScopeTag } from "./badges";
 
-export function CaseCard({ item }: { item: CaseSummary }) {
+function Countdown({ due, now }: { due: number; now: number }) {
+  const mins = Math.round(Math.abs(due - now) / 60000);
+  const text = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+  const late = due < now;
+  return (
+    <span className={`ml-2 font-mono text-xs tabular-nums ${late ? "text-urgent" : "text-ink"}`}>
+      {late ? `${text} late` : `in ${text}`}
+    </span>
+  );
+}
+
+export function CaseCard({ item, now }: { item: CaseSummary; now?: number }) {
   return (
     <Link
       href={`/cases/${item.case_id}`}
@@ -15,6 +26,7 @@ export function CaseCard({ item }: { item: CaseSummary }) {
         <ScopeTag scope={item.scope} />
         <span className="ml-auto">
           <DueBadge at={item.due_at} />
+          {now !== undefined && item.due_at && <Countdown due={Date.parse(item.due_at)} now={now} />}
         </span>
       </div>
       <h3 className="mt-4 font-display text-lg leading-snug font-medium">
