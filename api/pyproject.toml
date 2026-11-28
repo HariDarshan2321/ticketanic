@@ -11,6 +11,7 @@ dependencies = [
     "clickhouse-connect==1.12.0",
     "httpx==0.28.1",
     "pyyaml==6.0.3",
+    "google-genai==3.3.0",
 ]
 
 [dependency-groups]
@@ -37,5 +38,6 @@ ignore = ["S101"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not live'"
+markers = ["live: calls the real Gemini API; run with `pytest -m live` and GEMINI_API_KEY set"]
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
