@@ -267,7 +267,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Voice Token */
+        /**
+         * Voice Token
+         * @description Single-use Gradium token for one browser WebSocket; `mock-` token when no key is set.
+         */
         get: operations["voice_token_voice_token_get"];
         put?: never;
         post?: never;

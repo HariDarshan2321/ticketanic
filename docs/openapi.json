@@ -780,6 +780,7 @@
           "agent"
         ],
         "summary": "Voice Token",
+        "description": "Single-use Gradium token for one browser WebSocket; `mock-` token when no key is set.",
         "operationId": "voice_token_voice_token_get",
         "responses": {
           "200": {
