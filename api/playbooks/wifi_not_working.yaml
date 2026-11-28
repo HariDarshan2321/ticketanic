@@ -1,0 +1,22 @@
+id: wifi_not_working
+version: 1
+trigger_rule: R4
+match: {amenity: wifi}
+scope: unit
+owner_team: guest_comm_de_at
+pick_person: on_call
+priority: medium
+steps:
+  - send the wifi name and password again
+  - if the router is in the flat, the guest restarts it and enters the password again
+  - if it still does not work, share the wifi of a neighbouring flat where possible
+  - report it to the local repair team and create a repair job (next working day, Monday on weekends)
+  - raise to high when the guest works from the flat and stays three nights or more
+  # TODO(mentor): compensation limits for a lost working day
+  - offer compensation within Guest Communication limits
+guest_line: "Sorry that the internet is not working. Here are the wifi name and password again, and how to restart the router."
+escalate_when: null
+update_guest_every_minutes: null
+done_when: [internet_confirmed, guest_told]
+close_as: closed
+source: "HOW_WE_WORK §8; kne-4ce8284acf81; unt-467bd4d4d64f notes"
