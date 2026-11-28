@@ -1,0 +1,84 @@
+"""Run collision rules over facts/events as of time t (E5). Each rule is one SQL file here."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from pydantic import Field
+
+from app.contracts import Evidence
+from app.contracts.cases import Scope
+from app.contracts.common import BERLIN, Contract
+from app.engine.store import Store
+
+RULES_DIR = Path(__file__).parent
+
+R1_PROVIDER = "vendor_b"  # the lock that loses its keypad link when the battery is low
+R1_BATTERY_BELOW = 20
+R2_ATTRIBUTES = ("backup_code", "wifi_ssid", "door_code")
+
+
+class Hit(Contract):
+    rule: str
+    scope: Scope
+    scope_ids: list[str] = Field(min_length=1)
+    evidence: list[Evidence]
+    data: dict[str, str] = Field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    sql_file: str
+    params: Callable[[datetime], dict[str, Any]]
+
+    @property
+    def sql(self) -> str:
+        return (RULES_DIR / self.sql_file).read_text()
+
+
+def _day(t: datetime) -> str:
+    return t.astimezone(BERLIN).date().isoformat()
+
+
+RULES: tuple[Rule, ...] = (
+    Rule(
+        "R1",
+        "r1_battery_vs_arrival.sql",
+        lambda t: {
+            "t": t,
+            "today": _day(t),
+            "provider": R1_PROVIDER,
+            "battery_below": R1_BATTERY_BELOW,
+        },
+    ),
+    Rule("R2", "r2_source_conflict.sql", lambda t: {"t": t, "attributes": list(R2_ATTRIBUTES)}),
+)
+
+
+def run_rule(store: Store, rule: Rule, t: datetime) -> list[Hit]:
+    hits = []
+    for row in store.query(rule.sql, rule.params(t)):
+        evidence = [
+            Evidence(label=label, source_file=file, source_id=src)
+            for label, file, src in row["evidence"]
+        ]
+        hits.append(
+            Hit(
+                rule=rule.id,
+                scope=row["scope"],
+                scope_ids=list(row["scope_ids"]),
+                evidence=evidence,
+                data=dict(row["data"]),
+            )
+        )
+    return hits
+
+
+def run_rules(store: Store, t: datetime, only: tuple[str, ...] | None = None) -> list[Hit]:
+    """All hits at time t, in rule order (R1 before R2, so merges see the bigger case first)."""
+    return [
+        h for rule in RULES if only is None or rule.id in only for h in run_rule(store, rule, t)
+    ]
