@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import httpx
 
-DEFAULT_BASE = "https://ticketanic-api-955645405543.europe-west1.run.app"
+DEFAULT_BASE = "https://ticketanic-api-tjuf7he3ma-ew.a.run.app"
 TIMEOUT_S = 20.0
 
 
@@ -22,10 +22,13 @@ CHECKS = (
     Check("GET", "/health", 200),
     Check("GET", "/docs", 200),
     Check("GET", "/openapi.json", 200),
-    Check("GET", "/radar", 200),
-    Check("GET", "/replay", 200),
-    Check("GET", "/kb", 200),
-    Check("GET", "/cards", 200),
+    Check("GET", "/radar", 401),
+    Check("GET", "/replay", 401),
+    Check("GET", "/kb", 401),
+    Check("GET", "/cards", 401),
+    Check("GET", "/auth/me", 401),
+    Check("GET", "/voice/token", 401),
+    Check("POST", "/kb/x/approve", 401, {"action": "approve", "approver": "smoke"}),
     Check("POST", "/webhooks/vonage/inbound", 401, {"message_type": "text", "text": "smoke"}),
 )
 
