@@ -1,0 +1,69 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.28"
+      - name: pip-audit (API)
+        working-directory: api
+        run: |
+          uv export --frozen --no-dev --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: pnpm audit (web)
+        working-directory: web
+        run: pnpm audit --prod --audit-level high
+
+  # PR gating is done by the Aikido PR Checks GitHub App (docs/security.md); this job is
+  # Aikido's documented release gate on main and skips until AIKIDO_CLIENT_API_KEY is set.
+  aikido-release-gate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      AIKIDO_CLIENT_API_KEY: ${{ secrets.AIKIDO_CLIENT_API_KEY }}
+    steps:
+      - uses: actions/setup-node@v4
+        if: env.AIKIDO_CLIENT_API_KEY != ''
+        with:
+          node-version: "22"
+      - name: Install Aikido CI API client
+        if: env.AIKIDO_CLIENT_API_KEY != ''
+        run: npm install --global @aikidosec/ci-api-client@1.0.25
+      - name: Aikido release-gated scan
+        if: env.AIKIDO_CLIENT_API_KEY != ''
+        run: >-
+          aikido-api-client scan-release ${{ github.event.repository.name }} "$GITHUB_SHA"
+          --apikey "$AIKIDO_CLIENT_API_KEY"
+          --fail-on-sast-scan --fail-on-iac-scan --fail-on-secrets-scan
+      - name: Aikido not configured
+        if: env.AIKIDO_CLIENT_API_KEY == ''
+        run: echo "AIKIDO_CLIENT_API_KEY not set; see docs/security.md for the one-time setup."
