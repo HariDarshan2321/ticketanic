@@ -1,17 +1,17 @@
-from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 
 from app import fixtures
 from app.contracts import RadarResponse
+from app.contracts.common import Ts
 from app.settings import SNAPSHOT_AT, get_settings
 
 router = APIRouter(tags=["engine"])
 
 
 @router.get("/radar", response_model=RadarResponse)
-def get_radar(t: Annotated[datetime | None, Query(description="Replay time.")] = None):
+def get_radar(t: Annotated[Ts | None, Query(description="Replay time.")] = None):
     if get_settings().use_fixtures:
         cases = fixtures.summaries()
         return RadarResponse(

@@ -33,6 +33,10 @@ def test_case_detail_and_sources_mask_codes(client, real):
     assert "2580" not in text and not re.search(r"(?i)code\D{0,25}\d{4}", text)
     kb = client.get("/sources/knowledge.json/kne-c0ef2ad3446e").json()
     assert "1937" not in str(kb["record"])
+    msg = client.get("/sources/conversations.json/cef43db6-1772-4cd6-a69d-95636c129132").json()
+    assert "081441" not in str(msg["record"])
+    history = str(client.get(f"/cases/{case_id}").json()["history"])
+    assert "1937" not in history and "2580" not in history
 
 
 def test_replay_jump_and_unknown_case(client, real):

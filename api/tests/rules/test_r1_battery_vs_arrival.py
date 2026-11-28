@@ -54,3 +54,10 @@ def test_only_on_the_arrival_day_including_its_night(loaded_store):
 def test_rule_sql_has_no_fixed_ids():
     for rule in RULES:
         assert not re.search(r"(rsv|unt|sml|bld|prp|cty|kne)-[0-9a-f]{12}|S\d\d", rule.sql)
+
+
+def test_malformed_eta_does_not_break_the_rules(store):
+    put_fact(store, RSV, "eta", "late evening", T("2026-11-28T10:30:00+01:00"))
+    hits = run_rules(store, T("2026-11-28T10:30:00+01:00"))
+    assert not [h for h in hits if h.rule == "R1"]
+    assert [h for h in hits if h.rule == "R2"], "R2 still runs"

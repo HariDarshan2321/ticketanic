@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -13,6 +12,7 @@ from app.contracts import (
     EscalateRequest,
     Owner,
 )
+from app.contracts.common import Ts
 from app.routers._stub import not_found, require_fixtures
 from app.settings import SNAPSHOT_AT, get_settings
 
@@ -34,7 +34,7 @@ def _append(case: Case, type_: str, data: dict, actor: str) -> None:
 
 
 @router.get("/{case_id}", response_model=Case)
-def get_case(case_id: str, t: Annotated[datetime | None, Query()] = None):
+def get_case(case_id: str, t: Annotated[Ts | None, Query()] = None):
     if get_settings().use_fixtures:
         return _fixture_case(case_id)
     from app.engine.cases import fold, history, masked

@@ -24,6 +24,8 @@ def connect(s: Settings, database: str | None = None) -> Client:
         password=s.clickhouse_password.get_secret_value(),
         database=database or s.clickhouse_database,
         secure=s.clickhouse_secure,
+        # Sync routes run in a thread pool; a shared session id would hit SESSION_IS_LOCKED.
+        autogenerate_session_id=False,
         connect_timeout=10,
         send_receive_timeout=60,
     )

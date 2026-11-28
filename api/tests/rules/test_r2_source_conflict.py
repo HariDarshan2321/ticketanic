@@ -28,7 +28,7 @@ def test_evidence_labels_mask_codes(loaded_store):
     for hit in _backup(_r2(loaded_store, SNAPSHOT)):
         for e in hit.evidence:
             assert not re.search(r"\d{4}", e.label), e.label
-            assert "ends in" in e.label
+            assert "hidden" in e.label
 
 
 def test_router_conflict_from_kb_vs_unit_profile(loaded_store):
