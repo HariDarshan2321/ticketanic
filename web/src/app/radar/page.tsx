@@ -1,4 +1,5 @@
 import { ApiError } from "@/components/ApiError";
+import { NightBriefButton } from "@/components/NightBriefButton";
 import { RadarLive } from "@/components/RadarLive";
 import { PageHeader } from "@/components/ui";
 import { unwrap } from "@/lib/api";
@@ -19,6 +20,7 @@ export default async function RadarPage() {
       <PageHeader eyebrow="Operations" title="Radar" meta={berlinTime(radar.t)}>
         Every open problem, with an owner and a next step. Fix it before the guest notices.
       </PageHeader>
+      <NightBriefButton />
       <RadarLive initial={radar} />
     </>
   );

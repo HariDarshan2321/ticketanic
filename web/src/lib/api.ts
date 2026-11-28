@@ -12,6 +12,20 @@ export type ReplayState = Schemas["ReplayState"];
 export type LiveTip = Schemas["LiveTip"];
 export type LiveServerMessage = Schemas["LiveServerMessage"];
 export type LiveClientMessage = Schemas["LiveClientMessage"];
+export type NightBrief = Schemas["NightBrief"];
+export type TruthMeter = Schemas["TruthMeter"];
+export type PcmChunk = { audio_b64: string; sample_rate: number };
+
+/** Gradium PCM chunks for the night brief; NDJSON, so it skips the typed client. */
+export async function nightBriefAudio(at: string): Promise<PcmChunk[]> {
+  const res = await fetch(`/api/briefs/night/audio?at=${encodeURIComponent(at)}`, { credentials: "same-origin" });
+  if (!res.ok) return [];
+  const body = await res.text();
+  return body
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as PcmChunk);
+}
 
 /** The browser goes through the /api rewrite so the session cookie stays first-party. */
 export const browserApi = createClient<paths>({ baseUrl: "/api", credentials: "same-origin" });
