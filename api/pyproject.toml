@@ -15,6 +15,7 @@ dependencies = [
     "tavily-python==0.8.5",
     "bcrypt==5.0.0",
     "pyjwt==2.15.1",
+    "google-genai==3.3.0",
 ]
 
 [dependency-groups]
@@ -41,5 +42,6 @@ ignore = ["S101"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not live'"
+markers = ["live: calls the real Gemini API; run with `pytest -m live` and GEMINI_API_KEY set"]
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

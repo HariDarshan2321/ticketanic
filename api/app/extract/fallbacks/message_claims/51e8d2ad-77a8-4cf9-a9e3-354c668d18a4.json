@@ -1,0 +1,38 @@
+{
+  "speaker": "guest",
+  "claims": [
+    {
+      "attribute": "heating",
+      "value": "off for one night of the stay",
+      "entity_hint": null
+    },
+    {
+      "attribute": "technician_wait",
+      "value": "until noon the next day",
+      "entity_hint": null
+    },
+    {
+      "attribute": "nights_paid",
+      "value": "4",
+      "entity_hint": null
+    },
+    {
+      "attribute": "compensation_requested",
+      "value": "40% refund",
+      "entity_hint": null
+    },
+    {
+      "attribute": "review_threat",
+      "value": "will mention it in the review; today is the last day",
+      "entity_hint": null
+    }
+  ],
+  "promises": [
+    {
+      "text": "Someone would contact the guest about compensation for the night without heating",
+      "due": null,
+      "by": "staff"
+    }
+  ],
+  "is_thanks": false
+}
