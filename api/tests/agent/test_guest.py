@@ -205,3 +205,13 @@ async def test_new_problem_without_a_case_opens_one_with_the_guest_words():
     assert "radiator in the bedroom" in opened["evidence"][0]["label"]
     assert provider.case_events[1].data["team"] == "property_management_de"
     assert "next update by" in result.reply
+
+
+@pytest.mark.anyio
+async def test_italian_guest_gets_the_italian_handover_line():
+    from app.agent.guest import detect_language
+
+    assert detect_language("Ciao, non funziona la porta dell'appartamento") == "it"
+    agent = GuestAgent(ANNA, FixtureContextProvider(), llm=MockLLM(lambda _: "x"))
+    spoken, _ = await _run(agent, "Buongiorno, potete prenotare un hotel? Non è possibile così")
+    assert spoken[-1].startswith("Capisco.")

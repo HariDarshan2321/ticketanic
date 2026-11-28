@@ -73,6 +73,7 @@ SORRY = {
     "fr": "Je suis désolé.",
     "es": "Lo siento mucho.",
     "pt": "Lamento muito.",
+    "it": "Mi dispiace molto.",
 }
 WORKING_ON = {
     "en": "Right now our team is on it: {step}.",
@@ -80,6 +81,7 @@ WORKING_ON = {
     "fr": "Notre équipe s'en occupe: {step}.",
     "es": "Nuestro equipo se está ocupando: {step}.",
     "pt": "A nossa equipa está a tratar disso: {step}.",
+    "it": "Il nostro team se ne sta occupando: {step}.",
 }
 
 

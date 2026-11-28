@@ -126,6 +126,7 @@ _STOP_WORDS = {
     "fr": "je nous est pas le la les bonjour merci vous porte appartement une et ne",
     "es": "yo no es el los hola gracias puerta piso una y funciona que por",
     "pt": "eu não é o os olá obrigado obrigada porta uma e funciona que apartamento",
+    "it": "il la non è che di grazie ciao buongiorno porta funziona appartamento acqua sono",
     "en": "i the is not and we you please hello hi thanks door lock my it can does what how",
 }
 _LANGUAGE_WORDS = {lang: frozenset(words.split()) for lang, words in _STOP_WORDS.items()}
@@ -157,7 +158,6 @@ _MAINTENANCE = re.compile(
     r"not working|power|electric\w*|lock\w*|door|wifi|wi-fi|internet|"
     r"heizung|warmwasser|kaputt|defekt|chauffage|calefacción|riscaldamento|rotto)"
 )
-_CLEANING = re.compile(r"(?i)(dirty|clean\w*|towel\w*|sheets|schmutzig|sale|sucio|sporco)")
 NEW_CASE_RULE = "GUEST"
 
 
@@ -165,8 +165,6 @@ def classify_owner(text: str) -> tuple[str, Priority]:
     """Owner team and priority for a problem the guest reports that no rule has seen."""
     if _MAINTENANCE.search(text):
         return "property_management_de", "high"
-    if _CLEANING.search(text):
-        return "guest_comm_de_at", "medium"
     return "guest_comm_de_at", "medium"
 
 
@@ -176,6 +174,7 @@ HANDOVER_LINE = {
     "fr": "Je comprends. Ma collègue peut décider cela, je vous mets en relation.",
     "es": "Entiendo. Mi compañera puede decidirlo, le paso con ella ahora.",
     "pt": "Compreendo. A minha colega pode decidir isso, vou passar-lhe a chamada agora.",
+    "it": "Capisco. La mia collega può decidere, la metto in contatto adesso.",
 }
 NO_CODE_LINE = {
     "en": "For safety I cannot say access codes here; a colleague sends them to you securely.",
@@ -183,6 +182,7 @@ NO_CODE_LINE = {
     "fr": "Par sécurité je ne donne pas de code ici; une collègue vous l'envoie en toute sécurité.",
     "es": "Por seguridad no puedo decir códigos aquí; una compañera se los envía de forma segura.",
     "pt": "Por segurança não posso dizer códigos aqui; uma colega envia-os de forma segura.",
+    "it": "Per sicurezza non posso dire codici qui; una collega glieli invia in modo sicuro.",
 }
 
 
