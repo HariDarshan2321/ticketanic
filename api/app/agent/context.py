@@ -65,6 +65,8 @@ class ContextProvider(Protocol):
 
     async def log_event(self, event: Event) -> None: ...
 
+    async def case_history(self, case_id: str) -> list[CaseEvent]: ...
+
     def next_seq(self) -> int: ...
 
 
@@ -172,6 +174,9 @@ class FixtureContextProvider:
 
     async def log_event(self, event: Event) -> None:
         self.events.append(event)
+
+    async def case_history(self, case_id: str) -> list[CaseEvent]:
+        return [e for e in self.case_events if e.case_id == case_id]
 
 
 def _with_approved_revisions(kb: list[KBEntry], store: KBStore, scope: set[str]) -> list[KBEntry]:

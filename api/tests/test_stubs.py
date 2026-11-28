@@ -2,10 +2,15 @@ import pytest
 from fastapi.routing import APIRoute, APIWebSocketRoute
 from pydantic import TypeAdapter
 
+from app.auth import guest_link
 from app.main import ROUTERS, app
 from scripts.dump_openapi import OUT, render
 
 S02 = "c-7d1e2a90b4c3"
+ANNA = "rsv-3eeb36b503f1"
+GUEST = guest_link.sign(ANNA, 4_102_444_800)
+# Multipart upload and binary photo routes; covered in tests/agent/test_guest_link.py.
+NON_JSON_ROUTES = {("POST", "/g/{token}/report"), ("GET", "/guest-photos/{photo_id}")}
 
 CALLS = [
     ("GET", "/health", None),
@@ -43,6 +48,9 @@ CALLS = [
     ),
     ("POST", "/chat/rsv-3eeb36b503f1", {"text": "Any news?"}),
     ("GET", "/voice/token", None),
+    ("POST", f"/guest-links/{ANNA}", None),
+    ("GET", f"/g/{GUEST}", None),
+    ("GET", f"/g/{GUEST}/cases/c-3b9f04e1d2a7", None),
     ("POST", "/webhooks/vonage/inbound", {"message_type": "text", "text": "1"}),
     ("POST", "/webhooks/vonage/status", {"status": "delivered"}),
 ]
@@ -54,14 +62,15 @@ def _routes() -> list[APIRoute]:
 
 
 def test_every_route_declares_a_response_model():
-    missing = [r.path for r in _routes() if r.response_model is None]
+    binary = {path for _, path in NON_JSON_ROUTES}
+    missing = [r.path for r in _routes() if r.response_model is None and r.path not in binary]
     assert missing == []
 
 
 def test_every_route_is_exercised():
     called = {(m, p.split("?")[0]) for m, p, _ in CALLS}
     for route in _routes():
-        for method in route.methods:
+        for method in route.methods - {m for m, p in NON_JSON_ROUTES if p == route.path}:
             assert any(m == method and _matches(route, p) for m, p in called), (method, route.path)
 
 
@@ -110,6 +119,8 @@ def test_websocket_route_exists():
 def test_openapi_operations_are_typed():
     for path, ops in app.openapi()["paths"].items():
         for method, op in ops.items():
+            if (method.upper(), path) in NON_JSON_ROUTES:
+                continue
             schema = op["responses"]["200"]["content"]["application/json"]["schema"]
             assert schema, (method, path)
 

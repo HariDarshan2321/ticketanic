@@ -15,6 +15,7 @@ from app.extract.gemini import get_gemini
 from app.integrations.vonage import extra_settings
 from app.main import app
 from app.routers import auth as auth_router
+from app.routers import guest as guest_router
 from app.settings import API_DIR, REPO_DIR, get_settings
 
 ENV_FILES = (REPO_DIR / ".env", API_DIR / ".env")
@@ -44,6 +45,8 @@ LIMITS = (
     auth_router.verify_limit,
     auth_router.login_user_limit,
     auth_router.verify_request_limit,
+    guest_router.read_limit,
+    guest_router.report_limit,
 )
 
 
