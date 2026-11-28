@@ -8,12 +8,12 @@ from collections.abc import AsyncIterator
 from typing import Literal
 
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
 from app.agent.context import ContextProvider, get_context_provider
 from app.agent.copilot import Copilot
 from app.agent.guest import AgentSentence, GuestAgent, TurnResult
-from app.contracts import LiveClientMessage, LiveMode, LiveTip
+from app.contracts import LiveClientMessage, LiveMode, LiveServerMessage
 from app.integrations import gradium
 
 router = APIRouter(tags=["agent"])
@@ -21,30 +21,6 @@ log = logging.getLogger("ticketanic.live")
 
 TIP_DEBOUNCE_S = 1.0
 BARGE_IN_WORDS = 3
-
-OutType = Literal[
-    "transcript",
-    "transcript_partial",
-    "agent_text",
-    "agent_audio",
-    "agent_reply",
-    "tip",
-    "handover",
-    "mode",
-    "error",
-]
-
-
-class LiveOut(BaseModel):
-    """Superset of the LiveServerMessage contract until the new types land there."""
-
-    type: OutType
-    text: str | None = None
-    tip: LiveTip | None = None
-    mode: LiveMode | None = None
-    audio: str | None = None
-    sample_rate: int | None = None
-    latency_ms: int | None = None
 
 
 class LiveSession:
@@ -73,7 +49,9 @@ class LiveSession:
         self._sent_tips: set[tuple[str, str]] = set()
 
     async def send(self, **fields: object) -> None:
-        message = LiveOut.model_validate(fields).model_dump(mode="json", exclude_none=True)
+        message = LiveServerMessage.model_validate(fields).model_dump(
+            mode="json", exclude_none=True
+        )
         async with self._lock:
             await self.ws.send_json(message)
 

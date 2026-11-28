@@ -5,7 +5,6 @@ import pytest
 
 from app.integrations import gradium
 from app.integrations.gradium import AudioChunk
-from app.routers import live as live_router
 from app.settings import get_settings
 
 ANNA = "rsv-3eeb36b503f1"
@@ -107,10 +106,3 @@ def test_server_tts_streams_agent_audio(client, monkeypatch):
         audio, _ = _until(ws, "agent_audio")
         assert audio["sample_rate"] == 48000
         assert isinstance(audio["latency_ms"], int)
-
-
-def test_live_out_is_a_superset_of_the_contract():
-    from app.contracts import LiveServerMessage
-
-    contract_types = set(LiveServerMessage.model_fields["type"].annotation.__args__)
-    assert contract_types <= set(live_router.OutType.__args__)

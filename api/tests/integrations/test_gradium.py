@@ -57,6 +57,7 @@ def test_token_is_mock_without_key(client, monkeypatch):
     get_settings.cache_clear()
     body = client.get("/voice/token").json()
     assert body["token"].startswith(gradium.MOCK_TOKEN_PREFIX)
+    assert body["mocked"] is True
     assert body["stt_url"] == "wss://api.gradium.ai/api/speech/asr"
     get_settings.cache_clear()
 
@@ -80,6 +81,7 @@ async def test_token_calls_gradium_with_server_key(monkeypatch):
     )
     token = await gradium.mint_browser_token()
     assert token.token == "tok-1"
+    assert token.mocked is False
     assert seen == {"url": "https://api.gradium.ai/api/api-keys/token", "key": "server-secret"}
     get_settings.cache_clear()
 

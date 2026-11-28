@@ -70,7 +70,7 @@ One stream, two modes. **Auto**: the guest agent answers (Layer 1). **Assist**: 
 | `tip` | `tip` (`LiveTip`) | Assist tip: `fact`, `card`, `warning`, `lookup`, `next_sentence` (guest language, `translation` in `agent_lang`). Debounced 1 s on partials; each tip is sent once. |
 | `error` | `text` | Non-fatal problem (invalid message, no STT key, TTS failed). |
 
-`transcript`, `tip`, `agent_reply`, `handover`, `mode` match the `LiveServerMessage` contract; `transcript_partial`, `agent_text`, `agent_audio`, `error` and the `audio`/`sample_rate`/`latency_ms` fields are additions pending a `contracts/live-stream` PR (until then the router's `LiveOut` model is the source).
+All server messages are the `LiveServerMessage` contract (`api/app/contracts/live.py`).
 
 **Guardrails** run on every sentence before it is sent or spoken: no door/keybox codes (known values, code-like digit runs, masked codes), no money amounts or refund/discount wording, no promises, no clock times that are not in the case or reservation. A money/move/hotel request, a money answer, an LLM `HANDOVER:` reply, an LLM error or an answer with no safe sentence ends in a handover.
 

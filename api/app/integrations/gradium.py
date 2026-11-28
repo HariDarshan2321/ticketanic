@@ -70,6 +70,7 @@ async def mint_browser_token() -> VoiceToken:
             expires_at=datetime.now(UTC) + timedelta(minutes=5),
             stt_url=STT_URL,
             tts_url=TTS_URL,
+            mocked=True,
         )
     async with httpx.AsyncClient(timeout=TIMEOUT_S) as client:
         response = await client.get(TOKEN_URL, headers={"x-api-key": api_key()})
