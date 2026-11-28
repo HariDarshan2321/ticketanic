@@ -12,10 +12,12 @@ from typing import Any
 
 from pydantic_settings import BaseSettings
 
+from app.agent.learn import get_card_store
 from app.contracts import Case, CaseEvent, Event, Fact
 from app.engine.cards import approved_cards
 from app.engine.cases import ENGINE, fold, history, opened_data
 from app.engine.extraction import run_extractor
+from app.engine.learning import draft_card_for
 from app.engine.mask import mask_text
 from app.engine.store import Store
 from app.settings import Settings
@@ -189,7 +191,9 @@ def close(store: Store, case_id: str, t: datetime, reason: str, close_as: str, a
     _append(
         store, case_id, t, "closed", {"reason": reason, "close_as": close_as, "by": actor}, actor
     )
-    return case_at(store, case_id, t)
+    closed = case_at(store, case_id, t)
+    draft_card_for(closed, get_card_store())
+    return closed
 
 
 def escalate_due(store: Store, t: datetime, cases: list[Case]) -> list[str]:
