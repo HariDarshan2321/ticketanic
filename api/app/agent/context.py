@@ -3,6 +3,7 @@
 import itertools
 import re
 from datetime import datetime
+from functools import cache
 from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
@@ -167,3 +168,9 @@ def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
     if composition:
         facts["guests"] = ", ".join(f"{k}={v}" for k, v in composition.items() if v)
     return facts
+
+
+@cache
+def get_context_provider() -> ContextProvider:
+    """FastAPI dependency; the engine swaps in its ClickHouse provider here."""
+    return FixtureContextProvider()
