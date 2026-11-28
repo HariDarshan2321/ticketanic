@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from app.agent.context import ContextProvider, get_context_provider
 from app.agent.copilot import Copilot
 from app.agent.guest import AgentSentence, GuestAgent, TurnResult
+from app.agent.llm import default_llm
 from app.auth import session as staff_session
 from app.contracts import LiveClientMessage, LiveMode, LiveServerMessage
 from app.integrations import gradium
@@ -44,7 +45,9 @@ class LiveSession:
         self.language = language
         self.server_tts = server_tts
         self.agent = GuestAgent(reservation_id, provider, channel="voice", language=language)
-        self.copilot = Copilot(reservation_id, provider, agent_language=agent_language)
+        self.copilot = Copilot(
+            reservation_id, provider, agent_language=agent_language, llm=default_llm()
+        )
         self.transcript: list[str] = []
         self.partial = ""
         self.last_word_at: float | None = None

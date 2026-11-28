@@ -1,13 +1,14 @@
 """Copilot, Assist mode: live tips for the human on the call, from the growing transcript."""
 
 import asyncio
+import json
 import logging
 import re
 from collections.abc import Callable
 from datetime import datetime
 
 from app.agent import lookups
-from app.agent.context import AgentContext, ContextProvider
+from app.agent.context import AgentContext, ContextProvider, mask_secrets
 from app.agent.guest import check_sentence, guest_asks_for_human_decision
 from app.agent.llm import LLMRequest, LLMStream, Turn
 from app.contracts import Case, Evidence, LiveTip
@@ -34,28 +35,27 @@ TOPICS: dict[str, re.Pattern[str]] = {
     ),
 }
 
+# Only actions the agent can take on the call; facts and times come from the case or the LLM draft.
 NEXT_SENTENCE: dict[str, dict[str, str]] = {
     "heating": {
-        "en": "I understand it is cold. Our technician is being booked now; I will tell you the "
-        "time as soon as it is confirmed.",
-        "de": "Ich verstehe, dass es kalt ist. Wir buchen gerade den Techniker; ich sage Ihnen "
-        "die Uhrzeit, sobald sie bestätigt ist.",
-        "fr": "Je comprends qu'il fait froid. Nous réservons le technicien; je vous donne l'heure "
-        "dès qu'elle est confirmée.",
-        "es": "Entiendo que hace frío. Estamos reservando al técnico; le digo la hora en cuanto "
-        "esté confirmada.",
-        "pt": "Compreendo que está frio. Estamos a marcar o técnico; digo-lhe a hora assim que "
-        "estiver confirmada.",
-        "it": "Capisco che fa freddo. Stiamo prenotando il tecnico; le dico l'orario appena "
-        "confermato.",
+        "en": "I understand it is cold. I am checking the status of your case now.",
+        "de": "Ich verstehe, dass es kalt ist. Ich prüfe jetzt den Stand Ihres Falls.",
+        "fr": "Je comprends qu'il fait froid. Je vérifie maintenant où en est votre dossier.",
+        "es": "Entiendo que hace frío. Ahora mismo reviso el estado de su caso.",
+        "pt": "Compreendo que está frio. Vou verificar agora o estado do seu pedido.",
+        "it": "Capisco che fa freddo. Controllo adesso lo stato della sua segnalazione.",
     },
     "access": {
-        "en": "I am sending you the access details by secure message right now.",
-        "de": "Ich schicke Ihnen die Zugangsdaten jetzt per sicherer Nachricht.",
-        "fr": "Je vous envoie les informations d'accès par message sécurisé tout de suite.",
-        "es": "Le envío ahora los datos de acceso por mensaje seguro.",
-        "pt": "Vou enviar-lhe agora os dados de acesso por mensagem segura.",
-        "it": "Le invio adesso i dati di accesso con un messaggio sicuro.",
+        "en": "For safety, access details only go by secure message. Let me check your booking.",
+        "de": "Zugangsdaten gehen aus Sicherheitsgründen nur per sicherer Nachricht. Ich prüfe "
+        "Ihre Buchung.",
+        "fr": "Par sécurité, les accès passent uniquement par message sécurisé. Je vérifie votre "
+        "réservation.",
+        "es": "Por seguridad, los datos de acceso solo van por mensaje seguro. Reviso su reserva.",
+        "pt": "Por segurança, os dados de acesso só seguem por mensagem segura. Vou verificar a "
+        "sua reserva.",
+        "it": "Per sicurezza, i dati di accesso vanno solo con messaggio sicuro. Controllo la sua "
+        "prenotazione.",
     },
     "wifi": {
         "en": "Let us check the router together. Can you see it from where you are?",
@@ -66,13 +66,12 @@ NEXT_SENTENCE: dict[str, dict[str, str]] = {
         "it": "Controlliamo insieme il router. Riesce a vederlo da lì?",
     },
     "decision": {
-        "en": "I understand. I am checking this with my colleague and call you back within "
-        "15 minutes.",
-        "de": "Ich verstehe. Ich kläre das mit meiner Kollegin und rufe Sie in 15 Minuten zurück.",
-        "fr": "Je comprends. Je vérifie avec ma collègue et je vous rappelle dans 15 minutes.",
-        "es": "Entiendo. Lo consulto con mi compañera y le llamo en 15 minutos.",
-        "pt": "Compreendo. Vou confirmar com a minha colega e ligo-lhe dentro de 15 minutos.",
-        "it": "Capisco. Verifico con la mia collega e la richiamo entro 15 minuti.",
+        "en": "I understand. My colleague has to decide this; I am checking it with her.",
+        "de": "Ich verstehe. Das muss meine Kollegin entscheiden; ich kläre es mit ihr.",
+        "fr": "Je comprends. Ma collègue doit en décider; je vérifie avec elle.",
+        "es": "Entiendo. Esto lo decide mi compañera; lo consulto con ella.",
+        "pt": "Compreendo. A minha colega tem de decidir isto; vou confirmar com ela.",
+        "it": "Capisco. Deve decidere la mia collega; verifico con lei.",
     },
     "generic": {
         "en": "Thank you, I have noted this. Let me check your booking.",
@@ -135,7 +134,8 @@ class Copilot:
         self, ctx: AgentContext, transcript: str, topics: list[str], lang: str, now: datetime
     ) -> LiveTip:
         key = next((t for t in ("decision", "heating", "access", "wifi") if t in topics), "generic")
-        guest_line, agent_line = _template(key, lang), _template(key, self.agent_language)
+        guest_line = _safe_template(key, lang, ctx)
+        agent_line = _safe_template(key, self.agent_language, ctx)
         if self.llm is not None:
             drafted = await self._draft(ctx, transcript, lang)
             if drafted:
@@ -150,7 +150,9 @@ class Copilot:
         system = (
             "Suggest the next sentence a support agent should say to the guest. Return it in "
             f"language '{lang}', then '{SPLIT}', then the same sentence in "
-            f"'{self.agent_language}'. No codes, money or times not in the case data."
+            f"'{self.agent_language}'. Use only the case data below. Say a 'pending' step as "
+            "'we are arranging ...', never as done. No codes, money or times not in the data."
+            f"\nCASES: {_case_data(ctx)}"
         )
         request = LLMRequest(system=system, history=[Turn("guest", transcript)], context=ctx)
         try:
@@ -167,9 +169,29 @@ class Copilot:
         return guest_line, agent_line
 
 
+def _case_data(ctx: AgentContext) -> str:
+    cases = [
+        {
+            "title": c.title,
+            "guest_line": c.guest_line,
+            "steps": [
+                {"text": s.text, "status": "done" if s.state == "done" else "pending"}
+                for s in c.steps
+            ],
+        }
+        for c in ctx.cases
+    ]
+    return mask_secrets(json.dumps(cases, ensure_ascii=False), ctx.secrets)
+
+
 def _template(key: str, lang: str) -> str:
     lines = NEXT_SENTENCE[key]
     return lines.get(lang, lines["en"])
+
+
+def _safe_template(key: str, lang: str, ctx: AgentContext) -> str:
+    line = _template(key, lang)
+    return line if not check_sentence(line, ctx).flags else _template("generic", lang)
 
 
 def _matching_case(ctx: AgentContext, topics: list[str]) -> Case | None:
