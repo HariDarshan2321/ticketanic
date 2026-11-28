@@ -1,18 +1,13 @@
-"""Small streaming-LLM protocol so the agent does not depend on one client.
-
-The Gemini client (`app.extract.gemini.stream_text`) is plugged in by `default_llm()` when it
-exists and a key is set; otherwise a deterministic mock grounded in the case data answers.
-"""
+"""Small streaming-LLM protocol; `default_llm()` picks live Gemini or the grounded offline mock."""
 
 import asyncio
-import importlib
 import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 from app.agent.context import AgentContext
-from app.settings import get_settings
+from app.extract.gemini import GeminiClient, GeminiMode, get_gemini
 
 Role = Literal["guest", "agent"]
 
@@ -37,17 +32,17 @@ class LLMStream(Protocol):
     def stream(self, request: LLMRequest) -> AsyncIterator[str]: ...
 
 
-StreamText = Callable[..., AsyncIterator[str]]
-
-
 class GeminiLLM:
-    """Adapter for `stream_text(prompt, *, system=...)` from app/extract/gemini.py."""
+    """Adapter onto `GeminiClient.stream_text(prompt, *, key, system)`."""
 
-    def __init__(self, stream_text: StreamText) -> None:
-        self._stream_text = stream_text
+    def __init__(self, client: GeminiClient, key: str = "agent/live") -> None:
+        self._client = client
+        self._key = key
 
     async def stream(self, request: LLMRequest) -> AsyncIterator[str]:
-        async for chunk in self._stream_text(request.prompt(), system=request.system):
+        async for chunk in self._client.stream_text(
+            request.prompt(), key=self._key, system=request.system
+        ):
             yield chunk
 
 
@@ -66,15 +61,10 @@ class MockLLM:
 
 
 def default_llm() -> LLMStream:
-    settings = get_settings()
-    if settings.fallback or not settings.gemini_api_key.get_secret_value():
+    client = get_gemini()
+    if client.mode is not GeminiMode.LIVE:
         return MockLLM(grounded_reply)
-    try:
-        module = importlib.import_module("app.extract.gemini")
-    except ImportError:
-        return MockLLM(grounded_reply)
-    stream_text = getattr(module, "stream_text", None)
-    return GeminiLLM(stream_text) if stream_text else MockLLM(grounded_reply)
+    return GeminiLLM(client)
 
 
 SORRY = {

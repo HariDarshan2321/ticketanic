@@ -76,3 +76,29 @@ async def test_stt_session_sends_language_and_base64_audio(monkeypatch):
     assert received[0]["input_format"] == "pcm_16000"
     assert received[1] == {"type": "audio", "audio": "AQI="}
     assert messages == [{"type": "text", "text": "Hallo", "start_s": 0.0}]
+
+
+@pytest.mark.anyio
+async def test_transcribe_file_sends_opus_then_end_of_stream(monkeypatch):
+    received: list[dict] = []
+
+    async def fake_stt(conn: ServerConnection) -> None:
+        received.append(json.loads(await conn.recv()))
+        await conn.send(json.dumps({"type": "ready", "sample_rate": 24000}))
+        async for raw in conn:
+            msg = json.loads(raw)
+            received.append(msg)
+            if msg["type"] == "end_of_stream":
+                await conn.send(json.dumps({"type": "text", "text": "Batterien "}))
+                await conn.send(json.dumps({"type": "text", "text": "getauscht."}))
+                await conn.send(json.dumps({"type": "end_of_stream"}))
+
+    async with serve(fake_stt, "127.0.0.1", 0) as server:
+        port = next(iter(server.sockets)).getsockname()[1]
+        monkeypatch.setattr(gradium, "STT_URL", f"ws://127.0.0.1:{port}")
+        monkeypatch.setattr(gradium, "FILE_CHUNK_BYTES", 2)
+        text = await gradium.transcribe_file(b"\x01\x02\x03", "de")
+
+    assert text == "Batterien getauscht."
+    assert received[0]["input_format"] == "opus"
+    assert [m["type"] for m in received[1:]] == ["audio", "audio", "end_of_stream"]

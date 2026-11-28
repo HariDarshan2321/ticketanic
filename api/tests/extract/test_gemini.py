@@ -1,8 +1,9 @@
 import asyncio
 from types import SimpleNamespace
 
+import httpx
 import pytest
-from google.genai import errors
+from google.genai import _interactions
 
 from app.extract.gemini import (
     GeminiClient,
@@ -15,20 +16,34 @@ from app.extract.gemini import (
 from app.extract.schemas import JobNoteFacts
 
 
-class FakeModels:
+class FakeInteractions:
     def __init__(self, outcomes: list[object]) -> None:
         self.outcomes = outcomes
         self.calls: list[str] = []
+        self.requests: list[dict] = []
 
-    async def generate_content(self, *, model: str, contents: str, config: object):
+    async def create(self, *, model: str, **request: object):
         self.calls.append(model)
+        self.requests.append(request)
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, Exception):
             raise outcome
-        return SimpleNamespace(text=outcome, usage_metadata=None)
+        if request.get("stream"):
+            return _events(outcome)  # type: ignore[arg-type]
+        return SimpleNamespace(output_text=outcome, usage=None)
 
 
-def _live_client(monkeypatch, outcomes: list[object]) -> tuple[GeminiClient, FakeModels]:
+async def _events(chunks: list[str]):
+    for text in chunks:
+        yield SimpleNamespace(
+            event_type="step.delta", delta=SimpleNamespace(type="text", text=text)
+        )
+    yield SimpleNamespace(
+        event_type="interaction.completed", interaction=SimpleNamespace(usage=None)
+    )
+
+
+def _live_client(monkeypatch, outcomes: list[object]) -> tuple[GeminiClient, FakeInteractions]:
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setenv("GEMINI_MODEL", "primary-model")
     monkeypatch.setenv("FALLBACK", "false")
@@ -36,8 +51,8 @@ def _live_client(monkeypatch, outcomes: list[object]) -> tuple[GeminiClient, Fak
 
     get_settings.cache_clear()
     client = GeminiClient(GeminiSettings(fallback_model="backup-model", use_cache=False))
-    models = FakeModels(outcomes)
-    client._client = SimpleNamespace(aio=SimpleNamespace(models=models))  # type: ignore[assignment]
+    models = FakeInteractions(outcomes)
+    client._client = SimpleNamespace(aio=SimpleNamespace(interactions=models))  # type: ignore[assignment]
     return client, models
 
 
@@ -49,8 +64,9 @@ def _reset_settings():
     get_settings.cache_clear()
 
 
-def _api_error(code: int) -> errors.APIError:
-    return errors.APIError(code, {"error": {"message": "x", "status": "x"}})
+def _api_error(code: int) -> _interactions.APIStatusError:
+    response = httpx.Response(code, request=httpx.Request("POST", "https://example.test"))
+    return _interactions.APIStatusError("x", response=response, body=None)
 
 
 def test_mode_is_mock_without_key(monkeypatch):
@@ -111,3 +127,35 @@ def test_stream_text_replays_recorded_words(tmp_path, monkeypatch):
         return [chunk async for chunk in client.stream_text("p", key="chat/hello")]
 
     assert "".join(asyncio.run(collect())) == "Hello there, Anna."
+
+
+def test_structured_request_uses_interactions_response_format(monkeypatch):
+    body = '{"unit": null, "what_changed": [], "fault_code": null, "follow_up": null}'
+    client, models = _live_client(monkeypatch, [body])
+    asyncio.run(client.generate("p", JobNoteFacts, key="job_note_facts/x", system="sys"))
+    request = models.requests[0]
+    assert request["response_format"]["mime_type"] == "application/json"
+    assert request["response_format"]["schema"] == JobNoteFacts.model_json_schema()
+    assert request["system_instruction"] == "sys"
+    assert request["store"] is False
+
+
+def test_live_stream_yields_text_deltas_with_low_thinking(monkeypatch):
+    client, models = _live_client(monkeypatch, [["Hi ", "Anna."]])
+
+    async def collect() -> list[str]:
+        return [c async for c in client.stream_text("p", key="agent/live", system="s")]
+
+    assert asyncio.run(collect()) == ["Hi ", "Anna."]
+    assert models.requests[0]["generation_config"] == {"thinking_level": "low"}
+    assert models.requests[0]["stream"] is True
+
+
+def test_stream_429_names_the_spend_cap(monkeypatch):
+    client, _ = _live_client(monkeypatch, [_api_error(429)])
+
+    async def collect() -> list[str]:
+        return [c async for c in client.stream_text("p", key="agent/live")]
+
+    with pytest.raises(GeminiQuotaExceeded):
+        asyncio.run(collect())

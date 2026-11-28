@@ -1,4 +1,4 @@
-"""Async Gemini wrapper: structured output, streaming, and recorded / mock fallbacks."""
+"""Async Gemini wrapper (Interactions API): structured output, streaming, recorded fallbacks."""
 
 import asyncio
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from google import genai
-from google.genai import errors, types
+from google.genai import _interactions, types
 from pydantic import BaseModel, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -43,7 +43,9 @@ class GeminiSettings(BaseSettings):
         extra="ignore",
     )
 
-    fallback_model: str = "gemini-3.5-flash-lite"
+    fallback_model: str = "gemini-3.5-flash"
+    # Lowest level gemini-3.8-flash accepts; "minimal" is refused there (ai thinking docs).
+    stream_thinking_level: str = "low"
     fallback: bool = False
     mock: bool = False
     record: bool = False
@@ -93,12 +95,13 @@ def _quota_error() -> GeminiQuotaExceeded:
 
 def _log_usage(key: str, model: str, started: float, usage: Any) -> None:
     log.info(
-        "gemini key=%s model=%s latency_ms=%d prompt_tokens=%s output_tokens=%s",
+        "gemini key=%s model=%s latency_ms=%d input_tokens=%s output_tokens=%s thought_tokens=%s",
         key,
         model,
         (time.monotonic() - started) * 1000,
-        getattr(usage, "prompt_token_count", None),
-        getattr(usage, "candidates_token_count", None),
+        getattr(usage, "total_input_tokens", None),
+        getattr(usage, "total_output_tokens", None),
+        getattr(usage, "total_thought_tokens", None),
     )
 
 
@@ -141,14 +144,16 @@ class GeminiClient:
     def _recorded(self, key: str) -> dict[str, Any]:
         return load_recorded(key, allow_default=self.mode is GeminiMode.MOCK)
 
-    async def _generate_once(self, model: str, prompt: str, config: Any, key: str) -> str:
+    async def _generate_once(
+        self, model: str, prompt: str, request: dict[str, Any], key: str
+    ) -> str:
         started = time.monotonic()
         async with asyncio.timeout(self.settings.timeout_s * self.settings.attempts):
-            response = await self._sdk().aio.models.generate_content(
-                model=model, contents=prompt, config=config
+            interaction = await self._sdk().aio.interactions.create(
+                model=model, input=prompt, store=False, **request
             )
-        _log_usage(key, model, started, response.usage_metadata)
-        return response.text or ""
+        _log_usage(key, model, started, getattr(interaction, "usage", None))
+        return getattr(interaction, "output_text", None) or ""
 
     async def generate[T: BaseModel](
         self,
@@ -167,21 +172,25 @@ class GeminiClient:
             return schema.model_validate(self._recorded(key))
         if cached and self.settings.use_cache and _fallback_path(key).exists():
             return schema.model_validate(load_recorded(key))
-        config = types.GenerateContentConfig(
-            system_instruction=system,
-            response_mime_type="application/json",
-            response_json_schema=schema.model_json_schema(),
-            temperature=0,
-        )
+        request: dict[str, Any] = {
+            "response_format": {
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": schema.model_json_schema(),
+            },
+            "generation_config": {"temperature": 0},
+        }
+        if system:
+            request["system_instruction"] = system
         last_error: Exception | None = None
         # One try per model: the SDK already backs off on 5xx; then switch to the fallback model.
         for model in self.models:
             try:
                 parsed = schema.model_validate_json(
-                    await self._generate_once(model, prompt, config, key)
+                    await self._generate_once(model, prompt, request, key)
                 )
-            except errors.APIError as exc:
-                if exc.code == 429:
+            except _interactions.APIError as exc:
+                if getattr(exc, "status_code", None) == 429:
                     raise _quota_error() from exc
                 last_error = exc
             except (ValidationError, TimeoutError) as exc:
@@ -205,25 +214,36 @@ class GeminiClient:
                 yield word
             return
         model = self.models[0]
-        config = types.GenerateContentConfig(system_instruction=system)
+        request: dict[str, Any] = {
+            "generation_config": {"thinking_level": self.settings.stream_thinking_level}
+        }
+        if system:
+            request["system_instruction"] = system
         chunks: list[str] = []
         usage: Any = None
         started = time.monotonic()
         try:
             # Only the connect is bounded here; slow consumers (TTS) must not trip the timeout.
             async with asyncio.timeout(self.settings.timeout_s):
-                stream = await self._sdk().aio.models.generate_content_stream(
-                    model=model, contents=prompt, config=config
+                stream = await self._sdk().aio.interactions.create(
+                    model=model, input=prompt, stream=True, store=False, **request
                 )
-        except errors.APIError as exc:
-            if exc.code == 429:
+        except _interactions.APIError as exc:
+            if getattr(exc, "status_code", None) == 429:
                 raise _quota_error() from exc
             raise
-        async for chunk in stream:
-            usage = chunk.usage_metadata or usage
-            if chunk.text:
-                chunks.append(chunk.text)
-                yield chunk.text
+        async for event in stream:
+            kind = getattr(event, "event_type", None)
+            if kind == "step.delta":
+                delta = event.delta
+                if getattr(delta, "type", None) == "text" and delta.text:
+                    chunks.append(delta.text)
+                    yield delta.text
+            elif kind == "interaction.completed":
+                usage = getattr(event.interaction, "usage", None) or usage
+            elif kind == "error":
+                message = getattr(getattr(event, "error", None), "message", None)
+                raise GeminiUnavailable(f"Gemini stream error for {key!r}: {message}")
         _log_usage(key, model, started, usage)
         if self.settings.record:
             _record(key, {"text": "".join(chunks)})

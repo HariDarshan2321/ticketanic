@@ -30,6 +30,8 @@ TTS_URL = "wss://api.gradium.ai/api/speech/tts"
 LANGUAGES = ("en", "de", "fr", "es", "pt")
 MOCK_TOKEN_PREFIX = "mock-"  # noqa: S105 - marker, not a credential
 TIMEOUT_S = 5.0
+FILE_TIMEOUT_S = 30.0
+FILE_CHUNK_BYTES = 32_000
 DEFAULT_VOICE_ID = "Bla6SbVMczYnOhfK"
 
 
@@ -156,6 +158,7 @@ class SttSession:
         self.language = stt_language(language)
         self.input_format = input_format
         self._ws: ClientConnection | None = None
+        self._ended = False
 
     async def __aenter__(self) -> Self:
         self._ws = await connect(
@@ -180,12 +183,17 @@ class SttSession:
 
     async def __aexit__(self, *exc: object) -> None:
         if self._ws is not None:
-            with contextlib.suppress(Exception):
-                await self._send({"type": "end_of_stream"})
+            if not self._ended:
+                with contextlib.suppress(Exception):
+                    await self._send({"type": "end_of_stream"})
             await self._ws.close()
 
     async def send_audio(self, pcm: bytes) -> None:
         await self._send({"type": "audio", "audio": base64.b64encode(pcm).decode()})
+
+    async def end_of_stream(self) -> None:
+        self._ended = True
+        await self._send({"type": "end_of_stream"})
 
     async def flush(self, flush_id: int) -> None:
         await self._send({"type": "flush", "flush_id": flush_id})
@@ -203,6 +211,19 @@ class SttSession:
     async def _send(self, msg: dict[str, Any]) -> None:
         assert self._ws is not None
         await self._ws.send(json.dumps(msg))
+
+
+async def transcribe_file(audio: bytes, language: str | None, input_format: str = "opus") -> str:
+    """Whole-file STT (WhatsApp voice notes are Ogg/Opus): stream it, end the stream, join text."""
+    segments: list[str] = []
+    async with asyncio.timeout(FILE_TIMEOUT_S), SttSession(language, input_format) as session:
+        for start in range(0, len(audio), FILE_CHUNK_BYTES):
+            await session.send_audio(audio[start : start + FILE_CHUNK_BYTES])
+        await session.end_of_stream()
+        async for msg in session.messages():
+            if msg.get("type") == "text" and msg.get("text"):
+                segments.append(msg["text"].strip())
+    return " ".join(s for s in segments if s)
 
 
 # --- TTS -------------------------------------------------------------------------------------

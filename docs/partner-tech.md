@@ -15,14 +15,15 @@ Why this split: Gemini does the thinking, Gradium does the voice (so audio laten
 
 ## Gemini
 
-- SDK: `google-genai==3.3.0` (official Google Gen AI Python SDK), async via `client.aio.models.generate_content` / `generate_content_stream`. Wrapper: `api/app/extract/gemini.py`.
-- Structured output: `response_mime_type="application/json"` + `response_json_schema=Model.model_json_schema()`, parsed back with Pydantic.
+- SDK: `google-genai==3.3.0` (official Google Gen AI Python SDK), **Interactions API** via `client.aio.interactions.create(model=, input=, store=False)`. Wrapper: `api/app/extract/gemini.py`. New AI Studio accounts are refused on classic `models/*:generateContent`, so we do not use it.
+- Models: `GEMINI_MODEL=gemini-3.8-flash`, `GEMINI_FALLBACK_MODEL=gemini-3.5-flash`.
+- Structured output: top-level `response_format={"type": "text", "mime_type": "application/json", "schema": Model.model_json_schema()}`, result in `output_text`, parsed back with Pydantic.
+- Streaming (live agent, chat): `stream=True`, text from `step.delta` events with `delta.type == "text"`, usage from `interaction.completed`. `generation_config.thinking_level = "low"` (`GEMINI_STREAM_THINKING_LEVEL`): the lowest level `gemini-3.8-flash` accepts; `minimal` is not supported on that model.
 - Reliability: SDK `HttpRetryOptions` backs off on 408/5xx (e.g. 503 overloaded), then one try on `GEMINI_FALLBACK_MODEL`. 429 is not retried: it raises `GeminiQuotaExceeded` ("spend cap reached").
-- Usage stays small: data-pack extraction reads committed recordings first (`api/app/extract/fallbacks/`, refresh with `GEMINI_RECORD=1`); each call logs model, latency and token counts, never the key or guest text.
-- Offline: `GEMINI_FALLBACK=1` (or `FALLBACK=true`) replays recordings only; no key or `GEMINI_MOCK=1` gives fixture answers. `pytest -m live` runs the golden tests against the real API.
-- Model note: `gemini-2.5-flash` is limited to existing users and routes to `gemini-3.5-flash-lite` from 1 Dec 2026 (models page).
+- Usage stays small: data-pack extraction reads committed recordings first (`api/app/extract/fallbacks/`, refresh with `GEMINI_RECORD=1`); each call logs model, latency and input/output/thought token counts, never the key or guest text.
+- Offline: `GEMINI_FALLBACK=1` (or `FALLBACK=true`) replays recordings only; no key or `GEMINI_MOCK=1` gives fixture answers (the live agent then uses its grounded mock). `pytest -m live` runs the golden tests against the real API (needs `GEMINI_API_KEY`).
 
-Docs used: https://ai.google.dev/gemini-api/docs/structured-output · https://googleapis.github.io/python-genai/ · https://ai.google.dev/gemini-api/docs/troubleshooting · https://ai.google.dev/gemini-api/docs/models
+Docs used: https://aistudio.google.com/docs/migrate-to-interactions · https://aistudio.google.com/docs/interactions-overview · https://aistudio.google.com/docs/thinking · https://aistudio.google.com/docs/get-started · https://googleapis.github.io/python-genai/
 
 ## Vonage (A4, A5)
 
