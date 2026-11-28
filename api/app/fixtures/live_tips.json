@@ -1,0 +1,44 @@
+[
+  {
+    "kind": "fact",
+    "text": "Child (2) + no heating since the night -> urgent",
+    "translation": null,
+    "evidence": [
+      {
+        "label": "2 adults + 1 child, until Tue 1 Dec",
+        "source_file": "reservations.json",
+        "source_id": "rsv-3eeb36b503f1",
+        "url": null
+      }
+    ],
+    "ts": "2026-11-28T13:30:05+01:00"
+  },
+  {
+    "kind": "lookup",
+    "text": "Same F.28 on 12 Nov in this flat; boiler from 2009",
+    "translation": null,
+    "evidence": [
+      {
+        "label": "Same F.28 on 12 Nov: electrode cleaned, boiler from 2009",
+        "source_file": "cleaning_and_repairs.json",
+        "source_id": "31360996",
+        "url": null
+      }
+    ],
+    "ts": "2026-11-28T13:30:06+01:00"
+  },
+  {
+    "kind": "warning",
+    "text": "Hotel = money decision: Guest Experience must approve",
+    "translation": null,
+    "evidence": [],
+    "ts": "2026-11-28T13:30:07+01:00"
+  },
+  {
+    "kind": "next_sentence",
+    "text": "I understand. I am checking a warm place for tonight with my colleague and call you back within 15 minutes.",
+    "translation": "Ich verstehe. Ich kläre mit meiner Kollegin eine warme Unterkunft für heute Nacht und rufe in 15 Minuten zurück.",
+    "evidence": [],
+    "ts": "2026-11-28T13:30:08+01:00"
+  }
+]

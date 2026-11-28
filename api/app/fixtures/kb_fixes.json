@@ -1,0 +1,43 @@
+[
+  {
+    "entry_id": "kne-4ce8284acf81",
+    "rule": "R2",
+    "reason": "Repair job 31906841 (15 Nov) replaced the router; the entry still describes the old one.",
+    "current": {
+      "entry_id": "kne-4ce8284acf81",
+      "revision": 1,
+      "title": "Kanalblick 1.2 internet",
+      "body": "WLAN: **Kanalblick-12**\nPasswort: **Neukoelln2020**\nRouter: Vodafone Station, hallway cupboard, top shelf.\n\nIf the internet is not working: unplug the Vodafone Station (black cable at the back), wait 30 seconds, plug it in again. Takes about 5 minutes until the lights are white.\nProvider: Vodafone Kabel, customer number on the router sticker.\n",
+      "links": [
+        "unt-467bd4d4d64f"
+      ],
+      "status": "approved",
+      "approved_by": "Aylin Demir",
+      "evidence": [],
+      "ts": "2025-06-12T12:30:00+02:00"
+    },
+    "proposed": {
+      "entry_id": "kne-4ce8284acf81",
+      "revision": 2,
+      "title": "Kanalblick 1.2 internet",
+      "body": "WLAN: **KB12-5G**\nPasswort: on the sticker under the router.\nRouter: FRITZ!Box 5590 Fiber, hallway cupboard, top shelf (since 15.11.2026).\n\nIf the internet is not working: unplug the FRITZ!Box, wait 30 seconds, plug it in again. Takes about 3 minutes until the Power/Fiber lights are steady.\n",
+      "links": [
+        "unt-467bd4d4d64f"
+      ],
+      "status": "pending",
+      "approved_by": null,
+      "evidence": [
+        "cleaning_and_repairs.json:31906841"
+      ],
+      "ts": "2026-11-28T10:01:00+01:00"
+    },
+    "evidence": [
+      {
+        "label": "Repair 15 Nov: FRITZ!Box 5590, network KB12-5G",
+        "source_file": "cleaning_and_repairs.json",
+        "source_id": "31906841",
+        "url": null
+      }
+    ]
+  }
+]

@@ -1,0 +1,17 @@
+id: lock_battery_before_arrival
+version: 1
+trigger_rule: R1
+match: {lock_provider: vendor_b}
+scope: reservation
+owner_team: property_management_de
+pick_person: on_call
+priority: high
+steps:
+  - change 4xAA lock batteries before {deadline}
+  - test backup keybox code and report which one works
+guest_line: null
+escalate_when: {not_accepted_minutes: 120, to: property_management_lead}
+update_guest_every_minutes: null
+done_when: [field_confirmed, battery_normal]
+close_as: prevented
+source: "HOW_WE_WORK §6; kne-c0ef2ad3446e"

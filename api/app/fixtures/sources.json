@@ -1,0 +1,596 @@
+{
+  "smart_locks.json": {
+    "sml-a8eb8ee4c426": {
+      "resourceId": "sml-a8eb8ee4c426",
+      "provider": "vendor_b",
+      "externalId": "vb-LIN-VH-11",
+      "name": "Lindenhof 11",
+      "type": "smart_lock",
+      "deviceKind": "lock",
+      "hasKeypad": true,
+      "status": "online",
+      "batteryLevel": 9,
+      "lockState": "locked",
+      "lastSeenAt": "2026-11-28T09:58:00+01:00"
+    }
+  },
+  "reservations.json": {
+    "rsv-198d6c3f0eda": {
+      "resourceId": "rsv-198d6c3f0eda",
+      "isCurrent": true,
+      "externalId": "95646553",
+      "unitResourceId": "unt-04d1cfc2733a",
+      "organisationId": "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
+      "userResourceId": null,
+      "sourcePms": "channel_manager",
+      "sourceConnectionId": "cm-main",
+      "channelName": "bookingcom",
+      "channelId": 2005,
+      "channelReservationId": "5173388875",
+      "listingName": "Lindenhof Studio 11",
+      "lifecycleState": "pre_checkin",
+      "paymentState": "awaiting_charge",
+      "reservationCreatedAt": "2026-11-09T13:22:00+01:00",
+      "arrivalDate": "2026-11-28",
+      "departureDate": "2026-12-01",
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "totalPrice": 352.02,
+      "totalPaid": 0.0,
+      "guest": {
+        "firstName": "Daniel",
+        "lastName": "Okafor",
+        "fullName": "Daniel Okafor",
+        "email": "dokafor.775078@guest.booking.example",
+        "phone": "+234 000 789 3990",
+        "reservationPagePhone": null,
+        "country": "NG",
+        "city": "Lagos",
+        "address": null,
+        "zipCode": null,
+        "composition": {
+          "numberOfGuests": 1,
+          "adults": 1,
+          "children": 0,
+          "infants": 0,
+          "pets": 0
+        },
+        "identity": {
+          "identityVerified": false,
+          "externalAccountId": null,
+          "customerUserId": null,
+          "checkinEmail": null
+        },
+        "trip": {
+          "purposeOfTravel": "business",
+          "estimatedArrivalTime": "23:30",
+          "estimatedDepartureTime": null
+        },
+        "preferredLanguage": "en"
+      },
+      "pricing": {
+        "accommodation": 267,
+        "nightlyRate": 89,
+        "taxAmount": 20.02,
+        "cleaningFee": 65,
+        "securityDepositFee": 0,
+        "currency": "EUR",
+        "couponCode": null,
+        "extras": [],
+        "channelPricing": {
+          "commissionAmount": 40.05
+        }
+      },
+      "operationalData": {
+        "guestNotes": null,
+        "invoiceTo": null
+      },
+      "cancellationPolicy": "flexible_until_7_days"
+    },
+    "rsv-3eeb36b503f1": {
+      "resourceId": "rsv-3eeb36b503f1",
+      "isCurrent": true,
+      "externalId": "96350295",
+      "unitResourceId": "unt-a80ad179fd0b",
+      "organisationId": "7f3c2a10-5b8e-4c61-9d2f-0a1b2c3d4e5f",
+      "userResourceId": null,
+      "sourcePms": "channel_manager",
+      "sourceConnectionId": "cm-main",
+      "channelName": "bookingcom",
+      "channelId": 2005,
+      "channelReservationId": "5147351108",
+      "listingName": "Lindenhof Loft 31",
+      "lifecycleState": "during_stay",
+      "paymentState": "paid",
+      "reservationCreatedAt": "2026-11-02T10:12:00+01:00",
+      "arrivalDate": "2026-11-26",
+      "departureDate": "2026-12-01",
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "totalPrice": 699.25,
+      "totalPaid": 699.25,
+      "guest": {
+        "firstName": "Anna",
+        "lastName": "Zielińska",
+        "fullName": "Anna Zielińska",
+        "email": "azielinska.399114@guest.booking.example",
+        "phone": "+48 000 987 7347",
+        "reservationPagePhone": null,
+        "country": "PL",
+        "city": "Kraków",
+        "address": null,
+        "zipCode": null,
+        "composition": {
+          "numberOfGuests": 3,
+          "adults": 2,
+          "children": 1,
+          "infants": 0,
+          "pets": 0
+        },
+        "identity": {
+          "identityVerified": false,
+          "externalAccountId": null,
+          "customerUserId": null,
+          "checkinEmail": null
+        },
+        "trip": {
+          "purposeOfTravel": "leisure",
+          "estimatedArrivalTime": null,
+          "estimatedDepartureTime": null
+        },
+        "preferredLanguage": "en"
+      },
+      "pricing": {
+        "accommodation": 590,
+        "nightlyRate": 118,
+        "taxAmount": 44.25,
+        "cleaningFee": 65,
+        "securityDepositFee": 0,
+        "currency": "EUR",
+        "couponCode": null,
+        "extras": [],
+        "channelPricing": {
+          "commissionAmount": 88.5
+        }
+      },
+      "operationalData": {
+        "guestNotes": "Son is 2 years old, travel cot requested",
+        "invoiceTo": null
+      },
+      "cancellationPolicy": "non_refundable"
+    }
+  },
+  "people.json": {
+    "17f8847be6bf83c9f64c669a": {
+      "_id": "17f8847be6bf83c9f64c669a",
+      "type": "Employee",
+      "name": "Marek Nowak",
+      "description": "Guest Communication, night on call",
+      "parent": "6213096e4461829f8814e3d4",
+      "attributes": {
+        "languages": [
+          "en",
+          "pl",
+          "de"
+        ],
+        "city": "Remote",
+        "availability": "Night phone 23:00 to 07:00, Fri to Sun"
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "marek.nowak@arbio.example"
+        },
+        {
+          "type": "phone",
+          "value": "+49 30 23125 192"
+        }
+      ],
+      "status": "active"
+    },
+    "b70fe5232d0d2703da973a5d": {
+      "_id": "b70fe5232d0d2703da973a5d",
+      "type": "Technician",
+      "name": "Haustechnik Kowalczyk",
+      "description": "Heating and plumbing, Berlin. Our main technician for gas boilers.",
+      "parent": null,
+      "attributes": {
+        "languages": [
+          "de",
+          "pl"
+        ],
+        "city": "Berlin",
+        "availability": "Mon to Fri 07:00 to 16:00. Weekend emergency service with surcharge (call out 180 EUR plus hours).",
+        "company": "Haustechnik Kowalczyk GmbH"
+      },
+      "contacts": [
+        {
+          "type": "email",
+          "value": "auftrag@kowalczyk-haustechnik.example"
+        },
+        {
+          "type": "phone",
+          "value": "+49 30 23125 986"
+        }
+      ],
+      "status": "active"
+    }
+  },
+  "knowledge.json": {
+    "kne-c0ef2ad3446e": {
+      "resourceId": "kne-c0ef2ad3446e",
+      "status": "published",
+      "aiEligible": true,
+      "latestRevision": {
+        "revision": 1,
+        "title": "Studio 11: door and keypad",
+        "summary": null,
+        "tags": [
+          "access"
+        ],
+        "bodyMarkdown": "Smart lock inside on the door, keypad outside on the wall.\nKeypad blinks red 3x = lock not reached or code wrong. Very often it is the lock battery (4x AA in the lock, NOT in the keypad).\nBattery changed 29.07.2026 (Sophie).\nBackup key: keybox in the bike room, code ••••.\n",
+        "createdAt": "2026-10-02T14:10:00+02:00",
+        "createdBy": "ee1603d1d91df0af67ac0065"
+      },
+      "links": [
+        {
+          "resourceType": "unit",
+          "resourceId": "unt-04d1cfc2733a",
+          "linkMode": "include"
+        }
+      ]
+    },
+    "kne-0c2424dac83b": {
+      "resourceId": "kne-0c2424dac83b",
+      "status": "published",
+      "aiEligible": true,
+      "latestRevision": {
+        "revision": 3,
+        "title": "Gastherme Vaillant ecoTEC: reset and error codes",
+        "summary": "How to reset the gas boilers in the back building flats",
+        "tags": [
+          "technical",
+          "heating"
+        ],
+        "bodyMarkdown": "Display shows F. and a number.\n\n- **F.28** no ignition. Press the reset button (flame symbol) for about 3 seconds. Wait 2 minutes. If it starts again, ok. If F.28 comes back within the hour: technician.\n- **F.29** flame went out while running. Same as F.28.\n- **F.22** / **F.75** water pressure too low. Pressure gauge should be between 1.0 and 2.0 bar. Guests should NOT refill, technician or Sophie.\n- **No display at all:** check the fuse \"Therme\" in the fuse box.\n\nGuest can do: reset once. Everything else: technician.\n\nBack building 31 boiler is from 2009, back building 02 from 2017.\n",
+        "createdAt": "2026-11-13T17:22:00+01:00",
+        "createdBy": "ee1603d1d91df0af67ac0065"
+      },
+      "links": [
+        {
+          "resourceType": "unit",
+          "resourceId": "unt-f781c5368a2e",
+          "linkMode": "include"
+        },
+        {
+          "resourceType": "unit",
+          "resourceId": "unt-a80ad179fd0b",
+          "linkMode": "include"
+        }
+      ]
+    },
+    "kne-4ce8284acf81": {
+      "resourceId": "kne-4ce8284acf81",
+      "status": "published",
+      "aiEligible": true,
+      "latestRevision": {
+        "revision": 1,
+        "title": "Kanalblick 1.2 internet",
+        "summary": null,
+        "tags": [
+          "wifi",
+          "guest-faq"
+        ],
+        "bodyMarkdown": "WLAN: **Kanalblick-12**\nPasswort: **Neukoelln2020**\nRouter: Vodafone Station, hallway cupboard, top shelf.\n\nIf the internet is not working: unplug the Vodafone Station (black cable at the back), wait 30 seconds, plug it in again. Takes about 5 minutes until the lights are white.\nProvider: Vodafone Kabel, customer number on the router sticker.\n",
+        "createdAt": "2025-06-12T12:30:00+02:00",
+        "createdBy": "919ae209cf23eb045146fd17"
+      },
+      "links": [
+        {
+          "resourceType": "unit",
+          "resourceId": "unt-467bd4d4d64f",
+          "linkMode": "include"
+        }
+      ]
+    }
+  },
+  "units.json": {
+    "unt-04d1cfc2733a": {
+      "resourceId": "unt-04d1cfc2733a",
+      "layer": "unit",
+      "pmsId": "7001.7101.7201.7301",
+      "idReference": "LST-7301",
+      "parent": "7001.7101.7201",
+      "sku": "DE_BER_901_LINDENHOF_VH_01_011",
+      "category": null,
+      "listingType": "entire_home",
+      "maxOccupancy": 2,
+      "bedrooms": 0,
+      "bathrooms": 1,
+      "balconies": 0,
+      "avgRating": 4.71,
+      "minNights": 2,
+      "maxNights": 90,
+      "maxChildrenAllowed": 2,
+      "maxInfantsAllowed": 1,
+      "maxPetsAllowed": 0,
+      "profile": {
+        "name": "Lindenhof Studio 11",
+        "headline": "Bright studio in the front building",
+        "description": "Cosy studio on the first floor of the front building, with a double bed, a small kitchen and a shower. Perfect for two.",
+        "unitNumber": "11",
+        "unitType": "studio",
+        "area": 31,
+        "floor": 1,
+        "viewType": "street",
+        "locationInBuilding": "Front building, 1st floor, door on the left",
+        "beds": [
+          {
+            "name": "Bed",
+            "type": "double",
+            "size": {
+              "width": 140,
+              "length": 200
+            }
+          }
+        ],
+        "rooms": [
+          {
+            "name": "Living and sleeping",
+            "type": "studio"
+          },
+          {
+            "name": "Shower room",
+            "type": "bathroom"
+          }
+        ],
+        "facilities": {
+          "storage": null,
+          "trash": "Courtyard",
+          "parking": null,
+          "laundry": "No washing machine. Laundromat Waschcafé 400 m."
+        },
+        "technical": {
+          "heating": "Radiators, central heating of the building (HV Brandl)",
+          "boiler": "Central hot water of the building",
+          "water": null,
+          "electrical": "Fuse box in the hallway above the door"
+        },
+        "wifiDetails": {
+          "ssid": "Lindenhof-11",
+          "password": "Kastanie-2203",
+          "routerLocation": "On the shelf next to the TV",
+          "instructions": null
+        }
+      },
+      "nearby": [],
+      "pointOfContacts": [],
+      "otherDetails": null,
+      "operationalInfo": {
+        "notes": "Studio. The keypad is outside, the lock itself is inside on the door. Sometimes the keypad loses connection to the lock when the battery is low, then it blinks red.\nBackup keybox in bike room, code •••• (changed 10/2026?).",
+        "faqs": [
+          {
+            "title": "Hot water takes long",
+            "description": "Let the water run for one minute, the building system is old.",
+            "category": "guest"
+          }
+        ],
+        "checkInHints": null,
+        "legacyIds": null
+      },
+      "accessInfo": {
+        "checkInSteps": [
+          {
+            "resourceId": "cis-7e3d0d9eb441",
+            "order": 3,
+            "name": "Apartment door",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-4d87b24070c2",
+                "type": "pin_code",
+                "instructions": "Apartment 11. Type your code on the small keypad next to the door and press the check mark. The lock turns by itself."
+              }
+            ],
+            "lock": {
+              "type": "smart_lock",
+              "classification": "primary",
+              "provider": "vendor_b",
+              "externalId": "vb-LIN-VH-11",
+              "smartLockResourceId": "sml-a8eb8ee4c426",
+              "brand": "Smart lock",
+              "subtype": "smart lock + keypad",
+              "solution": null,
+              "defaultCode": null,
+              "storageType": null,
+              "storageBrand": null,
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": "Lock batteries changed 29.07.2026",
+            "images": [],
+            "videoUrl": null
+          },
+          {
+            "resourceId": "cis-2c36517f8a97",
+            "order": 4,
+            "name": "Backup key",
+            "description": null,
+            "accessPoint": "apartment_door",
+            "accessMethods": [
+              {
+                "resourceId": "acm-062f4ddba265",
+                "type": "key_box",
+                "instructions": "Only if the keypad does not work: a key box is in the bike room of the courtyard (left side). Ask us for the code."
+              }
+            ],
+            "lock": {
+              "type": "physical_key",
+              "classification": "backup",
+              "provider": null,
+              "externalId": null,
+              "smartLockResourceId": null,
+              "brand": null,
+              "subtype": null,
+              "solution": null,
+              "defaultCode": null,
+              "storageType": "keybox",
+              "storageBrand": "Burg-Wächter KeySafe 20",
+              "isVisible": true,
+              "additionalInfo": null
+            },
+            "additionalInfo": null,
+            "images": [],
+            "videoUrl": null
+          }
+        ]
+      },
+      "equipmentAndAmenities": [
+        {
+          "resourceId": "ame-c91eabe332f7",
+          "type": "equipment",
+          "name": "Smoke detector",
+          "description": null,
+          "instructions": [],
+          "location": "Ceiling in the hallway",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-710992d2fa64",
+          "type": "equipment",
+          "name": "Nespresso machine",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": "Krups",
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-3856e9749cb2",
+          "type": "equipment",
+          "name": "Hair dryer",
+          "description": null,
+          "instructions": [],
+          "location": "Bathroom cabinet",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "fixed",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        },
+        {
+          "resourceId": "ame-98d34d9bdb26",
+          "type": "amenity",
+          "name": "Coffee capsules",
+          "description": null,
+          "instructions": [],
+          "location": "Kitchen",
+          "brand": null,
+          "model": null,
+          "status": "operational",
+          "statusNote": null,
+          "availabilityType": "consumable",
+          "isOnDemand": false,
+          "notes": null,
+          "fields": {},
+          "suppressed": false
+        }
+      ],
+      "links": [],
+      "houseRules": null,
+      "customFieldValues": {},
+      "createdAt": "2025-03-14T09:12:00+01:00",
+      "updatedAt": "2026-11-20T16:02:00+01:00"
+    }
+  },
+  "cleaning_and_repairs.json": {
+    "31917320": {
+      "jobId": 31917320,
+      "listingExternalId": "LST-7301",
+      "unitResourceId": "unt-04d1cfc2733a",
+      "reservationResourceId": null,
+      "name": "Change smart lock batteries",
+      "department": "maintenance",
+      "status": "finished",
+      "statusName": "Finished",
+      "scheduledDate": "2026-07-29",
+      "scheduledTime": "13:00",
+      "finishedAt": "2026-07-29T14:15:00+02:00",
+      "assignees": [
+        "Sophie Wendt"
+      ],
+      "notes": "Changed batteries (4x AA). Lock and keypad work."
+    },
+    "31360996": {
+      "jobId": 31360996,
+      "listingExternalId": "LST-7304",
+      "unitResourceId": "unt-a80ad179fd0b",
+      "reservationResourceId": "rsv-4008fed7aa7f",
+      "name": "No heating, gas boiler shows F.28",
+      "department": "maintenance",
+      "status": "finished",
+      "statusName": "Finished",
+      "scheduledDate": "2026-11-12",
+      "scheduledTime": "08:00",
+      "finishedAt": "2026-11-12T12:20:00+01:00",
+      "assignees": [
+        "Haustechnik Kowalczyk"
+      ],
+      "notes": "Ignition electrode dirty, cleaned, boiler works again. The boiler is from 2009, we recommend replacing it. Offer follows by email."
+    },
+    "31906841": {
+      "jobId": 31906841,
+      "listingExternalId": "LST-7306",
+      "unitResourceId": "unt-467bd4d4d64f",
+      "reservationResourceId": null,
+      "name": "Replace the router (wifi very slow)",
+      "department": "maintenance",
+      "status": "finished",
+      "statusName": "Finished",
+      "scheduledDate": "2026-11-15",
+      "scheduledTime": "14:00",
+      "finishedAt": "2026-11-15T15:30:00+01:00",
+      "assignees": [
+        "ElektroBlitz Berlin"
+      ],
+      "notes": "Old Vodafone Station replaced by a FRITZ!Box 5590 Fiber. New network KB12-5G. 500 Mbit measured."
+    }
+  },
+  "conversations.json": {
+    "0d1477f0-1def-498a-a029-6469e8cc5aee": {
+      "id": "0d1477f0-1def-498a-a029-6469e8cc5aee",
+      "conversationId": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+      "externalId": "410839425",
+      "body": "Thank you. One heater for the whole apartment? The bedroom is under the roof and very cold.",
+      "isIncoming": true,
+      "isSeen": false,
+      "status": "sent",
+      "communicationType": "bookingcom",
+      "sentViaChannelManager": false,
+      "isAutomation": false,
+      "date": "2026-11-28T09:11:00+01:00",
+      "attachments": [],
+      "sentBy": null
+    }
+  }
+}

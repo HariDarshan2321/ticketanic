@@ -1,0 +1,77 @@
+[
+  {
+    "card_id": "lock_battery_before_arrival",
+    "version": 1,
+    "status": "approved",
+    "approved_by": "Jonas Albrecht",
+    "ts": "2026-11-27T20:00:00+01:00",
+    "yaml": "id: lock_battery_before_arrival\nversion: 1\ntrigger_rule: R1\nmatch: {lock_provider: vendor_b}\nscope: reservation\nowner_team: property_management_de\npick_person: on_call\npriority: high\nsteps:\n  - change 4xAA lock batteries before {deadline}\n  - test backup keybox code and report which one works\nguest_line: null\nescalate_when: {not_accepted_minutes: 120, to: property_management_lead}\nupdate_guest_every_minutes: null\ndone_when: [field_confirmed, battery_normal]\nclose_as: prevented\nsource: \"HOW_WE_WORK §6; kne-c0ef2ad3446e\"\n",
+    "card": {
+      "id": "lock_battery_before_arrival",
+      "version": 1,
+      "trigger_rule": "R1",
+      "match": {
+        "lock_provider": "vendor_b"
+      },
+      "scope": "reservation",
+      "owner_team": "property_management_de",
+      "pick_person": "on_call",
+      "priority": "high",
+      "steps": [
+        "change 4xAA lock batteries before {deadline}",
+        "test backup keybox code and report which one works"
+      ],
+      "guest_line": null,
+      "escalate_when": {
+        "not_accepted_minutes": 120,
+        "to": "property_management_lead"
+      },
+      "update_guest_every_minutes": null,
+      "done_when": [
+        "field_confirmed",
+        "battery_normal"
+      ],
+      "close_as": "prevented",
+      "source": "HOW_WE_WORK §6; kne-c0ef2ad3446e"
+    },
+    "summary": "If a battery smart lock is low and a guest arrives late today, the on-call property manager changes the batteries and tests the backup key. The guest is not told. Escalates to the lead after 2 hours without an answer."
+  },
+  {
+    "card_id": "heating_failure_own_boiler",
+    "version": 1,
+    "status": "draft",
+    "approved_by": null,
+    "ts": "2026-11-28T10:05:00+01:00",
+    "yaml": "id: heating_failure_own_boiler\nversion: 1\ntrigger_rule: R8\nmatch: {amenity: heating}\nscope: reservation\nowner_team: property_management_de\npick_person: on_call\npriority: urgent\nsteps:\n  - call the unit's heating technician and book the earliest visit\n  - bring an electric heater for every bedroom\n  - tell the guest the visit time\nguest_line: \"A technician is booked. We will tell you the exact time as soon as it is confirmed.\"\nescalate_when: {not_accepted_minutes: 30, to: property_management_lead}\nupdate_guest_every_minutes: 120\ndone_when: [technician_confirmed, guest_confirmed_warm]\nclose_as: closed\nsource: \"HOW_WE_WORK §7; drafted from case c-3b9f04e1d2a7\"\n",
+    "card": {
+      "id": "heating_failure_own_boiler",
+      "version": 1,
+      "trigger_rule": "R8",
+      "match": {
+        "amenity": "heating"
+      },
+      "scope": "reservation",
+      "owner_team": "property_management_de",
+      "pick_person": "on_call",
+      "priority": "urgent",
+      "steps": [
+        "call the unit's heating technician and book the earliest visit",
+        "bring an electric heater for every bedroom",
+        "tell the guest the visit time"
+      ],
+      "guest_line": "A technician is booked. We will tell you the exact time as soon as it is confirmed.",
+      "escalate_when": {
+        "not_accepted_minutes": 30,
+        "to": "property_management_lead"
+      },
+      "update_guest_every_minutes": 120,
+      "done_when": [
+        "technician_confirmed",
+        "guest_confirmed_warm"
+      ],
+      "close_as": "closed",
+      "source": "HOW_WE_WORK §7; drafted from case c-3b9f04e1d2a7"
+    },
+    "summary": "If the flat's own boiler fails during a stay, the on-call property manager books the technician and brings heaters; the guest gets an update every 2 hours."
+  }
+]

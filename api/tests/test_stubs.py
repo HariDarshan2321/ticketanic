@@ -1,0 +1,118 @@
+import json
+
+import pytest
+from fastapi.routing import APIRoute, APIWebSocketRoute
+from pydantic import TypeAdapter
+
+from app.main import ROUTERS, app
+from scripts.dump_openapi import OUT, render
+
+S02 = "c-7d1e2a90b4c3"
+
+CALLS = [
+    ("GET", "/health", None),
+    ("GET", "/radar", None),
+    ("GET", "/radar?t=2026-11-28T23:00:00%2B01:00", None),
+    ("GET", f"/cases/{S02}", None),
+    ("POST", f"/cases/{S02}/dispatch", {}),
+    ("POST", f"/cases/{S02}/escalate", {"reason": "does not answer"}),
+    ("POST", f"/cases/{S02}/close", {"reason": "batteries changed", "close_as": "prevented"}),
+    ("GET", "/sources/smart_locks.json/sml-a8eb8ee4c426", None),
+    (
+        "POST",
+        "/input",
+        {
+            "kind": "device_value",
+            "entity_id": "sml-a8eb8ee4c426",
+            "attribute": "battery",
+            "value": "60",
+        },
+    ),
+    ("GET", "/replay", None),
+    ("POST", "/replay", {"t": "2026-11-28T23:59:00+01:00"}),
+    ("POST", "/auth/login", {"username": "lena", "password": "pw"}),
+    ("POST", "/auth/verify", {"request_id": "fixture-request", "code": "123456"}),
+    ("GET", "/kb?status=pending", None),
+    ("POST", "/kb/kne-4ce8284acf81/approve", {"action": "approve", "approver": "Lena Hartmann"}),
+    ("GET", "/cards?status=draft", None),
+    (
+        "POST",
+        "/cards/heating_failure_own_boiler/approve",
+        {"action": "approve", "approver": "Jonas Albrecht"},
+    ),
+    ("POST", "/chat/rsv-3eeb36b503f1", {"text": "Any news?"}),
+    ("GET", "/voice/token", None),
+    ("POST", "/webhooks/vonage/inbound", {"message_type": "text", "text": "1"}),
+    ("POST", "/webhooks/vonage/status", {"status": "delivered"}),
+]
+
+
+def _routes() -> list[APIRoute]:
+    owned = [r for router in ROUTERS for r in router.routes]
+    return [r for r in [*owned, *app.router.routes] if isinstance(r, APIRoute)]
+
+
+def test_every_route_declares_a_response_model():
+    missing = [r.path for r in _routes() if r.response_model is None]
+    assert missing == []
+
+
+def test_every_route_is_exercised():
+    called = {(m, p.split("?")[0]) for m, p, _ in CALLS}
+    for route in _routes():
+        for method in route.methods:
+            assert any(m == method and _matches(route, p) for m, p in called), (method, route.path)
+
+
+def _matches(route: APIRoute, path: str) -> bool:
+    return route.path_regex.match(path) is not None
+
+
+@pytest.mark.parametrize(("method", "path", "body"), CALLS, ids=lambda v: str(v)[:40])
+def test_stub_returns_its_response_model(client, method, path, body):
+    response = client.request(method, path, json=body)
+    assert response.status_code == 200, response.text
+    route = next(r for r in _routes() if method in r.methods and _matches(r, path.split("?")[0]))
+    TypeAdapter(route.response_model).validate_python(response.json())
+
+
+def test_wrong_2fa_code_is_refused(client):
+    response = client.post("/auth/verify", json={"request_id": "fixture-request", "code": "000000"})
+    assert response.status_code == 401
+
+
+def test_unknown_case_is_404(client):
+    assert client.get("/cases/c-000000000000").status_code == 404
+
+
+def test_stubs_answer_501_without_fixtures(client, no_fixtures):
+    assert client.get("/radar").status_code == 501
+
+
+def test_live_socket_streams_tips(client):
+    with client.websocket_connect("/live/rsv-3eeb36b503f1") as ws:
+        assert ws.receive_json()["type"] == "mode"
+        ws.send_text(json.dumps({"type": "transcript_final", "text": "Can you book a hotel?"}))
+        assert ws.receive_json() == {
+            "type": "transcript",
+            "text": "Can you book a hotel?",
+            "tip": None,
+            "mode": None,
+        }
+        assert ws.receive_json()["type"] == "tip"
+
+
+def test_websocket_route_exists():
+    sockets = [r for router in ROUTERS for r in router.routes if isinstance(r, APIWebSocketRoute)]
+    assert [r.path for r in sockets] == ["/live/{reservation_id}"]
+
+
+def test_openapi_operations_are_typed():
+    for path, ops in app.openapi()["paths"].items():
+        for method, op in ops.items():
+            schema = op["responses"]["200"]["content"]["application/json"]["schema"]
+            assert schema, (method, path)
+
+
+def test_committed_openapi_matches_app():
+    assert OUT.read_text() == render(), "run `make openapi` and commit docs/openapi.json"

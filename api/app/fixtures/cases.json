@@ -1,0 +1,281 @@
+[
+  {
+    "case_id": "c-3b9f04e1d2a7",
+    "title": "No heating in Loft 31, family with a 2-year-old",
+    "lane": "above",
+    "scope": "reservation",
+    "scope_ids": [
+      "rsv-3eeb36b503f1"
+    ],
+    "parent_id": null,
+    "priority": "urgent",
+    "due_at": "2026-11-28T10:00:00+01:00",
+    "owner": {
+      "team": "property_management_de",
+      "person": "Sophie Wendt"
+    },
+    "card_id": null,
+    "next_step": "Call Haustechnik Kowalczyk: today 16:00 with weekend surcharge, or Monday 08:00",
+    "status": "open",
+    "city": "Berlin",
+    "building_id": "bld-650cdd7b0c00",
+    "steps": [
+      {
+        "id": "s1",
+        "text": "Call Haustechnik Kowalczyk and book the earliest visit",
+        "owner": "Sophie Wendt",
+        "state": "todo"
+      },
+      {
+        "id": "s2",
+        "text": "Bring a second electric heater for the bedroom under the roof",
+        "owner": "Sophie Wendt",
+        "state": "todo"
+      },
+      {
+        "id": "s3",
+        "text": "Tell Anna the technician time",
+        "owner": "Lena Hartmann",
+        "state": "todo"
+      }
+    ],
+    "guest_line": "A technician is booked. We will tell you the exact time as soon as it is confirmed.",
+    "escalate_at": "2026-11-28T10:30:00+01:00",
+    "evidence": [
+      {
+        "label": "Guest: one heater is not enough, bedroom very cold",
+        "source_file": "conversations.json",
+        "source_id": "0d1477f0-1def-498a-a029-6469e8cc5aee",
+        "url": null
+      },
+      {
+        "label": "Same F.28 on 12 Nov: electrode cleaned, boiler from 2009",
+        "source_file": "cleaning_and_repairs.json",
+        "source_id": "31360996",
+        "url": null
+      },
+      {
+        "label": "2 adults + 1 child, until Tue 1 Dec",
+        "source_file": "reservations.json",
+        "source_id": "rsv-3eeb36b503f1",
+        "url": null
+      },
+      {
+        "label": "Kowalczyk: weekend emergency service with surcharge",
+        "source_file": "people.json",
+        "source_id": "b70fe5232d0d2703da973a5d",
+        "url": null
+      },
+      {
+        "label": "Vaillant ecoTEC reset and error codes",
+        "source_file": "knowledge.json",
+        "source_id": "kne-0c2424dac83b",
+        "url": null
+      }
+    ],
+    "child_ids": [],
+    "history": [
+      {
+        "case_id": "c-3b9f04e1d2a7",
+        "ts": "2026-11-28T09:05:00+01:00",
+        "seq": 901,
+        "type": "opened",
+        "data": {
+          "rule": "R8",
+          "source": "unread chat"
+        },
+        "actor": "engine"
+      },
+      {
+        "case_id": "c-3b9f04e1d2a7",
+        "ts": "2026-11-28T09:05:00+01:00",
+        "seq": 902,
+        "type": "assigned",
+        "data": {
+          "team": "property_management_de",
+          "person": "Sophie Wendt"
+        },
+        "actor": "engine"
+      },
+      {
+        "case_id": "c-3b9f04e1d2a7",
+        "ts": "2026-11-28T09:06:00+01:00",
+        "seq": 903,
+        "type": "prioritised",
+        "data": {
+          "priority": "urgent",
+          "why": "child + no heating"
+        },
+        "actor": "engine"
+      }
+    ]
+  },
+  {
+    "case_id": "c-7d1e2a90b4c3",
+    "title": "23:30 tonight: Daniel may be locked out of Studio 11",
+    "lane": "below",
+    "scope": "reservation",
+    "scope_ids": [
+      "rsv-198d6c3f0eda"
+    ],
+    "parent_id": null,
+    "priority": "high",
+    "due_at": "2026-11-28T12:00:00+01:00",
+    "owner": {
+      "team": "property_management_de",
+      "person": "Sophie Wendt"
+    },
+    "card_id": "lock_battery_before_arrival",
+    "next_step": "Change the 4x AA lock batteries in Studio 11 before 22:00",
+    "status": "open",
+    "city": "Berlin",
+    "building_id": "bld-c4dd6b9eba2c",
+    "steps": [
+      {
+        "id": "s1",
+        "text": "Change the 4x AA lock batteries in Studio 11 before 22:00",
+        "owner": "Sophie Wendt",
+        "state": "todo"
+      },
+      {
+        "id": "s2",
+        "text": "Test the backup keybox code in the bike room and report which one works",
+        "owner": "Sophie Wendt",
+        "state": "todo"
+      },
+      {
+        "id": "s3",
+        "text": "Fix the knowledge entry so both sources show the working code",
+        "owner": "Sophie Wendt",
+        "state": "todo"
+      }
+    ],
+    "guest_line": null,
+    "escalate_at": "2026-11-28T12:00:00+01:00",
+    "evidence": [
+      {
+        "label": "Lock battery 9% (vendor_b, 4x AA)",
+        "source_file": "smart_locks.json",
+        "source_id": "sml-a8eb8ee4c426",
+        "url": null
+      },
+      {
+        "label": "Arrival today about 23:30, self check-in",
+        "source_file": "reservations.json",
+        "source_id": "rsv-198d6c3f0eda",
+        "url": null
+      },
+      {
+        "label": "Night: one person on the phone (Marek), nobody on site",
+        "source_file": "people.json",
+        "source_id": "17f8847be6bf83c9f64c669a",
+        "url": null
+      },
+      {
+        "label": "Backup keybox code in KB ends in 37",
+        "source_file": "knowledge.json",
+        "source_id": "kne-c0ef2ad3446e",
+        "url": null
+      },
+      {
+        "label": "Backup keybox code in unit notes ends in 80 ('changed 10/2026?')",
+        "source_file": "units.json",
+        "source_id": "unt-04d1cfc2733a",
+        "url": null
+      },
+      {
+        "label": "Last battery change 29 Jul 2026",
+        "source_file": "cleaning_and_repairs.json",
+        "source_id": "31917320",
+        "url": null
+      }
+    ],
+    "child_ids": [],
+    "history": [
+      {
+        "case_id": "c-7d1e2a90b4c3",
+        "ts": "2026-11-28T10:00:00+01:00",
+        "seq": 1001,
+        "type": "opened",
+        "data": {
+          "rule": "R1",
+          "hits": [
+            "R1",
+            "R2"
+          ]
+        },
+        "actor": "engine"
+      },
+      {
+        "case_id": "c-7d1e2a90b4c3",
+        "ts": "2026-11-28T10:00:00+01:00",
+        "seq": 1002,
+        "type": "assigned",
+        "data": {
+          "team": "property_management_de",
+          "person": "Sophie Wendt",
+          "why": "on call Sat 28.11."
+        },
+        "actor": "engine"
+      }
+    ]
+  },
+  {
+    "case_id": "c-a41c7f8e0b52",
+    "title": "Kanalblick 1.2: knowledge says Vodafone Station, router was replaced",
+    "lane": "below",
+    "scope": "unit",
+    "scope_ids": [
+      "unt-467bd4d4d64f"
+    ],
+    "parent_id": null,
+    "priority": "medium",
+    "due_at": "2026-11-28T18:00:00+01:00",
+    "owner": {
+      "team": "guest_comm_de_at",
+      "person": "Lena Hartmann"
+    },
+    "card_id": null,
+    "next_step": "Approve the drafted knowledge fix (FRITZ!Box 5590, network KB12-5G)",
+    "status": "open",
+    "city": "Berlin",
+    "building_id": "bld-51c890fc63a9",
+    "steps": [
+      {
+        "id": "s1",
+        "text": "Approve the drafted knowledge fix",
+        "owner": "Lena Hartmann",
+        "state": "todo"
+      }
+    ],
+    "guest_line": null,
+    "escalate_at": null,
+    "evidence": [
+      {
+        "label": "KB: router Vodafone Station, network Kanalblick-12",
+        "source_file": "knowledge.json",
+        "source_id": "kne-4ce8284acf81",
+        "url": null
+      },
+      {
+        "label": "Repair 15 Nov: replaced by FRITZ!Box 5590, network KB12-5G",
+        "source_file": "cleaning_and_repairs.json",
+        "source_id": "31906841",
+        "url": null
+      }
+    ],
+    "child_ids": [],
+    "history": [
+      {
+        "case_id": "c-a41c7f8e0b52",
+        "ts": "2026-11-28T10:00:00+01:00",
+        "seq": 1003,
+        "type": "opened",
+        "data": {
+          "rule": "R2"
+        },
+        "actor": "engine"
+      }
+    ]
+  }
+]

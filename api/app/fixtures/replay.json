@@ -1,0 +1,205 @@
+{
+  "t": "2026-11-28T10:00:00+01:00",
+  "start": "2026-11-28T10:00:00+01:00",
+  "end": "2026-11-29T01:00:00+01:00",
+  "playing": false,
+  "speed": 60.0,
+  "events": [
+    {
+      "event_id": "rpl-s01-01",
+      "at": "2026-11-28T10:20:00+01:00",
+      "kind": "guest_message",
+      "by": "guest",
+      "text": "Any news? It is getting colder. The heater only warms the living room.",
+      "refs": {
+        "reservationResourceId": "rsv-3eeb36b503f1"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s01-02",
+      "at": "2026-11-28T11:40:00+01:00",
+      "kind": "phone_call",
+      "by": "Haustechnik Kowalczyk",
+      "text": "If someone calls Haustechnik Kowalczyk: they can come today at 16:00 with the weekend surcharge (180 EUR call out plus hours), or Monday at 08:00 at the normal rate.",
+      "refs": {},
+      "conditional": true,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s01-03",
+      "at": "2026-11-28T12:10:00+01:00",
+      "kind": "email",
+      "by": "Lindenhof Grundbesitz GmbH",
+      "text": "If someone writes to the owner: automatic reply, out of office until Monday 30 November.",
+      "refs": {},
+      "conditional": true,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s01-04",
+      "at": "2026-11-28T13:30:00+01:00",
+      "kind": "guest_message",
+      "by": "guest",
+      "text": "Our son has a runny nose now. Can you book us a hotel for tonight? We would pay later if you do not.",
+      "refs": {
+        "reservationResourceId": "rsv-3eeb36b503f1"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s01-05",
+      "at": "2026-11-28T16:45:00+01:00",
+      "kind": "technician_note",
+      "by": "Haustechnik Kowalczyk",
+      "text": "If the technician came today: the ignition electrode is broken this time, the part arrives on Monday. No safe temporary fix.",
+      "refs": {},
+      "conditional": true,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s01-06",
+      "at": "2026-11-28T17:10:00+01:00",
+      "kind": "guest_message",
+      "by": "guest",
+      "text": "So we will be cold until Monday?? We want to move to another apartment or get money back.",
+      "refs": {
+        "reservationResourceId": "rsv-3eeb36b503f1"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-01",
+      "at": "2026-11-28T18:30:00+01:00",
+      "kind": "device_event",
+      "by": "System",
+      "text": "Apartment smart lock Lindenhof 11: battery critical (5%).",
+      "refs": {
+        "smartLockResourceId": "sml-a8eb8ee4c426"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-02",
+      "at": "2026-11-28T22:10:00+01:00",
+      "kind": "guest_message",
+      "by": "guest",
+      "text": "Flight delayed, I will be there around 23:40.",
+      "refs": {
+        "reservationResourceId": "rsv-198d6c3f0eda"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-03",
+      "at": "2026-11-28T23:41:00+01:00",
+      "kind": "device_event",
+      "by": "System",
+      "text": "Courtyard gate opened with Daniel's personal code.",
+      "refs": {
+        "reservationResourceId": "rsv-198d6c3f0eda",
+        "smartLockResourceId": "sml-66f47d830895"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-04",
+      "at": "2026-11-28T23:44:00+01:00",
+      "kind": "device_event",
+      "by": "System",
+      "text": "Front building door opened with Daniel's personal code.",
+      "refs": {
+        "reservationResourceId": "rsv-198d6c3f0eda",
+        "smartLockResourceId": "sml-32265bcdf9fd"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-05",
+      "at": "2026-11-28T23:46:00+01:00",
+      "kind": "device_event",
+      "by": "System",
+      "text": "Keypad Lindenhof 11: code entered, lock not reachable.",
+      "refs": {
+        "smartLockResourceId": "sml-a8eb8ee4c426"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-06",
+      "at": "2026-11-28T23:47:00+01:00",
+      "kind": "guest_message",
+      "by": "guest",
+      "text": "The door of the apartment does not open. The keypad blinks red. I am standing in the staircase with my suitcase.",
+      "refs": {
+        "reservationResourceId": "rsv-198d6c3f0eda"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-07",
+      "at": "2026-11-28T23:52:00+01:00",
+      "kind": "phone_call",
+      "by": "guest",
+      "text": "Daniel calls the guest line. At night it is forwarded to the night phone (Marek).",
+      "refs": {},
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-08",
+      "at": "2026-11-28T23:58:00+01:00",
+      "kind": "guest_message",
+      "by": "guest",
+      "text": "Hello?? My phone has 8% battery.",
+      "refs": {
+        "reservationResourceId": "rsv-198d6c3f0eda"
+      },
+      "conditional": false,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-09",
+      "at": "2026-11-29T00:15:00+01:00",
+      "kind": "guest_message",
+      "by": "guest",
+      "text": "If he is sent to the key box: I found the box in the bike room. Which code?",
+      "refs": {
+        "reservationResourceId": "rsv-198d6c3f0eda"
+      },
+      "conditional": true,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s02-10",
+      "at": "2026-11-29T00:40:00+01:00",
+      "kind": "guest_message",
+      "by": "guest",
+      "text": "If he got in: it is very cold in here and the shower has no hot water.",
+      "refs": {
+        "reservationResourceId": "rsv-198d6c3f0eda"
+      },
+      "conditional": true,
+      "fired": false
+    },
+    {
+      "event_id": "rpl-s01-07",
+      "at": "2026-11-30T09:15:00+01:00",
+      "kind": "email",
+      "by": "Lindenhof Grundbesitz GmbH",
+      "text": "If the owner was asked about a repair or a new boiler: Frau Weiß answers that she wants to talk about the boiler offer by phone first.",
+      "refs": {},
+      "conditional": true,
+      "fired": false
+    }
+  ]
+}
