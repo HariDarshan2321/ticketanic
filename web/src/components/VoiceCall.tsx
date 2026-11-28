@@ -33,6 +33,7 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
   const stream = useRef<MediaStream | null>(null);
   const out = useRef<AudioContext | null>(null);
   const playAt = useRef(0);
+  const replyOpen = useRef(false);
 
   useEffect(() => () => hangUp(), []);
 
@@ -57,11 +58,24 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
         break;
       case "transcript":
         setPartial("");
+        replyOpen.current = false;
         if (m.text) setTurns((t) => [...t, { from: "guest", text: m.text! }]);
         break;
-      case "agent_text":
+      case "agent_text": {
+        const text = m.text;
+        if (!text) break;
+        const merge = replyOpen.current;
+        replyOpen.current = true;
+        setTurns((t) =>
+          merge && t.at(-1)?.from === "agent"
+            ? [...t.slice(0, -1), { from: "agent", text: `${t.at(-1)!.text} ${text}` }]
+            : [...t, { from: "agent", text }],
+        );
+        break;
+      }
       case "agent_reply":
-        if (m.text) setTurns((t) => [...t, { from: "agent", text: m.text! }]);
+        // Repeats the agent_text sentences already shown; it only closes the reply bubble.
+        replyOpen.current = false;
         break;
       case "agent_audio":
         if (m.audio) play(m.audio, m.sample_rate ?? 24000);
@@ -86,12 +100,14 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
     const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     stream.current = media;
     const node = new AudioWorkletNode(ctx, "pcm16");
-    node.port.onmessage = (e) => socket.readyState === WebSocket.OPEN && socket.send(e.data);
+    node.port.onmessage = (e) => ws.current === socket && socket.readyState === WebSocket.OPEN && socket.send(e.data);
     ctx.createMediaStreamSource(media).connect(node);
   }
 
   async function call() {
+    if (ws.current) return; // one socket per call: a double click must not open a second session
     setStatus("connecting");
+    replyOpen.current = false;
     out.current ??= new AudioContext();
     setError(null);
     setHandover(null);
@@ -99,13 +115,19 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
     try {
       const socket = new WebSocket(liveSocketUrl(reservationId, undefined, { mode: "auto", lang: "en", token: guestToken }));
       ws.current = socket;
-      socket.onmessage = (e) => onMessage(JSON.parse(e.data));
-      socket.onclose = () => setStatus((s) => (s === "error" ? s : "ended"));
+      socket.onmessage = (e) => ws.current === socket && onMessage(JSON.parse(e.data));
+      socket.onclose = () => {
+        if (ws.current !== socket) return;
+        ws.current = null;
+        setStatus((s) => (s === "error" ? s : "ended"));
+      };
       socket.onerror = () => {
+        if (ws.current !== socket) return;
         setError("The call could not connect.");
         setStatus("error");
       };
       socket.onopen = async () => {
+        if (ws.current !== socket) return socket.close();
         try {
           setStatus("live");
           await startMic(socket);

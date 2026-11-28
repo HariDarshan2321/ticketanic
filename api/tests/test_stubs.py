@@ -51,6 +51,7 @@ CALLS = [
     ("POST", f"/guest-links/{ANNA}", None),
     ("GET", f"/g/{GUEST}", None),
     ("GET", f"/g/{GUEST}/cases/c-3b9f04e1d2a7", None),
+    ("POST", "/ops/assistant", {"text": "list urgent cases"}),
     ("POST", "/webhooks/vonage/inbound", {"message_type": "text", "text": "1"}),
     ("POST", "/webhooks/vonage/status", {"status": "delivered"}),
 ]
@@ -113,7 +114,7 @@ def test_live_socket_starts_with_mode(client):
 
 def test_websocket_route_exists():
     sockets = [r for router in ROUTERS for r in router.routes if isinstance(r, APIWebSocketRoute)]
-    assert [r.path for r in sockets] == ["/live/{reservation_id}"]
+    assert [r.path for r in sockets] == ["/live/{reservation_id}", "/ops/assistant/live"]
 
 
 def test_openapi_operations_are_typed():

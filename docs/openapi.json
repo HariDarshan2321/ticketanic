@@ -1475,6 +1475,65 @@
         }
       }
     },
+    "/ops/assistant": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Assistant Turn",
+        "operationId": "assistant_turn_ops_assistant_post",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsTurnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsTurnResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/webhooks/vonage/inbound": {
       "post": {
         "tags": [
@@ -3140,6 +3199,211 @@
         ],
         "title": "Message"
       },
+      "OpsPending": {
+        "additionalProperties": false,
+        "description": "A write the assistant wants to run; executes only after an explicit yes.",
+        "properties": {
+          "tool": {
+            "enum": [
+              "list_cases",
+              "get_case",
+              "who_is_on_call",
+              "search_kb",
+              "assign_owner",
+              "dispatch",
+              "escalate",
+              "add_note",
+              "close_case",
+              "approve_kb_fix"
+            ],
+            "title": "Tool",
+            "type": "string"
+          },
+          "args": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Args",
+            "type": "object"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Case Id"
+          }
+        },
+        "required": [
+          "tool",
+          "args",
+          "prompt"
+        ],
+        "title": "OpsPending",
+        "type": "object"
+      },
+      "OpsToolCall": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "enum": [
+              "list_cases",
+              "get_case",
+              "who_is_on_call",
+              "search_kb",
+              "assign_owner",
+              "dispatch",
+              "escalate",
+              "add_note",
+              "close_case",
+              "approve_kb_fix"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "label": {
+            "description": "Short human chip text, e.g. 'Dispatched Sophie Wendt'.",
+            "title": "Label",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "write": {
+            "default": false,
+            "title": "Write",
+            "type": "boolean"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Case Id"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "ok"
+        ],
+        "title": "OpsToolCall",
+        "type": "object"
+      },
+      "OpsTurnRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Text",
+            "default": ""
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "confirm": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm",
+            "description": "Answer to the pending write: true runs it, false cancels it."
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id",
+            "description": "Case the staff member has open."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OpsTurnRequest"
+      },
+      "OpsTurnResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "conversation_id": {
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "reply": {
+            "title": "Reply",
+            "type": "string"
+          },
+          "tool_calls": {
+            "items": {
+              "$ref": "#/components/schemas/OpsToolCall"
+            },
+            "title": "Tool Calls",
+            "type": "array"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpsPending"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "case_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Case Ids",
+            "type": "array"
+          },
+          "latency_ms": {
+            "title": "Latency Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "reply",
+          "tool_calls",
+          "latency_ms"
+        ],
+        "title": "OpsTurnResponse",
+        "type": "object"
+      },
       "Owner": {
         "properties": {
           "team": {
@@ -3759,6 +4023,133 @@
           "ts"
         ],
         "title": "LiveTip",
+        "type": "object"
+      },
+      "OpsLiveClientMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "text",
+              "transcript_final",
+              "confirm",
+              "cancel"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Text"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Case Id"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "OpsLiveClientMessage",
+        "type": "object"
+      },
+      "OpsLiveServerMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "ready",
+              "transcript_partial",
+              "transcript",
+              "turn",
+              "audio",
+              "error"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Text"
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpsTurnResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Base64 PCM16 mono.",
+            "title": "Audio"
+          },
+          "sample_rate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sample Rate"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Latency Ms"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "OpsLiveServerMessage",
         "type": "object"
       }
     }

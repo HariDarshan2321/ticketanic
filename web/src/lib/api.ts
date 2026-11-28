@@ -12,6 +12,11 @@ export type ReplayState = Schemas["ReplayState"];
 export type LiveTip = Schemas["LiveTip"];
 export type LiveServerMessage = Schemas["LiveServerMessage"];
 export type LiveClientMessage = Schemas["LiveClientMessage"];
+export type OpsTurnResponse = Schemas["OpsTurnResponse"];
+export type OpsToolCall = Schemas["OpsToolCall"];
+export type OpsPending = Schemas["OpsPending"];
+export type OpsLiveServerMessage = Schemas["OpsLiveServerMessage"];
+export type OpsLiveClientMessage = Schemas["OpsLiveClientMessage"];
 
 /** The browser goes through the /api rewrite so the session cookie stays first-party. */
 export const browserApi = createClient<paths>({ baseUrl: "/api", credentials: "same-origin" });
@@ -32,6 +37,10 @@ export const liveSocketUrl = (reservationId: string, ticket?: string, query: Rec
   const params = new URLSearchParams(ticket ? { ...query, ticket } : query).toString();
   return `${process.env.NEXT_PUBLIC_API_WS_URL ?? "ws://localhost:8000"}/live/${reservationId}${params ? `?${params}` : ""}`;
 };
+
+export const opsSocketUrl = (ticket: string, conversationId?: string) =>
+  `${process.env.NEXT_PUBLIC_API_WS_URL ?? "ws://localhost:8000"}/ops/assistant/live?ticket=${encodeURIComponent(ticket)}` +
+  (conversationId ? `&conversation_id=${encodeURIComponent(conversationId)}` : "");
 
 export async function unwrap<T>(
   call: Promise<{ data?: T; error?: unknown; response: Response }>,

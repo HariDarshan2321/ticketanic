@@ -383,9 +383,14 @@ class GuestAgent:
             summary=summary,
         )
 
+    def _case_told(self) -> bool:
+        return any(t.role == "agent" for t in self.history)
+
     async def _guarded_stream(self, ctx: AgentContext, state: _TurnState) -> AsyncIterator[str]:
         request = LLMRequest(
-            system=system_prompt(ctx, self.lang(ctx)), history=list(self.history), context=ctx
+            system=system_prompt(ctx, self.lang(ctx), case_told=self._case_told()),
+            history=list(self.history),
+            context=ctx,
         )
         lang = self.lang(ctx)
         try:
@@ -452,7 +457,15 @@ async def sentences(tokens: AsyncIterator[str]) -> AsyncIterator[str]:
         yield tail
 
 
-def system_prompt(ctx: AgentContext, reply_language: str | None = None) -> str:
+ONCE_TOLD = (
+    " You already told the guest the case status on this call: do not repeat it; answer only "
+    "what they ask now, or greet back in one short sentence."
+)
+
+
+def system_prompt(
+    ctx: AgentContext, reply_language: str | None = None, case_told: bool = False
+) -> str:
     facts = {
         "guest": ctx.guest_name,
         "language": ctx.language,
@@ -477,5 +490,5 @@ def system_prompt(ctx: AgentContext, reply_language: str | None = None) -> str:
         "Say what is being done next, from the case. Never say door or keybox codes, money "
         "amounts, refunds or promises, and never a time that is not in the data. "
         f"If the guest wants money, a move or a hotel, or you are unsure, reply exactly "
-        f"'{HANDOVER_MARKER} <reason>'.\nDATA: {data}"
+        f"'{HANDOVER_MARKER} <reason>'.{ONCE_TOLD if case_told else ''}\nDATA: {data}"
     )

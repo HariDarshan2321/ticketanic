@@ -48,6 +48,14 @@ from app.contracts.common import Evidence
 from app.contracts.events import Event, EventKind, Fact
 from app.contracts.knowledge import KBFix, KBRevision
 from app.contracts.live import LiveClientMessage, LiveMode, LiveServerMessage, LiveTip, Message
+from app.contracts.ops import (
+    OpsLiveClientMessage,
+    OpsLiveServerMessage,
+    OpsPending,
+    OpsToolCall,
+    OpsTurnRequest,
+    OpsTurnResponse,
+)
 
 __all__ = [
     "ApprovalRequest",
@@ -89,6 +97,12 @@ __all__ = [
     "LoginResponse",
     "LogoutResponse",
     "Message",
+    "OpsLiveClientMessage",
+    "OpsLiveServerMessage",
+    "OpsPending",
+    "OpsToolCall",
+    "OpsTurnRequest",
+    "OpsTurnResponse",
     "Owner",
     "Priority",
     "RadarResponse",

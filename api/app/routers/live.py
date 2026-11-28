@@ -24,6 +24,7 @@ log = logging.getLogger("ticketanic.live")
 
 TIP_DEBOUNCE_S = 1.0
 BARGE_IN_WORDS = 3
+DUPLICATE_FINAL_S = 3.0
 POLICY_VIOLATION = 1008
 TRY_AGAIN_LATER = 1013
 
@@ -57,6 +58,7 @@ class LiveSession:
         self._reply: asyncio.Task[None] | None = None
         self._tips: asyncio.Task[None] | None = None
         self._sent_tips: set[tuple[str, str]] = set()
+        self._last_final: tuple[str, float] | None = None
 
     async def send(self, **fields: object) -> None:
         message = LiveServerMessage.model_validate(fields).model_dump(
@@ -81,7 +83,7 @@ class LiveSession:
         self.partial = ""
         self.last_word_at = None
         text = text.strip()
-        if not text:
+        if not text or self._is_duplicate(text):
             return
         self.transcript.append(text)
         await self.send(type="transcript", text=text)
@@ -91,6 +93,13 @@ class LiveSession:
             self._reply = asyncio.create_task(self._answer(text, stopped))
         else:
             self._schedule_tips(0)
+
+    def _is_duplicate(self, text: str) -> bool:
+        # STT can end one utterance twice (VAD flush + late segment); answer it once.
+        key, now = text.casefold(), time.perf_counter()
+        last = self._last_final
+        self._last_final = (key, now)
+        return last is not None and last[0] == key and now - last[1] < DUPLICATE_FINAL_S
 
     async def set_mode(self, mode: LiveMode) -> None:
         self.mode = mode
