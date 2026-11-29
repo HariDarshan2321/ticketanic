@@ -53,7 +53,8 @@ SELECT
   toUnixTimestamp64Milli(minIf(ts, type = 'closed')) AS fixed_ms,
   toUnixTimestamp64Milli(minIf(ts, type = 'guest_told')) AS told_ms,
   argMaxIf(JSONExtractString(data, 'close_as'), (ts, seq), type = 'closed') AS close_as,
-  argMinIf(JSONExtractString(data, 'card_id'), (ts, seq), type = 'opened') AS card_id
+  argMinIf(JSONExtractString(data, 'card_id'), (ts, seq), type = 'opened') AS card_id,
+  argMinIf(JSONExtractString(data, 'lane'), (ts, seq), type = 'opened') AS lane
 FROM case_events WHERE ts <= {t:DateTime64(3)}
 GROUP BY case_id HAVING countIf(type = 'opened') > 0
 """
@@ -67,6 +68,7 @@ class CaseTimes:
     fixed: datetime | None
     told: datetime | None
     status: str
+    lane: str = "below"
 
 
 def _minutes(start: datetime, end: datetime | None) -> float | None:
@@ -86,8 +88,10 @@ def _same_day(case: CaseTimes) -> bool:
 
 def summarise(cases: list[CaseTimes], as_of: datetime) -> CaseFlowMetrics:
     status = Counter(c.status for c in cases)
-    finished = status["closed"] + status["prevented"]
-    same_day = sum(_same_day(c) for c in cases)
+    reported = [c for c in cases if c.lane == "above"]
+    reported_fixed = [c for c in reported if c.status == "closed"]
+    same_day = sum(_same_day(c) for c in reported_fixed)
+    below = [c for c in cases if c.lane != "above"]
     by_card = Counter(c.card_id for c in cases)
     return CaseFlowMetrics(
         as_of=as_of,
@@ -97,8 +101,12 @@ def summarise(cases: list[CaseTimes], as_of: datetime) -> CaseFlowMetrics:
         guest_told=sum(c.told is not None for c in cases),
         median_minutes_to_owner=_median(_minutes(c.signal, c.owner) for c in cases),
         median_minutes_to_fixed=_median(_minutes(c.signal, c.fixed) for c in cases),
-        fixed_same_day=same_day,
-        fixed_same_day_pct=round(100 * same_day / finished, 1) if finished else None,
+        reported_total=len(reported),
+        reported_same_day=same_day,
+        reported_same_day_pct=round(100 * same_day / len(reported), 1) if reported else None,
+        median_minutes_report_to_fix=_median(_minutes(c.signal, c.fixed) for c in reported_fixed),
+        prevented_below_water=sum(c.status == "prevented" for c in below),
+        below_water_open=sum(c.status == "open" for c in below),
         by_card=[CardCount(card_id=k, cases=n) for k, n in by_card.most_common()],
     )
 
@@ -119,6 +127,7 @@ def _fixture_flow() -> CaseFlowMetrics:
                 fixed=first.get("closed"),
                 told=first.get("guest_told"),
                 status=case.status,
+                lane=case.lane,
             )
         )
     return summarise(times, state.t)
@@ -142,6 +151,7 @@ def _real_flow() -> CaseFlowMetrics:
             fixed=_ms(r["fixed_ms"]),
             told=_ms(r["told_ms"]),
             status=(r["close_as"] or "closed") if r["fixed_ms"] else "open",
+            lane=r["lane"] or "below",
         )
         for r in clock.store.query(CASE_TIMES_SQL, {"t": at})
     ]

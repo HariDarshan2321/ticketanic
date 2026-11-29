@@ -48,21 +48,31 @@ function Headline({ metrics, open, now }: { metrics: OpsMetrics; open: CaseSumma
     if (overdue.includes(c)) row.late += 1;
     byTeam.set(c.owner.team, row);
   }
-  const pct = cases.fixed_same_day_pct;
+  const pct = cases.reported_same_day_pct;
   return (
     <section aria-label="At a glance" className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-card bg-brand p-5 text-brand-ink">
-          <div className="font-mono text-xs tracking-wide uppercase">Fixed same day</div>
+          <div className="font-mono text-xs tracking-wide uppercase">Reported → fixed same day</div>
           <div className="mt-2 font-display text-5xl font-medium tabular-nums">{pct === null ? "–" : `${pct}%`}</div>
           <div className="mt-1 text-sm">
-            {cases.fixed_same_day} of {cases.closed + cases.prevented} fixed cases
+            {cases.reported_same_day} of {cases.reported_total} guest-reported cases
           </div>
         </div>
         <div className={`rounded-card p-5 ${overdue.length ? "bg-urgent-soft text-urgent" : "bg-surface"}`}>
           <div className="font-mono text-xs tracking-wide uppercase">Overdue now</div>
           <div className="mt-2 font-display text-5xl font-medium tabular-nums">{overdue.length}</div>
           <div className="mt-1 text-sm">{overdue.length ? `of ${open.length} open cases` : `Nothing late, ${open.length} open`}</div>
+        </div>
+        <div className="card">
+          <div className="eyebrow">Prevented before the guest noticed</div>
+          <div className="mt-2 font-display text-3xl font-medium tabular-nums">{cases.prevented_below_water}</div>
+          <div className="mt-1 text-sm">{cases.below_water_open} below-water cases still open</div>
+        </div>
+        <div className="card">
+          <div className="eyebrow">Median report → fix</div>
+          <div className="mt-2 font-display text-3xl font-medium tabular-nums">{minutes(cases.median_minutes_report_to_fix)}</div>
+          <div className="mt-1 text-sm">Guest-reported cases, in replay time</div>
         </div>
       </div>
       {byTeam.size > 0 && (
