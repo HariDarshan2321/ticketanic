@@ -17,9 +17,12 @@ class _InlineThread:
 def _start_app(monkeypatch, use_fixtures: str):
     monkeypatch.setenv("USE_FIXTURES", use_fixtures)
     get_settings.cache_clear()
-    with patch("app.main._warm_engine") as warm, patch("app.main.threading.Thread", _InlineThread):
-        with TestClient(app):
-            pass
+    with (
+        patch("app.main._warm_engine") as warm,
+        patch("app.main.threading.Thread", _InlineThread),
+        TestClient(app),
+    ):
+        pass
     get_settings.cache_clear()
     return warm
 

@@ -2,8 +2,6 @@
 
 import json
 import logging
-
-import logging
 import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -67,7 +65,6 @@ def configure_logging() -> None:
 
 configure_logging()
 VERSION = health.VERSION
-
 
 
 def _warm_engine() -> None:

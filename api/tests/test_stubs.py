@@ -8,7 +8,11 @@ from scripts.dump_openapi import OUT, render
 
 S02 = "c-7d1e2a90b4c3"
 ANNA = "rsv-3eeb36b503f1"
-GUEST = guest_link.sign(ANNA, 4_102_444_800)
+GUEST = "{guest}"
+
+
+def _guest_token() -> str:
+    return guest_link.sign(ANNA, 4_102_444_800)
 # Multipart upload and binary photo routes; covered in tests/agent/test_guest_link.py.
 NON_JSON_ROUTES = {("POST", "/g/{token}/report"), ("GET", "/guest-photos/{photo_id}")}
 
@@ -83,6 +87,7 @@ def _matches(route: APIRoute, path: str) -> bool:
 
 @pytest.mark.parametrize(("method", "path", "body"), CALLS, ids=lambda v: str(v)[:40])
 def test_stub_returns_its_response_model(client, method, path, body):
+    path = path.replace(GUEST, _guest_token())
     response = client.request(method, path, json=body)
     assert response.status_code == 200, response.text
     route = next(r for r in _routes() if method in r.methods and _matches(r, path.split("?")[0]))
@@ -110,7 +115,7 @@ def test_stubs_answer_501_without_fixtures(no_fixtures):
 
 
 def test_live_socket_starts_with_mode(client):
-    with client.websocket_connect(f"/live/{ANNA}?token={GUEST}") as ws:
+    with client.websocket_connect(f"/live/{ANNA}?token={_guest_token()}") as ws:
         assert ws.receive_json()["type"] == "mode"
 
 
