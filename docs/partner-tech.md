@@ -59,3 +59,15 @@ Docs used:
 - **TTS:** `wss://api.gradium.ai/api/speech/tts`, `setup` with `voice_id` and `output_format: pcm`, then one `text` message per guarded sentence, `<flush>` after the first sentence and at the end, then `end_of_stream`; `audio` chunks (base64) stream back and go to the browser as `agent_audio`. Docs: https://docs.gradium.ai/api-reference/endpoint/tts-websocket, https://docs.gradium.ai/guides/recipes/llm-to-tts
 - **Config:** `GRADIUM_API_KEY` (server only), `GRADIUM_VOICE_ID`, `GRADIUM_VOICE_IDS` (JSON map per language), `GRADIUM_STT_DELAY_IN_FRAMES`. `FALLBACK=true` forces mocks.
 - Pattern from Gradium's open-source gradbot (https://github.com/gradium-ai/gradbot): VAD-driven turn taking, barge-in stops TTS, LLM stays swappable.
+
+## Integrations (channels and language)
+
+| Channel | Audience | Config | Off when |
+|---|---|---|---|
+| WhatsApp (Vonage) | field team, text in their language (en, de, sw; English fallback) | `VONAGE_*`, `DISPATCH_PHONES` | `VONAGE_MOCK=true` |
+| Slack incoming webhook | ops team, Block Kit card with a link to the case | `SLACK_WEBHOOK_URL` | empty |
+| Signed HTTPS webhook (ticket hub, Teams, Zapier) | any system | `OUTBOUND_WEBHOOK_URL`, `OUTBOUND_WEBHOOK_SECRET` | empty |
+
+Slack and the webhook fire on case opened (urgent/high), escalated and closed. Both need `https://`, time out after 3 s, log failures without the payload and never block the case flow. The webhook body is JSON; `X-Ticketanic-Signature: sha256=<hex>` is HMAC-SHA256 of the raw body with the secret. Door codes are masked. Email is not built (no mail provider in the stack).
+
+Staff see the guest's last message with an English translation ("Translated from <language>") via Gemini; English messages are not translated, and without Gemini or a recording the original shows alone.
