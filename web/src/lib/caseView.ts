@@ -8,6 +8,10 @@ export function dispatchedTo(history: HistoryEvent[], owner: { team: string; per
   return typeof to === "string" && to ? to : ownerName(owner);
 }
 
+export function fixReportedTitle(by: string | null | undefined): string | null {
+  return by ? `Fix reported by ${by} — verify` : null;
+}
+
 export function finishedBanner(status: string, history: HistoryEvent[]): { title: string; by: string } | null {
   if (status === "open") return null;
   const closed = history.findLast((e) => e.type === "closed");

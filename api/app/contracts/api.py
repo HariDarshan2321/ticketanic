@@ -75,6 +75,10 @@ class CloseRequest(Contract):
     close_as: Literal["prevented", "closed"] = "closed"
 
 
+class VerifyFixRequest(Contract):
+    guest_informed: bool = Field(default=False, description="Staff told the guest the guest line.")
+
+
 class SourceRecord(Contract):
     file: str
     id: str

@@ -1,4 +1,4 @@
-"""Staff and field actions on a case (E7, E8): dispatch, accept, step done, escalate, close.
+"""Staff and field actions on a case (E7, E8): dispatch, accept, step done, escalate, verify, close.
 
 Every action appends case_events at replay time; nothing is updated in place.
 """
@@ -222,6 +222,22 @@ def close(store: Store, case_id: str, t: datetime, reason: str, close_as: str, a
     return closed
 
 
+def verify(
+    store: Store, case_id: str, t: datetime, guest_informed: bool, actor: str = "staff"
+) -> Case:
+    case = case_at(store, case_id, t)
+    if case.status != "open":
+        raise ActionError("case is not open")
+    if case.fix_reported_by is None:
+        raise ActionError("no fix reported yet")
+    told = any(e.type == "guest_told" for e in case.history)
+    if guest_informed and case.guest_line and not told:
+        _append(store, case_id, t, "guest_told", {"text": case.guest_line, "by": actor}, actor)
+    card = next((c for c in approved_cards() if c.id == case.card_id), None)
+    close_as = card.close_as if card else "closed"
+    return close(store, case_id, t, "fix verified by staff", close_as, actor)
+
+
 def assign(store: Store, case_id: str, t: datetime, person: str, team: str, actor: str) -> Case:
     case = case_at(store, case_id, t)
     if case.status != "open":
@@ -354,17 +370,7 @@ def apply_field_event(store: Store, event: Event, t: datetime) -> str | None:
         )
     remaining = [s for s in case.steps if s.state != "done" and s.id not in mine]
     if not remaining:
-        card = next((c for c in approved_cards() if c.id == case.card_id), None)
-        close_as = card.close_as if card else "closed"
-        _append(
-            store,
-            case.case_id,
-            t,
-            "closed",
-            {"reason": "field confirmed all steps done", "close_as": close_as, "by": actor},
-            actor,
-        )
-        notify_case(case_at(store, case.case_id, t), "closed", "field confirmed all steps done")
+        _append(store, case.case_id, t, "fix_reported", {"by": person or actor}, actor)
     return case.case_id
 
 

@@ -10,7 +10,7 @@ import { GuestLinkQr } from "@/components/GuestLinkQr";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { unwrap } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
-import { finishedBanner } from "@/lib/caseView";
+import { finishedBanner, fixReportedTitle } from "@/lib/caseView";
 import { berlinTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     return <ApiError error={error} />;
   }
   const banner = finishedBanner(item.status, item.history);
+  const reported = item.status === "open" ? fixReportedTitle(item.fix_reported_by) : null;
   const reservationId =item.scope === "reservation" ? item.scope_ids[0] : undefined;
   return (
     <div className="space-y-10">
@@ -50,11 +51,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         <div className="space-y-10">
           <section className="rounded-card bg-brand p-5 text-brand-ink sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tracking-wide uppercase">
-              <span>{banner ? "Status" : "Next step"}</span>
+              <span>{banner || reported ? "Status" : "Next step"}</span>
               {!banner && item.due_at && <span className="tabular-nums">Due {berlinTime(item.due_at)}</span>}
             </div>
             <p className="mt-2 font-display text-xl leading-snug font-medium sm:text-2xl">
-              {banner ? banner.title : (item.next_step ?? "No next step yet")}
+              {banner ? banner.title : (reported ?? item.next_step ?? "No next step yet")}
             </p>
             {banner?.by && <p className="mt-1 font-mono text-xs">{banner.by}</p>}
             <div data-hl="owner" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-brand-ink/15 pt-4">
@@ -65,7 +66,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             </div>
           </section>
 
-          <CaseActions caseId={item.case_id} finished={banner !== null} />
+          <CaseActions caseId={item.case_id} finished={banner !== null} fixReported={reported !== null} />
 
           <section>
             <SectionTitle title="Steps" count={item.steps.length} />
