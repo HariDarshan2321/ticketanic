@@ -1,12 +1,15 @@
 """Staff login: password, then Vonage Verify code, then a signed session cookie."""
 
+import hmac
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi.responses import RedirectResponse
 
 from app.auth import session
 from app.auth import verify as two_factor
 from app.auth.ratelimit import RateLimit
 from app.auth.session import Staff
-from app.auth.staff import NotConfiguredError, check_password, staff_user
+from app.auth.staff import NotConfiguredError, check_password, staff_settings, staff_user
 from app.contracts import (
     LiveTicket,
     LoginRequest,
@@ -54,6 +57,22 @@ def verify(body: VerifyRequest, response: Response):
     user = staff_user()
     session.set_cookie(response, user)
     return VerifyResponse(ok=True, user=user)
+
+
+@router.get(
+    "/demo",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_303_SEE_OTHER,
+    dependencies=[Depends(login_limit)],
+)
+def demo_login(t: str = "") -> RedirectResponse:
+    """Jury link: a long shared token logs in without password or SMS code."""
+    expected = staff_settings().demo_login_token.get_secret_value()
+    if not expected or not hmac.compare_digest(t.encode(), expected.encode()):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    response = RedirectResponse("/radar", status_code=status.HTTP_303_SEE_OTHER)
+    session.set_cookie(response, SessionUser(name="Jury (demo)", role="staff"))
+    return response
 
 
 @router.get("/me", response_model=SessionUser)

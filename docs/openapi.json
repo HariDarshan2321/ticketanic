@@ -735,6 +735,43 @@
         }
       }
     },
+    "/auth/demo": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Demo Login",
+        "description": "Jury link: a long shared token logs in without password or SMS code.",
+        "operationId": "demo_login_auth_demo_get",
+        "parameters": [
+          {
+            "name": "t",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "T"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/me": {
       "get": {
         "tags": [
