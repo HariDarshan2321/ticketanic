@@ -62,3 +62,50 @@ def test_play_advances_with_wall_clock(store, pack):
     clock.play(False)
     wall[0] = 120.0
     assert clock.state().t == clock.start + timedelta(hours=1)
+
+
+def test_live_clock_follows_wall_time(store, pack):
+    wall = [0.0]
+    clock = ReplayClock(store, pack, live=True, wall=lambda: wall[0])
+    wall[0] = 30 * 60.0
+    assert clock.now() == clock.start + timedelta(minutes=30)
+    clock.refresh()
+    assert clock.t == clock.start + timedelta(minutes=30)
+
+
+def test_live_jump_then_wall_time_keeps_advancing(store, pack):
+    wall = [0.0]
+    clock = ReplayClock(store, pack, live=True, wall=lambda: wall[0])
+    wall[0] = 600.0
+    jump = clock.start + timedelta(hours=5)
+    clock.set(jump)
+    wall[0] = 600.0 + 15 * 60
+    clock.refresh()
+    assert clock.t == jump + timedelta(minutes=15)
+
+
+def test_live_play_then_pause_returns_to_wall_time(store, pack):
+    wall = [0.0]
+    clock = ReplayClock(store, pack, live=True, speed=60.0, wall=lambda: wall[0])
+    clock.play(True)
+    wall[0] = 60.0
+    assert clock.state().t == clock.start + timedelta(hours=1)
+    clock.play(False)
+    wall[0] = 120.0
+    assert clock.now() == clock.start + timedelta(hours=1, minutes=1)
+
+
+def test_fixture_mode_clock_stays_put(store, pack):
+    wall = [0.0]
+    clock = ReplayClock(store, pack, wall=lambda: wall[0])
+    wall[0] = 3600.0
+    clock.refresh()
+    assert clock.now() == clock.t == clock.start
+
+
+def test_live_clock_setting_defaults(monkeypatch):
+    from app.settings import Settings
+
+    assert not Settings(use_fixtures=True).live_clock_enabled
+    assert Settings(use_fixtures=False).live_clock_enabled
+    assert not Settings(use_fixtures=False, live_clock=False).live_clock_enabled
