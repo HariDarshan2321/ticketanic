@@ -419,6 +419,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ops Metrics */
+        get: operations["ops_metrics_ops_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ops/assistant": {
         parameters: {
             query?: never;
@@ -571,6 +588,16 @@ export interface components {
             /** Source */
             source: string;
         };
+        /** CardCount */
+        CardCount: {
+            /**
+             * Card Id
+             * @description Null for cases opened without a playbook card.
+             */
+            card_id: string | null;
+            /** Cases */
+            cases: number;
+        };
         /**
          * CardRecord
          * @description A row of the `cards` table plus a plain-language summary for review.
@@ -678,6 +705,37 @@ export interface components {
             /** Actor */
             actor: string;
         };
+        /** CaseFlowMetrics */
+        CaseFlowMetrics: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Open */
+            open: number;
+            /** Closed */
+            closed: number;
+            /** Prevented */
+            prevented: number;
+            /**
+             * Guest Told
+             * @description Cases where the guest has been told.
+             */
+            guest_told: number;
+            /**
+             * Median Minutes To Owner
+             * @description Signal (opened) to first assigned or accepted; null when no case has one.
+             */
+            median_minutes_to_owner: number | null;
+            /**
+             * Median Minutes To Fixed
+             * @description Signal (opened) to closed; null when no case is closed.
+             */
+            median_minutes_to_fixed: number | null;
+            /** By Card */
+            by_card: components["schemas"]["CardCount"][];
+        };
         /**
          * CaseSummary
          * @description One card on the radar.
@@ -743,6 +801,43 @@ export interface components {
             guardrail_flags: string[];
             /** Messages */
             messages: components["schemas"]["Message"][];
+        };
+        /** ClickHousePanel */
+        ClickHousePanel: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "connected" | "not_connected";
+            /** Queries */
+            queries?: components["schemas"]["ClickHouseQuery"][];
+        };
+        /** ClickHouseQuery */
+        ClickHouseQuery: {
+            /** Label */
+            label: string;
+            /** Sql */
+            sql: string;
+            /**
+             * Rows
+             * @description Rows the query returned.
+             */
+            rows: number;
+            /**
+             * Read Rows
+             * @description Rows the server scanned, from the query summary.
+             */
+            read_rows: number | null;
+            /**
+             * Elapsed Ms
+             * @description Server-side elapsed time from the query summary.
+             */
+            elapsed_ms: number | null;
+            /**
+             * Result
+             * @description First rows of the result, as text.
+             */
+            result: string[][];
         };
         /** CloseRequest */
         CloseRequest: {
@@ -1075,6 +1170,11 @@ export interface components {
             channel: "chat" | "voice" | "whatsapp";
             /** Text */
             text: string;
+        };
+        /** OpsMetrics */
+        OpsMetrics: {
+            cases: components["schemas"]["CaseFlowMetrics"];
+            clickhouse: components["schemas"]["ClickHousePanel"];
         };
         /**
          * OpsPending
@@ -2307,6 +2407,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoiceToken"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ops_metrics_ops_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsMetrics"];
                 };
             };
             /** @description Validation Error */

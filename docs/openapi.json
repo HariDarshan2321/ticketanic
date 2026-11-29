@@ -1475,6 +1475,55 @@
         }
       }
     },
+    "/ops/metrics": {
+      "get": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Ops Metrics",
+        "operationId": "ops_metrics_ops_metrics_get",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsMetrics"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/ops/assistant": {
       "post": {
         "tags": [
@@ -1869,6 +1918,34 @@
         "title": "Card",
         "description": "A playbook card, as written in api/playbooks/*.yaml."
       },
+      "CardCount": {
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id",
+            "description": "Null for cases opened without a playbook card."
+          },
+          "cases": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Cases"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "card_id",
+          "cases"
+        ],
+        "title": "CardCount"
+      },
       "CardRecord": {
         "properties": {
           "card_id": {
@@ -2181,6 +2258,80 @@
         ],
         "title": "CaseEvent"
       },
+      "CaseFlowMetrics": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          },
+          "open": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Open"
+          },
+          "closed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Closed"
+          },
+          "prevented": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Prevented"
+          },
+          "guest_told": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Guest Told",
+            "description": "Cases where the guest has been told."
+          },
+          "median_minutes_to_owner": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes To Owner",
+            "description": "Signal (opened) to first assigned or accepted; null when no case has one."
+          },
+          "median_minutes_to_fixed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes To Fixed",
+            "description": "Signal (opened) to closed; null when no case is closed."
+          },
+          "by_card": {
+            "items": {
+              "$ref": "#/components/schemas/CardCount"
+            },
+            "type": "array",
+            "title": "By Card"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "as_of",
+          "open",
+          "closed",
+          "prevented",
+          "guest_told",
+          "median_minutes_to_owner",
+          "median_minutes_to_fixed",
+          "by_card"
+        ],
+        "title": "CaseFlowMetrics"
+      },
       "CaseSummary": {
         "properties": {
           "case_id": {
@@ -2382,6 +2533,95 @@
           "messages"
         ],
         "title": "ChatResponse"
+      },
+      "ClickHousePanel": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "not_connected"
+            ],
+            "title": "Status"
+          },
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/ClickHouseQuery"
+            },
+            "type": "array",
+            "title": "Queries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ClickHousePanel"
+      },
+      "ClickHouseQuery": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "sql": {
+            "type": "string",
+            "title": "Sql"
+          },
+          "rows": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Rows",
+            "description": "Rows the query returned."
+          },
+          "read_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Rows",
+            "description": "Rows the server scanned, from the query summary."
+          },
+          "elapsed_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elapsed Ms",
+            "description": "Server-side elapsed time from the query summary."
+          },
+          "result": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Result",
+            "description": "First rows of the result, as text."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "sql",
+          "rows",
+          "read_rows",
+          "elapsed_ms",
+          "result"
+        ],
+        "title": "ClickHouseQuery"
       },
       "CloseRequest": {
         "properties": {
@@ -3206,6 +3446,23 @@
           "text"
         ],
         "title": "Message"
+      },
+      "OpsMetrics": {
+        "properties": {
+          "cases": {
+            "$ref": "#/components/schemas/CaseFlowMetrics"
+          },
+          "clickhouse": {
+            "$ref": "#/components/schemas/ClickHousePanel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cases",
+          "clickhouse"
+        ],
+        "title": "OpsMetrics"
       },
       "OpsPending": {
         "additionalProperties": false,
