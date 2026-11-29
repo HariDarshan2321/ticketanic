@@ -4,42 +4,38 @@ Live web: https://ticketanic-web-tjuf7he3ma-ew.a.run.app · API docs: https://ti
 
 Before recording: log in (password + SMS), open the Radar at replay time Sat 10:00, put one phone with WhatsApp next to the laptop (its number must be in `DISPATCH_PHONES`), close other tabs, turn off notifications, use a headset for the voice part.
 
-## 2-minute video (Loom): three cases
+## 2:30 video (Loom): four cases
 
-Record in Loom with the screen and a small face bubble. Share the video as public. Three takes, one per part; trim the waits.
-Put the phone on screen with macOS iPhone Mirroring, or open WhatsApp Web in a second window next to the browser.
+Record in Loom with the screen and a small face bubble; share as public. Five short takes, trim the waits.
+Step-by-step guide with what you will see and what happens in the backend: ask Darshan for the "Ticketanic Recording Guide" page.
 
 **Before you record**
-- Ask for a prod data reset, so every case is fresh: the lock case open, the wifi fix pending, no earlier chats.
-- Send "hi" to the Vonage sandbox from the phone (opens the 24 h window).
-- Log in, open Radar and Knowledge in two tabs. Open Anna's and Henrik's guest links on the phone or in a narrow window.
-- Do Not Disturb on, browser zoom 125 %.
+- Ask for a prod data reset (Sat 10:00, every case fresh). Each case works once.
+- Log in with **Jury login** on the login page (no password, no SMS).
+- Open 4 tabs: Radar · Anna's guest page and Henrik's guest page (case page → **Show guest link + QR**) · Assistant.
+- The dispatch goes to Darshan's WhatsApp: record case 1 with him. Send "hi" to the Vonage sandbox first.
 
-### Take 1 · Case 1, proactive: fixed before the guest notices (0:00–1:00)
-| Do | Say |
-|---|---|
-| Radar | "At Arbio, when a guest has a problem, a person reads the chat, writes tickets and chases teams. The guest just waits. Ticketanic finds the problem first, and closes it only when it's really fixed." |
-| Point at **Below water** | "Every booking, lock reading, email and chat is an event in ClickHouse. Our rules are SQL over that data. These six problems: no guest has written yet." |
-| Open Daniel's lock case | "Daniel lands at 23:30 and checks in by himself. His lock battery is at 9 percent. The AI doesn't decide what happens. Playbook cards do: the steps, the team, when to escalate, what the guest hears." |
-| **Dispatch** → WhatsApp arrives → reply `1` | "Vonage sends Sophie the task on WhatsApp, in German. She replies 1." |
-| Send voice note "Erledigt, Batterien gewechselt, Backup-Code getestet" | "When she's done she sends a voice note. Gradium transcribes it, and Gemini checks that it really says done." |
-| "Fix reported — verify" → tick **Guest informed** → **Verify fix** → Prevented | "Nothing closes by itself. A person verifies. Prevented, before Daniel ever noticed." |
+| Time | Click | Say |
+|---|---|---|
+| 0:00 | Radar | "The Titanic did not sink because nobody saw the iceberg. The warning never reached the bridge. At Arbio, a person reads every chat, writes the tickets and chases the teams, while the guest waits." |
+| 0:12 | Radar, point at the lanes | "Ticketanic is the lookout. Incoming events from every channel, bookings, smart locks, emails, WhatsApp, guest chats, land in one place. Rules run as SQL on ClickHouse. Above water: a guest wrote. Below water: six icebergs no guest has seen yet." |
+| 0:28 | Daniel's lock case (below water) | "Daniel lands at 23:30 and his lock battery is at 9 percent. The AI does not decide what to do. Playbook cards do: steps, team, escalation, and what the guest hears." |
+| 0:40 | **Dispatch** → phone: reply `1`, then a **voice note** "Erledigt, Batterien gewechselt, Backup-Code getestet" → reload | "One click sends Sophie the task on WhatsApp, in German. She replies 1, and when she is done, a voice note. Gradium transcribes it, Gemini checks it really says done." |
+| 1:00 | Tick **Guest informed** → **Verify fix** (about 15 s) → Prevented | "Nothing closes by itself. A person verifies. Prevented, before Daniel ever noticed." |
+| 1:08 | Anna's guest page → **Write**: "The heater is still not working and the bedroom is very cold. When will someone come?" | "When a guest does write, it is on Arbio's own guest page. Anna's heating broke again. The agent knows the last repair and the plan, and never promises a time, money or a door code. That is code, not a prompt." |
+| 1:25 | Anna's case, scroll the steps | "Staff get the playbook, team by team." |
+| 1:30 | Henrik's guest page → **Write**: "Hi! What is the wifi name in my apartment, and where is the router?" | "Henrik asks for the wifi. Arbio's old bot sent guests to a router that no longer exists. Ticketanic answers from the newest facts. No person needed." |
+| 1:45 | Assistant → "The entry door of Lindenhof front building is broken, tell all guests in that building to use the back gate." | "Now a whole building. The entry door is broken. One sentence to Tic, our ops agent. It finds every guest staying in that building, and the channel each one booked through." |
+| 2:00 | Type **yes** | "I confirm, and they are all told. Tic can also tell me what is urgent, or dispatch and escalate, always after a person confirms." |
+| 2:12 | Knowledge page (bot truth meter) | "And it learns: closed cases draft new playbooks, stale knowledge gets a fix, and nothing goes live without a named approver." |
+| 2:22 | Radar | "Found before the guest, verified by a person, a whole building told in one click. No more icebergs. You could use it on Monday." |
 
-### Take 2 · Case 2, reactive: a person is needed (1:00–1:25)
-| Do | Say |
-|---|---|
-| Anna's guest link → **Write**: "The heater is still not working and the bedroom is very cold. When will someone come?" | "When a guest does write, it's on Arbio's own guest page. Anna's heating broke again." |
-| The answer appears | "The agent knows the last repair and the plan. It never promises a time, money or a door code. Those rules are in code, not in the prompt." |
-| Staff view of Anna's case, scroll the steps | "Staff see who does what, team by team." |
-
-### Take 3 · Case 3, reactive: solved without a person (1:25–2:00)
-| Do | Say |
-|---|---|
-| Knowledge → Kanalblick internet fix → **Approve** | "It also learns. Arbio's bot was wrong in 3 of 14 chats. Here it told guests about a router that was replaced. Ticketanic drafted the fix, and Lena approves it." |
-| Henrik's guest link → **Write**: "Hi! What is the wifi name in my apartment, and where is the router?" | "Now Henrik asks for the wifi. The right answer, right away." |
-| Radar: Henrik's chat case is gone | "His case closes itself. Nobody touched it. Live on Cloud Run with Arbio's data. You could use it on Monday." |
-
-Ask case 3 as a question, not a complaint: "the internet is broken" goes to a person on purpose. Ask it once; the same question twice counts as a conflict and also goes to a person.
+What to expect, and traps:
+- Case 1: a typed "Done" does not mark steps done; only a voice note does. Avoid "nicht", "noch", "not" in the note.
+- Case 3: ask it as a question, once. "The internet is broken" goes to a person on purpose; the same question twice counts as a conflict. The answer is logged on the case ("Guest Told · guest_agent"); the case stays open, so do not say it closes itself.
+- Case 4: say "front building"; plain "Lindenhof" matches two buildings and Tic asks which. Tic answers "Send this to 2 guests in Lindenhof front building (1 Airbnb, 1 Booking.com) … Say yes to confirm", then "Done. Sent to 2 guests …". Booking.com and Airbnb delivery is mocked and labelled as mocked; each message is stored in ClickHouse. Guests do not see past messages on their page yet, so stay on Tic.
+- Do not click Approve on the Kanalblick knowledge draft: it still says "Vodafone Station".
+- Over 2:30: cut the Knowledge line first, then Anna's staff steps.
 
 ## Partner clips (20–30 s each, for the partner channels)
 
