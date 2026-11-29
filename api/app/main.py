@@ -2,6 +2,9 @@
 
 import json
 import logging
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -64,7 +67,26 @@ def configure_logging() -> None:
 configure_logging()
 VERSION = health.VERSION
 
+
+def _warm_engine() -> None:
+    try:
+        from app.engine.clock import get_clock
+
+        get_clock().refresh()
+    except Exception as exc:  # warm-up is best effort; the first request retries
+        logging.getLogger(__name__).warning("engine warm-up failed: %s", type(exc).__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Real mode: run the rules once at boot so cases exist before the first staff request.
+    if not get_settings().use_fixtures:
+        threading.Thread(target=_warm_engine, name="engine-warmup", daemon=True).start()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Ticketanic API",
     version=VERSION,
     description="Spots guest problems before the guest does, owns them, sends them, closes them.",

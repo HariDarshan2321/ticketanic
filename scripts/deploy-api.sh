@@ -10,7 +10,7 @@ ENV_FILE="${ENV_FILE:-.env}"
 # Keys whose values live in Secret Manager (name = lowercase, dashes).
 SECRET_KEYS=(GEMINI_API_KEY GRADIUM_API_KEY VONAGE_API_SECRET VONAGE_SIGNATURE_SECRET
   SESSION_SECRET TAVILY_API_KEY CLICKHOUSE_PASSWORD STAFF_PASSWORD_HASH STAFF_PHONE)
-SKIP_KEYS=(VONAGE_PRIVATE_KEY_PATH API_URL NEXT_PUBLIC_API_WS_URL PORT)
+SKIP_KEYS=(VONAGE_PRIVATE_KEY_PATH API_URL NEXT_PUBLIC_API_WS_URL PORT DATA_DIR)
 
 is_in() { local k=$1; shift; for x in "$@"; do [[ $x == "$k" ]] && return 0; done; return 1; }
 trim() { sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'; }
@@ -29,7 +29,9 @@ put_secret() { # name, then value on stdin or --data-file args
 }
 
 tmp_env=$(mktemp)
-trap 'rm -f "$tmp_env"' EXIT
+# The data pack has no license, so it is never committed; real mode ships it in the image only.
+pack_dir=api/datapack
+trap 'rm -f "$tmp_env"; rm -rf "$pack_dir"' EXIT
 secrets=()
 
 while IFS= read -r line; do
@@ -52,6 +54,12 @@ if [[ -f secrets/private.key ]]; then
 fi
 
 # State is in memory, so exactly one always-on instance (no cold start, WebSockets stay up).
+if grep -qE '^USE_FIXTURES=(false|0)' "$ENV_FILE"; then
+  [[ -f data/arbio/data/_meta.json ]] || { echo "real mode needs the data pack: make fetch-data" >&2; exit 1; }
+  rm -rf "$pack_dir" && cp -R data/arbio/data "$pack_dir"
+  echo 'DATA_DIR: "/app/datapack"' >>"$tmp_env"
+fi
+
 gcloud run deploy "$SERVICE" --source api --project "$PROJECT" --region "$REGION" \
   --port 8000 --allow-unauthenticated --min-instances 1 --max-instances 1 \
   --timeout 3600 --memory 1Gi --no-cpu-throttling \
