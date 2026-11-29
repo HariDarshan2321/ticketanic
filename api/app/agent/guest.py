@@ -304,6 +304,9 @@ class GuestAgent:
     ) -> CaseEvent:
         return await self.provider.add_case_event(case_id, type, data, ACTOR)
 
+    async def log_report(self, ctx: AgentContext, text: str) -> None:
+        await self._log(ctx, "guest_msg", "guest", text, claim=True)
+
     async def request_handover(self, reason: str, summary: str) -> None:
         ctx = await self.context()
         if case := ctx.main_case:

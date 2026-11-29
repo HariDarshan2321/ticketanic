@@ -1,5 +1,6 @@
 """What the guest agent and copilot may know about one stay, behind a swappable provider."""
 
+import asyncio
 import itertools
 import re
 from datetime import datetime
@@ -12,8 +13,10 @@ from app import fixtures
 from app.agent.kb_store import KBStore, latest_approved
 from app.contracts import Case, CaseEvent, CaseEventType, Event
 from app.contracts.common import BERLIN
+from app.settings import get_settings
 
 if TYPE_CHECKING:
+    from app.engine.clock import ReplayClock
     from app.engine.fixture_state import FixtureState
 
 MASK = "••••"
@@ -58,7 +61,7 @@ class AgentContext(BaseModel):
 
 
 class ContextProvider(Protocol):
-    """Only a fixture-backed implementation exists; a ClickHouse-backed one is planned."""
+    """Fixture-backed in fixture mode, engine-backed (ClickHouse) otherwise."""
 
     async def load(self, reservation_id: str) -> AgentContext: ...
 
@@ -259,9 +262,104 @@ def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
     return facts
 
 
+class EngineContextProvider:
+    """Real mode: cases and guest writes go through the replay clock's ClickHouse store."""
+
+    def __init__(self, clock: "ReplayClock | None" = None, kb_store: KBStore | None = None) -> None:
+        self._clock = clock
+        self._kb_store = kb_store
+
+    @property
+    def clock(self) -> "ReplayClock":
+        if self._clock is None:
+            from app.engine.clock import get_clock
+
+            self._clock = get_clock()
+        return self._clock
+
+    def next_seq(self) -> int:
+        return self.clock.store.next_seq()
+
+    async def load(self, reservation_id: str) -> AgentContext:
+        cases = await asyncio.to_thread(self._cases)
+        return await FixtureContextProvider(kb_store=self._kb_store, cases=cases).load(
+            reservation_id
+        )
+
+    def _cases(self) -> list[Case]:
+        from app.engine.cases import cases_at
+
+        clock = self.clock
+        clock.refresh()
+        return cases_at(clock.store, clock.t)
+
+    async def add_case_event(
+        self, case_id: str, type: CaseEventType, data: dict[str, Any], actor: str
+    ) -> CaseEvent:
+        return await asyncio.to_thread(self._add_case_event, case_id, type, data, actor)
+
+    def _add_case_event(
+        self, case_id: str, type: CaseEventType, data: dict[str, Any], actor: str
+    ) -> CaseEvent:
+        clock = self.clock
+        with clock.lock:
+            event = CaseEvent(
+                case_id=case_id,
+                ts=clock.t,
+                seq=clock.store.next_seq(),
+                type=type,
+                data=data,
+                actor=actor,
+            )
+            clock.store.insert_case_events([event])
+        return event
+
+    async def log_event(self, event: Event) -> None:
+        await asyncio.to_thread(self._log_event, event)
+
+    def _log_event(self, event: Event) -> None:
+        from app.contracts import InputRequest
+        from app.engine.live_input import build
+        from app.engine.store import MESSAGE_COLS
+
+        clock = self.clock
+        text = str(event.payload.get("text") or "")
+        reservation_id = next((i for i in event.entity_ids if i.startswith("rsv-")), None)
+        if reservation_id is None or not text:
+            return
+        channel = str(event.payload.get("channel") or "chat")
+        with clock.lock:
+            body = InputRequest(kind="guest_message", reservation_id=reservation_id, text=text)
+            built, facts, messages = build(body, clock.store, clock.t, clock.hierarchy)
+            payload = built.payload | {k: v for k, v in event.payload.items() if k != "text"}
+            built = built.model_copy(
+                update={"actor": event.actor, "payload": payload, "source_file": f"live:{channel}"}
+            )
+            sender = "guest" if event.kind == "guest_msg" else "agent"
+            for row in messages:
+                row[MESSAGE_COLS.index("sender")] = sender
+                row[MESSAGE_COLS.index("channel")] = channel
+            if event.kind != "guest_msg":
+                clock.store.insert_events([built.model_copy(update={"kind": event.kind})])
+                clock.store.insert_rows("messages", MESSAGE_COLS, messages)
+                return
+            clock.store.insert_facts(facts)
+            clock.store.insert_rows("messages", MESSAGE_COLS, messages)
+            clock.ingest(built)
+
+    async def case_history(self, case_id: str) -> list[CaseEvent]:
+        from app.engine.cases import history
+
+        clock = self.clock
+        found = await asyncio.to_thread(history, clock.store, clock.t, case_id)
+        return found.get(case_id, [])
+
+
 @cache
 def get_context_provider() -> ContextProvider:
-    """FastAPI dependency; the swap point for a ClickHouse-backed provider."""
+    """FastAPI dependency: engine-backed unless USE_FIXTURES is on."""
+    if not get_settings().use_fixtures:
+        return EngineContextProvider()
     from app.engine.fixture_state import get_fixture_state
 
     return FixtureContextProvider(state=get_fixture_state())
