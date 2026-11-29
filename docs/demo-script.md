@@ -4,9 +4,9 @@ Live web: https://ticketanic-web-tjuf7he3ma-ew.a.run.app · API docs: https://ti
 
 Before recording: log in (password + SMS), open the Radar at replay time Sat 10:00, put one phone with WhatsApp next to the laptop (its number must be in `DISPATCH_PHONES`), close other tabs, turn off notifications, use a headset for the voice part.
 
-## 1:30 video: four cases (runbook for a person or an agent)
+## 2:00 video: a teammate opens, Tic tells four cases (runbook for a person or an agent)
 
-Goal: a 1:30 screen recording (Loom, public link) with voiceover, on the live app. Four cases: proactive fix, guest with a person needed, guest answered without a person, and one message to a whole building.
+Goal: a 2:00 screen recording (Loom, public link) on the live app: 30 s of a teammate on the problem, then 1:30 of Tic, the ops agent, telling the cases in the first person. Four cases: proactive fix, guest with a person needed, guest answered without a person, and one message to a whole building.
 
 ### 0. Setup (before recording)
 | # | Do | Check |
@@ -17,18 +17,24 @@ Goal: a 1:30 screen recording (Loom, public link) with voiceover, on the live ap
 | 0.4 | Open `/assistant` in a fourth tab. | Tic panel with a text box. |
 | 0.5 | The WhatsApp dispatch goes to the owner's phone (`DISPATCH_PHONES`). That person sends "hi" to the Vonage sandbox and stays next to you for case 1. | — |
 
-### 1. Script (about 180 words; trim every wait in the editor)
-| Time | Do (exact) | Expect on screen | Say |
-|---|---|---|---|
-| 0:00 | Radar tab. Point at **Below water**. | Two lanes, 13 above, 6 below. | "The Titanic did not sink because nobody saw the iceberg. The warning never reached the bridge. Ticketanic is Arbio's lookout: incoming events from every channel land in one place. Below water: six problems no guest has seen yet." |
-| 0:15 | Click "23:30 today: Daniel Okafor may be locked out of Lindenhof Studio 11" → **Dispatch**. | "Sent to Sophie Wendt. Waiting for the reply…"; German task in Field conversation. | "Daniel lands at 23:30 and his lock battery is at 9 percent. Playbook cards, not the AI, decide the steps. One click sends Sophie the task on WhatsApp." |
-| 0:30 | Phone: reply `1`, then a voice note "Erledigt, Batterien gewechselt, Backup-Code getestet". Reload. Tick **Guest informed** → **Verify fix**; wait ~15 s. | "Fix reported by Sophie Wendt — verify", then "Prevented — fixed before the guest noticed". | "She replies 1, then a voice note. Gradium transcribes it, Gemini checks it says done. A person verifies: prevented, before Daniel noticed." |
-| 0:45 | Anna's tab → **Write** → "The heater is still not working and the bedroom is very cold. When will someone come?" → Enter. | Reply in ~5–10 s: sorry, cleaner checks with a photo, technician organised, time told when confirmed, mentions the fix on 12 November. No time promised. | "When a guest writes, the agent knows the last repair and never promises a time, money or a door code. That rule is code." |
-| 0:55 | Henrik's tab → **Write** → "Hi! What is the wifi name in my apartment, and where is the router?" → Enter. | "…KB12-5G, and the router is located in the hallway cupboard on the top shelf." | "Henrik asks for the wifi: the right answer from the newest facts. No person needed." |
-| 1:05 | Assistant tab → type "The entry door of Lindenhof front building is broken, tell all guests in that building to use the back gate." → Send → type `yes` → Send. | "Send this to 2 guests in Lindenhof front building (1 Airbnb, 1 Booking.com) … Say yes to confirm." then "Done. Sent to 2 guests in Lindenhof front building." | "The entry door is broken. One sentence to Tic, our ops agent: it finds every guest in that building and their channel, and sends after I confirm." |
-| 1:20 | Radar tab. | — | "Found before the guest, verified by a person, a whole building told in one click. No more icebergs. Ready for Monday." |
+### 1. Script: a teammate opens, then Tic tells the story
 
-Over 1:30: drop the Henrik row first.
+**0:00–0:30 · Teammate on camera, Radar on screen (about 70 words)**
+> "Arbio rents hundreds of apartments across Europe. When something breaks, a person reads the whole chat, writes the tickets, chases cleaning, maintenance and the local team, and the guest waits in the flat. Worse: many problems are already visible in the data before any guest writes. A lock battery, a repeat fault, a broken door. Nobody reads those signals together. So we built a lookout. Tic, take over."
+
+**0:30–2:00 · Tic speaks in the first person (about 210 words).** A teammate reads Tic's lines in a calm voice, or the lines are generated with Gradium text-to-speech. The screen follows the "Do" column.
+
+| Time | Do (exact) | Expect on screen | Tic says |
+|---|---|---|---|
+| 0:30 | Radar tab. Point at **Below water**. | 13 above, 6 below, Sat 10:00. | "Thanks. I'm Tic, Ticketanic's ops agent. I read every incoming event as it happens: bookings, smart locks, emails, WhatsApp, guest chats. Below water are six problems no guest has seen yet." |
+| 0:42 | Open "23:30 today: Daniel Okafor may be locked out of Lindenhof Studio 11" → **Dispatch**. | "Sent to Sophie Wendt…"; German task in Field conversation. | "Daniel lands at 23:30. His lock battery is at 9 percent. I don't guess what to do: a playbook card gives me the steps and the owner. I send Sophie the task on WhatsApp, in German." |
+| 0:57 | Phone: reply `1`, then a voice note "Erledigt, Batterien gewechselt, Backup-Code getestet". Reload → tick **Guest informed** → **Verify fix** (~15 s). | "Fix reported by Sophie Wendt — verify", then "Prevented". | "She replies 1, then a voice note. I transcribe it and check it really says done. Then a person verifies. Prevented. Daniel never knew." |
+| 1:12 | Anna's tab → **Write** → "The heater is still not working and the bedroom is very cold. When will someone come?" | Honest reply: cleaner checks, technician organised, no time promised, mentions the fix on 12 November. | "When a guest does write, my colleague the guest agent answers on Arbio's own guest page. It knows Anna's last repair and the plan, and it never promises a time, money or a door code." |
+| 1:27 | Henrik's tab → **Write** → "Hi! What is the wifi name in my apartment, and where is the router?" | "…KB12-5G, … hallway cupboard on the top shelf." | "Henrik asks for the wifi. The old bot sent guests to a router that was replaced. We answer from the newest facts. No person needed." |
+| 1:38 | Assistant tab → "The entry door of Lindenhof front building is broken, tell all guests in that building to use the back gate." → Send → `yes` → Send. | "Send this to 2 guests in Lindenhof front building (1 Airbnb, 1 Booking.com)… Say yes to confirm." → "Done. Sent to 2 guests…" | "Now a street door breaks. One sentence from staff, and I find every guest in that building and the channel they booked through. I send only after a person confirms." |
+| 1:52 | Radar tab. | — | "Found before the guest, verified by a person, a whole building told at once. No more icebergs. I'm ready for Monday." |
+
+Trim every wait in the editor. Over 2:00: drop the Henrik row first.
 
 ### 2. If the screen does not match
 - Case 1, steps stay ACCEPTED: a typed "Done" does not count; send a voice note. Do not use "nicht", "noch" or "not" in it. No WhatsApp arrives: the sandbox 24 h window is closed; send "hi" from the phone, then **Dispatch** again.
