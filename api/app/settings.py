@@ -20,6 +20,7 @@ class Settings(BaseSettings):
 
     use_fixtures: bool = True
     fallback: bool = False
+    live_clock: bool | None = None  # None: on in real mode, off with fixtures
     data_dir: Path = REPO_DIR / "data" / "arbio" / "data"
     playbooks_dir: Path = API_DIR / "playbooks"
     web_origin: str = "http://localhost:3000"  # comma-separated; the first one decides Secure
@@ -45,6 +46,10 @@ class Settings(BaseSettings):
     slack_webhook_url: SecretStr = SecretStr("")
     outbound_webhook_url: SecretStr = SecretStr("")
     outbound_webhook_secret: SecretStr = SecretStr("")
+
+    @property
+    def live_clock_enabled(self) -> bool:
+        return (not self.use_fixtures) if self.live_clock is None else self.live_clock
 
     @property
     def web_origins(self) -> list[str]:

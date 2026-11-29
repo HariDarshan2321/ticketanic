@@ -21,6 +21,7 @@ Pipeline = Callable[[Store, datetime], list[str]]
 
 REPLAY_HOURS = 15
 DEFAULT_SPEED = 60.0
+LIVE_STEP = timedelta(seconds=5)  # bounds pipeline runs when many reads poll
 
 
 # Escalation deadlines in (after, until].
@@ -51,6 +52,7 @@ class ReplayClock:
         timers: Timers = _no_timers,
         drain: Drain = _no_drain,
         wall: Callable[[], float] = time.monotonic,
+        live: bool = False,
     ) -> None:
         self.store = store
         self.pipeline = pipeline
@@ -64,6 +66,8 @@ class ReplayClock:
         self.end = pack.snapshot + timedelta(hours=REPLAY_HOURS)
         self.speed = speed
         self._wall = wall
+        self.live = live
+        self._live_since = wall()
         self._t = self.start
         self._playing_since: float | None = None
         self._written: dict[str, datetime] = self._already_written()
@@ -91,6 +95,8 @@ class ReplayClock:
 
     def now(self) -> datetime:
         if self._playing_since is None:
+            if self.live:
+                return min(self.end, self._t + timedelta(seconds=self._wall() - self._live_since))
             return self._t
         elapsed = (self._wall() - self._playing_since) * self.speed
         return min(self.end, self._t + timedelta(seconds=elapsed))
@@ -122,9 +128,14 @@ class ReplayClock:
                 self.pipeline(self.store, self._t)
 
     def tick(self) -> None:
-        """While playing, catch up to wall-clock time."""
+        """Catch up to wall-clock time: replay speed while playing, 1x when live."""
         with self._lock:
-            if self._playing_since is not None:
+            if self._playing_since is None and self.live:
+                target = self.now()
+                if target - self._t >= LIVE_STEP:
+                    self._live_since = self._wall()
+                    self._advance(target)
+            elif self._playing_since is not None:
                 target = self.now()
                 self._playing_since = self._wall()
                 self._advance(target)
@@ -142,6 +153,7 @@ class ReplayClock:
                 self._t = t
             if self._playing_since is not None:
                 self._playing_since = self._wall()
+            self._live_since = self._wall()
             return self.state()
 
     def play(self, on: bool) -> ReplayState:
@@ -149,6 +161,7 @@ class ReplayClock:
             self.ensure_started()
             self.tick()
             self._playing_since = self._wall() if on and self._t < self.end else None
+            self._live_since = self._wall()
             return self.state()
 
     def fire(self, event_id: str) -> ReplayState:
@@ -230,6 +243,11 @@ def get_clock() -> ReplayClock:
 
             pack = read_pack(get_settings().data_dir)
             _clock = ReplayClock(
-                get_store(), pack, pipeline=run_pipeline, timers=timers, drain=drain_field_events
+                get_store(),
+                pack,
+                pipeline=run_pipeline,
+                timers=timers,
+                drain=drain_field_events,
+                live=get_settings().live_clock_enabled,
             )
         return _clock
