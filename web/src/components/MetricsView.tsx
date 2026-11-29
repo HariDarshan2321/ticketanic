@@ -1,4 +1,6 @@
-import type { ClickHouseQuery, OpsMetrics } from "@/lib/api";
+import type { CaseSummary, ClickHouseQuery, OpsMetrics } from "@/lib/api";
+import { teamLabel } from "@/lib/owner";
+import { urgency } from "@/lib/radarView";
 import { EmptyState, SectionTitle } from "@/components/ui";
 
 const minutes = (value: number | null | undefined) => (value == null ? "–" : `${value} min`);
@@ -35,10 +37,59 @@ function QueryCard({ query }: { query: ClickHouseQuery }) {
   );
 }
 
-export function MetricsView({ metrics }: { metrics: OpsMetrics }) {
+
+function Headline({ metrics, open, now }: { metrics: OpsMetrics; open: CaseSummary[]; now: number }) {
+  const { cases } = metrics;
+  const overdue = open.filter((c) => urgency(c, now) === "late");
+  const byTeam = new Map<string, { open: number; late: number }>();
+  for (const c of open) {
+    const row = byTeam.get(c.owner.team) ?? { open: 0, late: 0 };
+    row.open += 1;
+    if (overdue.includes(c)) row.late += 1;
+    byTeam.set(c.owner.team, row);
+  }
+  const pct = cases.fixed_same_day_pct;
+  return (
+    <section aria-label="At a glance" className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-card bg-brand p-5 text-brand-ink">
+          <div className="font-mono text-xs tracking-wide uppercase">Fixed same day</div>
+          <div className="mt-2 font-display text-5xl font-medium tabular-nums">{pct === null ? "–" : `${pct}%`}</div>
+          <div className="mt-1 text-sm">
+            {cases.fixed_same_day} of {cases.closed} closed cases
+          </div>
+        </div>
+        <div className={`rounded-card p-5 ${overdue.length ? "bg-urgent-soft text-urgent" : "bg-surface"}`}>
+          <div className="font-mono text-xs tracking-wide uppercase">Overdue now</div>
+          <div className="mt-2 font-display text-5xl font-medium tabular-nums">{overdue.length}</div>
+          <div className="mt-1 text-sm">{overdue.length ? `of ${open.length} open cases` : `Nothing late, ${open.length} open`}</div>
+        </div>
+      </div>
+      {byTeam.size > 0 && (
+        <div className="card">
+          <div className="eyebrow mb-2">Open by team</div>
+          <ul className="divide-y divide-line text-sm">
+            {[...byTeam].map(([team, row]) => (
+              <li key={team} className="flex items-baseline justify-between gap-4 py-2">
+                <span>{teamLabel(team)}</span>
+                <span className="font-mono tabular-nums">
+                  {row.open}
+                  {row.late > 0 && <span className="ml-2 text-urgent">{row.late} late</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function MetricsView({ metrics, open, now }: { metrics: OpsMetrics; open: CaseSummary[]; now: number }) {
   const { cases, clickhouse } = metrics;
   return (
     <div className="space-y-12">
+      <Headline metrics={metrics} open={open} now={now} />
       <section>
         <SectionTitle title="Case flow" hint="In this replay" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -48,14 +99,6 @@ export function MetricsView({ metrics }: { metrics: OpsMetrics }) {
           <Tile label="Guest told" value={cases.guest_told} />
           <Tile label="Signal to owner" value={minutes(cases.median_minutes_to_owner)} />
           <Tile label="Signal to fixed" value={minutes(cases.median_minutes_to_fixed)} />
-          <Tile
-            label="Fixed same day"
-            value={
-              cases.fixed_same_day_pct === null
-                ? "–"
-                : `${cases.fixed_same_day} (${cases.fixed_same_day_pct}%)`
-            }
-          />
         </div>
         <p className="mt-2 font-mono text-xs text-muted">Medians, in replay time.</p>
         {cases.by_card.length > 0 && (

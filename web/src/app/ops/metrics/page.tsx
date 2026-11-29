@@ -8,8 +8,9 @@ export const dynamic = "force-dynamic";
 
 export default async function MetricsPage() {
   let metrics;
+  let radar;
   try {
-    metrics = await unwrap(serverApi.GET("/ops/metrics"));
+    [metrics, radar] = await Promise.all([unwrap(serverApi.GET("/ops/metrics")), unwrap(serverApi.GET("/radar"))]);
   } catch (error) {
     return <ApiError error={error} />;
   }
@@ -18,7 +19,7 @@ export default async function MetricsPage() {
       <PageHeader eyebrow="Ops" title="Metrics">
         How fast cases get an owner and a fix, and what ClickHouse holds right now.
       </PageHeader>
-      <MetricsView metrics={metrics} />
+      <MetricsView metrics={metrics} open={[...radar.above, ...radar.below]} now={Date.parse(radar.t)} />
     </>
   );
 }

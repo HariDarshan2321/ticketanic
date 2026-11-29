@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import type { CaseSummary } from "@/lib/api";
 
+import { urgency } from "@/lib/radarView";
+
 import { DueBadge, OwnerChip, PriorityBadge, ScopeTag } from "./badges";
 
 function Countdown({ due, now }: { due: number; now: number }) {
@@ -20,7 +22,9 @@ export function CaseCard({ item, now }: { item: CaseSummary; now?: number }) {
     <Link
       href={`/cases/${item.case_id}`}
       data-case-card={item.case_id}
-      className="group card block rounded-card transition-shadow duration-150 hover:shadow-[inset_0_0_0_9999px_var(--hover)]"
+      className={`group card block rounded-card transition-shadow duration-150 hover:shadow-[inset_0_0_0_9999px_var(--hover)] ${
+        now === undefined ? "" : { late: "border-l-4 border-urgent", soon: "border-l-4 border-high", ok: "" }[urgency(item, now)]
+      }`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <PriorityBadge priority={item.priority} />
