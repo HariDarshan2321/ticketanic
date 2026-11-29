@@ -1914,7 +1914,7 @@
           },
           "trigger_rule": {
             "type": "string",
-            "pattern": "^R\\d+$",
+            "pattern": "^[RE]\\d+$",
             "title": "Trigger Rule"
           },
           "match": {

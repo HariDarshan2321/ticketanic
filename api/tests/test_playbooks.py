@@ -45,17 +45,15 @@ def test_all_a9_cards_exist():
         "broken_item_own_boiler",
         "wifi_not_working",
         "building_emergency",
-    }
-    assert {p.stem for p in DRAFTS} == {
         "apartment_not_clean",
-        "move_guest_double_booking",
         "late_checkout",
         "stay_extension",
         "pests_reported",
         "noise_complaint",
         "pet_request",
-        "platform_dispute",
+        "mould_reported",
     }
+    assert {p.stem for p in DRAFTS} == {"move_guest_double_booking", "platform_dispute"}
 
 
 @pytest.mark.parametrize("path", DRAFTS, ids=lambda p: p.stem)

@@ -1,22 +1,20 @@
 id: pests_reported
 version: 1
-trigger_rule: R8
-match: {issue: pests}
-scope: unit
+trigger_rule: E9
+match: {topic: pests}
+scope: reservation
 owner_team: guest_comm_de_at
 pick_person: on_call
-# TODO(mentor): priority and whether a reported pest always means a move
 priority: high
 steps:
   - ask the guest for photos of the bites and the bugs
   - hand the unit to Property Management; owners talk only to Property Management
   - check the unit and owner notes before anyone enters; some owners choose the pest control company themselves
   - "bed bug treatment takes two visits, 14 days apart (Vienna partner: Schädlingsfrei Wien)"
-  # TODO(mentor): block next arrivals until treated; who pays a hotel the guest booked
-  - offer a move with the move card; refund rules follow the move card
-guest_line: "We are very sorry. Please send us photos; we are checking a move for you now."
-escalate_when: null
+  - look for a replacement flat with the move card; a move, a hotel refund or any refund needs approval from Guest Experience
+guest_line: "We are very sorry. Please send us photos; we are checking what we can do for you now."
+escalate_when: {not_accepted_minutes: 30, to: guest_experience}
 update_guest_every_minutes: null
 done_when: [unit_treated, guest_told]
 close_as: closed
-source: "draft, needs Arbio approval: no written process (HOW_WE_WORK 'Not covered here'); kne-5a470477d5d1; prp-6ba760f356ae notes"
+source: "kne-5a470477d5d1; prp-6ba760f356ae notes"

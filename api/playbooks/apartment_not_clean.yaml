@@ -1,7 +1,7 @@
 id: apartment_not_clean
 version: 1
-trigger_rule: R7
-match: {check: cleaning}
+trigger_rule: E9
+match: {topic: dirty}
 scope: reservation
 owner_team: guest_comm_de_at
 pick_person: on_call
@@ -11,12 +11,12 @@ steps:
   - tell the cleaning partner and open a case
   - "cleaning partner decides which case it is: quick clean, move possible, or neither"
   - quick clean - give the guest a time when the flat is ready, let them leave the luggage, send a café tip
-  - move possible - offer the closest flat, same building first; if the guest says no, cancel with a full refund
-  - neither - cancel with a full refund and hand the case to Guest Experience
+  - move possible - offer the closest flat, same building first; needs approval from Guest Experience before any refund or cancellation is offered
+  - neither - hand the case to Guest Experience; a cancellation or refund needs their approval
   - never ask the guest to wait without saying until when
 guest_line: "We are very sorry the flat is not clean. Please send us photos; we will tell you when it is ready."
-escalate_when: null
+escalate_when: {not_accepted_minutes: 60, to: guest_experience}
 update_guest_every_minutes: null
 done_when: [flat_ready_or_guest_moved, guest_told]
 close_as: closed
-source: "draft, needs rule R7; HOW_WE_WORK §9; unt-01c572fed84c notes"
+source: "HOW_WE_WORK §9; unt-01c572fed84c notes"

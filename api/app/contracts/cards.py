@@ -20,7 +20,7 @@ class Card(Contract):
 
     id: str = Field(pattern=r"^[a-z0-9_]+$")
     version: int = Field(ge=1)
-    trigger_rule: str = Field(pattern=r"^R\d+$")
+    trigger_rule: str = Field(pattern=r"^[RE]\d+$")
     match: dict[str, str] = Field(default_factory=dict)
     scope: Scope
     owner_team: str

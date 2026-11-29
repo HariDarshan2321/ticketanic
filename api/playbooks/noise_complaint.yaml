@@ -1,7 +1,7 @@
 id: noise_complaint
 version: 1
-trigger_rule: R4
-match: {issue: noise}
+trigger_rule: E9
+match: {topic: noise}
 scope: reservation
 owner_team: guest_comm_de_at
 pick_person: on_call
@@ -10,11 +10,10 @@ steps:
   - remind the guests the same day of the quiet hours (22:00 to 06:00) and the guest limit and visitor rules of the flat
   - Property Management answers the building management and the owner; owners talk only to Property Management
   - "record the complaint: at Hofgarten the owner gets a letter after repeated complaints and a formal warning is possible after the third in a year"
-  # TODO(mentor): when to end a stay early, and deposit or damage claims after checkout
-  - check the flat after checkout and report damage to Property Management
+  - check the flat after checkout and report damage to Property Management; a deposit or damage claim needs approval from Guest Experience
 guest_line: "We received a noise complaint from the building. Please keep the quiet hours from 22:00 to 06:00 and the guest limit of the flat."
-escalate_when: null
+escalate_when: {not_accepted_minutes: 60, to: guest_experience}
 update_guest_every_minutes: null
 done_when: [guests_warned, building_answered]
 close_as: closed
-source: "draft, needs Arbio approval: no written process (HOW_WE_WORK 'Not covered here'); kne-bd0f087c097f; kne-8ec212f630fe; kne-c8bca49063ac; prp-2a58d584daf5 notes"
+source: "kne-bd0f087c097f; kne-8ec212f630fe; kne-c8bca49063ac; prp-2a58d584daf5 notes"

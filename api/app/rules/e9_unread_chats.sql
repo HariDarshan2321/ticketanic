@@ -16,7 +16,9 @@ WITH
            argMax(source_id, (ts, seq)) AS message_id,
            argMax(source_file, (ts, seq)) AS message_file,
            argMax(JSONExtractString(payload, 'text'), (ts, seq)) AS text,
-           max(ts) AS at
+           max(ts) AS at,
+           arrayStringConcat(arrayMap(x -> x.2, arrayReverseSort(x -> x.1,
+             groupArray((ts, JSONExtractString(payload, 'text'))))), char(31)) AS recent
     FROM events WHERE kind = 'guest_msg' AND ts <= {t:DateTime64(3)}
     GROUP BY conversation_id
   ),
@@ -47,6 +49,7 @@ SELECT
     'owner_team', team.name,
     'message_id', g.message_id,
     'text', g.text,
+    'recent', g.recent,
     'title', concat(if(gs.guest_name != '', gs.guest_name, 'Guest'), ': ',
                     if(lengthUTF8(g.text) > 70, concat(leftUTF8(g.text, 70), '…'), g.text))
   ) AS data
