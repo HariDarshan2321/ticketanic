@@ -3,42 +3,58 @@
 [![CI](https://github.com/HariDarshan2321/ticketanic/actions/workflows/ci.yml/badge.svg)](https://github.com/HariDarshan2321/ticketanic/actions/workflows/ci.yml)
 [![Security](https://github.com/HariDarshan2321/ticketanic/actions/workflows/security.yml/badge.svg)](https://github.com/HariDarshan2321/ticketanic/actions/workflows/security.yml)
 
-**Finds guest problems in an apartment operator's data before the guest does, gives each one an owner and a next step, and closes it only on proof.** Built at BIG BERLIN HACK 2026, Arbio track "From Guest Problem to Fixed", on Arbio's invented data pack.
+**Finds guest problems in an apartment operator's data before the guest does, gives each one an owner and a next step, and tracks it until the field team reports it done.** Built at BIG BERLIN HACK 2026, Arbio track "From Guest Problem to Fixed", on Arbio's invented data pack.
 
 ## The problem (Arbio)
 From the organizer interview and the data pack at Sat 10:00 ([docs/BUILD_PLAN.md](docs/BUILD_PLAN.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md)):
-- **A case starts only when a guest complains.** At 10:00 there are 14 unread chats and 14 more problems no guest has reported yet. The facts that predict them (lock telemetry, ops mailbox, knowledge entries, bookings) sit in places nobody reads together.
+- **A case starts only when a guest complains.** At 10:00 there are 14 unread chats, and more problems that no guest has reported yet. The facts that predict them (lock telemetry, ops mailbox, knowledge entries, bookings) sit in places nobody reads together.
 - **Handover is manual and slow.** A person reads the whole chat, writes tickets, chases teams in Slack. "It's still very manual. It takes a lot of days." The goal: "problem reported to problem fixed", same day.
 - **The auto-reply bot is wrong with confidence.** It answered from stale knowledge in 4 of the 14 situations and repeated a bad note in a 5th. Knowledge must change only when a human approves ("not learn from guests").
 
 ## What Ticketanic does
-Status: **Live** = in `main`, tested, deployed. **Built** = in `main` and tested, not on the live demo path. **Planned** = assigned, not in `main`.
+Status: **Live** = in `main` and on the public demo. **Built** = in `main` and tested, not shown on the public demo. **Planned** = not in `main`.
 
 | Part | What it does | Status |
 |---|---|---|
-| Iceberg Radar | Open cases at any time T: above water (a guest wrote) and below water (predicted). | Live (fixtures); ClickHouse path built |
-| Case engine | Rules R1 (lock battery vs arrival) and R2 (two sources disagree) run as SQL at time T; hits become cases with owner, priority, deadline, evidence. Every change is a `case_events` row. | Built (R1, R2); R3-R8, split, dispatch Planned |
-| Playbook cards | 7 active YAML cards + 4 drafts decide team, person, steps, escalation and guest line. AI never decides. | Built |
+| Iceberg Radar | Open cases at time T: above water (a guest wrote) and below water (predicted). On the data pack at 10:00 the ClickHouse path shows 13 above and 4 below. | Live (fixtures); ClickHouse path built |
+| Case engine | Rules as SQL at time T: R1 lock battery vs arrival, R2 two sources disagree, R3 ops email changes a fact, R4 bot claim vs data, E9 unread chat. Hits become cases with owner, priority, deadline, evidence. Re-plan splits a delayed case. Every change is a `case_events` row. | Built (R1–R4, E9, split); R5–R8 Planned |
+| Dispatch and escalation | `POST /cases/{id}/dispatch` sends a WhatsApp task; reply "1" accepts, a voice note marks steps done; the escalation timer moves a case to the card's team. | Built (ClickHouse path); fixture mode only appends events |
+| Live input | `POST /input`: staff add a guest message, device value, booking or note; the engine re-plans. | Built |
+| Playbook cards | 8 active YAML cards + 4 drafts set team, steps, escalation and guest line. Rules on `main` reach 3 active cards (R1 lock battery, R3 building emergency, R4 wifi). The other 5 wait for R5–R8. AI never decides. | Built |
 | Guest agent, Auto mode | Answers by chat or voice from the stay's cases and approved knowledge. Guardrails in code: no codes, no money, no unknown times; money, move or hotel hands over. | Live (`/chat`, `/live`) |
-| Copilot, Assist mode | Same live stream; tips for the human on the call (facts, matching case, warnings, next sentence in two languages). | Live (template tips); Gemini drafting Planned on the live route |
-| Learning loop | KB fixes and card drafts go live only after a named approver; the agent reads an approved fix on its next turn. Guest claims are rejected as evidence. | Live (in-memory store) |
-| Field loop | WhatsApp task out, reply "1" accepts, voice note is transcribed by Gradium. Signed webhooks. | Built (sender, webhook, STT); dispatch from a case Planned |
+| Copilot, Assist mode | Same live stream; tips for the human on the call (facts, matching case, warnings, candidate hotels from Tavily, next sentence). | Live |
+| Learning loop | KB fixes and card drafts go live only after a named approver; the agent reads an approved fix on its next turn. Guest claims are rejected as evidence. No rule hit creates a draft yet; drafts come from fixtures. | Built (in-memory store) |
 | Replay clock | Plays the pack's timed events through the same pipeline; rewind needs no deletes. | Built |
-| 2FA login | bcrypt password + Vonage Verify v2 SMS code + signed session. | Built |
+| 2FA login | bcrypt password + Vonage Verify v2 SMS code + signed session. | Live |
+| Evals | `make eval`: 27-case golden set on recorded Gemini output, runs in CI. Last result: 27/27 pass, 0 code leaks, p50 2.6 s ([docs/evals/results.md](docs/evals/results.md)). | Built |
 
-## Live
-- API (Cloud Run, `europe-west1`): https://ticketanic-api-955645405543.europe-west1.run.app/docs — runs with `USE_FIXTURES=true` (`/health` reports it).
+How a case closes: when the field person reports all steps done (WhatsApp or voice note), the engine closes it with the card's `close_as` (for example `prevented`). Staff can also close a case by hand. The replay screen labels events "prevented" in the browser from case status.
+
+## Live demo
+- Web: https://ticketanic-web-tjuf7he3ma-ew.a.run.app — staff login needs a password and an SMS code; ask the team for the demo account.
+- API: https://ticketanic-api-955645405543.europe-west1.run.app/docs (`/health` is public; staff routes return 401 without a session).
 - Live call test page: https://ticketanic-api-955645405543.europe-west1.run.app/voice/test
-- Web: not deployed yet; run it locally (`make dev`) or see [Deploy](#deploy).
 - Check it: `make smoke` (read-only checks against the live API).
+
+**The public demo runs in fixture mode** (`USE_FIXTURES=true`, `/health` shows it): radar, cases and replay come from a fixed snapshot of the data pack in `api/app/fixtures/`, so the output is the same on every run. The guest agent and copilot run live. Real mode reads ClickHouse: set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then `make demo` to load the pack (locally, or in `.env` before `make deploy-api`).
+
+## Known limitations
+- The public demo shows fixture data, not the ClickHouse engine.
+- Rules R5–R8 are not built, so 5 of the 8 active cards cannot fire yet.
+- No outbound message to the guest: the guest line on a card is shown to staff, not sent.
+- Standalone: no write-back to Arbio's systems (knowledge base, chat tool, ticket hub). It can integrate later through the API.
+- One API worker only: the replay clock and event `seq` are per process; learning-loop approvals are kept in memory.
+
+## In progress (not in `main` yet)
+Ops voice assistant, guest report page with signed link, learning-loop wiring with `/ops/metrics` and R8, fixture state persistence, night brief, truth meter, guest agent quality fixes.
 
 ## Partner technology
 | Partner | Job | Where in code |
 |---|---|---|
 | Gemini 4 Neon / Hydrogen | Neon: structured extraction, KB and card drafts. Hydrogen: streamed live replies (first token 2.5 s vs 5.1 s on Neon, measured, commit `138c7ae`). Interactions API, model fallback, recorded replay. | `api/app/extract/gemini.py`, `api/app/extract/extractors.py`, `api/app/agent/llm.py`, `api/app/agent/learn.py` |
 | Gradium | Streaming STT with semantic VAD turn end, sentence-by-sentence TTS, barge-in, single-use browser tokens, voice-note STT. | `api/app/integrations/gradium.py`, `api/app/integrations/stt.py`, `api/app/routers/live.py`, `api/app/routers/voice.py` |
-| Vonage | WhatsApp out (Messages API), signed inbound webhooks (HS256 JWT + `payload_hash`), Verify v2 for 2FA. | `api/app/integrations/vonage.py`, `api/app/routers/webhooks.py`, `api/app/auth/verify.py` |
-| Tavily | Candidate hotels and provider outages as evidence with URL. Client and tests only; not yet called by the copilot (Planned). | `api/app/integrations/tavily.py` |
+| Vonage | WhatsApp out (Messages API, real sends only to `DISPATCH_PHONES`), signed inbound webhooks (HS256 JWT + `payload_hash`), Verify v2 for 2FA. | `api/app/integrations/vonage.py`, `api/app/routers/webhooks.py`, `api/app/auth/verify.py` |
+| Tavily | Candidate hotels near the flat, labelled as candidates with URL. The copilot calls it when the guest asks for a hotel (`lookups.hotel_tip`). | `api/app/integrations/tavily.py`, `api/app/agent/lookups.py` |
 | ClickHouse | Only store: append-only tables, state at T with `argMax(value, (ts, seq))`, rules as SQL. | `api/app/db/schema.sql`, `api/app/db/client.py`, `api/app/engine/store.py`, `api/app/rules/*.sql` |
 | Aikido | Scan, fixes and release gate. | `.github/workflows/security.yml`, [docs/aikido-report.md](docs/aikido-report.md) |
 
@@ -54,13 +70,13 @@ make lint         # ruff + eslint
 make smoke        # read-only checks against the deployed API
 make deploy-api   # Cloud Run; secrets go to Secret Manager (needs GCP_PROJECT)
 ```
-`make eval` is Planned: it lands with the eval suite ([docs/evals/](docs/evals/)).
+`make eval` runs the guest agent golden set on recorded Gemini output (no network); CI runs it too ([docs/evals/](docs/evals/)).
 
 Engine tests need ClickHouse and the data pack, else they skip:
 ```bash
 make fetch-data
 docker run -d -p 8123:8123 clickhouse/clickhouse-server:24.8
-cd api && uv run pytest     # 270 passed with both; 229 passed + 41 skipped without
+cd api && uv run pytest     # without ClickHouse and the pack: 291 passed, 72 skipped
 ```
 Real ClickHouse path: set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then `make demo` (loads the pack). Fixture 2FA code: `123456`.
 
@@ -72,7 +88,7 @@ Real ClickHouse path: set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then
 api/app/contracts/   shared Pydantic models (source of truth for OpenAPI and web types)
 api/app/db/          ClickHouse schema + client
 api/app/loader/      data pack -> events, facts, hierarchy
-api/app/rules/       R1, R2 as SQL + runner
+api/app/rules/       R1-R4 and E9 as SQL + runner
 api/app/engine/      case engine, card matcher, replay clock, store, masking
 api/app/agent/       guest agent, copilot, learning loop
 api/app/extract/     Gemini client + extraction schemas + recorded responses
@@ -88,7 +104,7 @@ docs/                architecture, ADRs, API, security, judging, partner tech
 - [docs/architecture.md](docs/architecture.md) — diagrams and why
 - [docs/adr/](docs/adr/) — decisions
 - [docs/judging.md](docs/judging.md) — each criterion mapped to evidence
-- [docs/api.md](docs/api.md) · [docs/security.md](docs/security.md) · [docs/partner-tech.md](docs/partner-tech.md) · [docs/strategy.md](docs/strategy.md)
+- [docs/api.md](docs/api.md) · [docs/security.md](docs/security.md) · [docs/partner-tech.md](docs/partner-tech.md)
 - [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) — scope and demo plan · [docs/TASKS.md](docs/TASKS.md) — task ids
 
 ## License

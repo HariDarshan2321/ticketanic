@@ -334,6 +334,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assistant Turn */
+        post: operations["assistant_turn_ops_assistant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/vonage/inbound": {
         parameters: {
             query?: never;
@@ -883,6 +900,88 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * OpsPending
+         * @description A write the assistant wants to run; executes only after an explicit yes.
+         */
+        OpsPending: {
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix";
+            /** Args */
+            args: {
+                [key: string]: string;
+            };
+            /** Prompt */
+            prompt: string;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id?: string | null;
+        };
+        /** OpsToolCall */
+        OpsToolCall: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix";
+            /**
+             * Label
+             * @description Short human chip text, e.g. 'Dispatched Sophie Wendt'.
+             */
+            label: string;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Write
+             * @default false
+             */
+            write?: boolean;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id?: string | null;
+        };
+        /** OpsTurnRequest */
+        OpsTurnRequest: {
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /**
+             * Confirm
+             * @description Answer to the pending write: true runs it, false cancels it.
+             */
+            confirm?: boolean | null;
+            /**
+             * Case Id
+             * @description Case the staff member has open.
+             */
+            case_id?: string | null;
+        };
+        /** OpsTurnResponse */
+        OpsTurnResponse: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** Reply */
+            reply: string;
+            /** Tool Calls */
+            tool_calls: components["schemas"]["OpsToolCall"][];
+            /** @default null */
+            pending?: components["schemas"]["OpsPending"] | null;
+            /** Case Ids */
+            case_ids?: string[];
+            /** Latency Ms */
+            latency_ms: number;
+        };
         /** Owner */
         Owner: {
             /** Team */
@@ -1145,6 +1244,55 @@ export interface components {
              * Format: date-time
              */
             ts: string;
+        };
+        /** OpsLiveClientMessage */
+        OpsLiveClientMessage: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "text" | "transcript_final" | "confirm" | "cancel";
+            /**
+             * Text
+             * @default null
+             */
+            text?: string | null;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id?: string | null;
+        };
+        /** OpsLiveServerMessage */
+        OpsLiveServerMessage: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "ready" | "transcript_partial" | "transcript" | "turn" | "audio" | "error";
+            /**
+             * Text
+             * @default null
+             */
+            text?: string | null;
+            /** @default null */
+            turn?: components["schemas"]["OpsTurnResponse"] | null;
+            /**
+             * Audio
+             * @description Base64 PCM16 mono.
+             * @default null
+             */
+            audio?: string | null;
+            /**
+             * Sample Rate
+             * @default null
+             */
+            sample_rate?: number | null;
+            /**
+             * Latency Ms
+             * @default null
+             */
+            latency_ms?: number | null;
         };
     };
     responses: never;
@@ -1811,6 +1959,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoiceToken"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assistant_turn_ops_assistant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsTurnRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsTurnResponse"];
                 };
             };
             /** @description Validation Error */
