@@ -1,5 +1,6 @@
 import { ApiError } from "@/components/ApiError";
 import { NightBriefButton } from "@/components/NightBriefButton";
+import { AssistantPanel } from "@/components/AssistantPanel";
 import { RadarLive } from "@/components/RadarLive";
 import { PageHeader } from "@/components/ui";
 import { unwrap } from "@/lib/api";
@@ -22,6 +23,7 @@ export default async function RadarPage() {
       </PageHeader>
       <NightBriefButton />
       <RadarLive initial={radar} />
+      <AssistantPanel />
     </>
   );
 }

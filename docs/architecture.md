@@ -101,7 +101,7 @@ sequenceDiagram
   participant P as Field phone
   participant W as /webhooks/vonage/inbound
   participant G as Gradium STT
-  E->>V: send_whatsapp(task) [dispatch route Planned]
+  E->>V: send_whatsapp(task) via POST /cases/{id}/dispatch
   V->>P: WhatsApp
   P->>V: "1" or voice note
   V->>W: signed JWT + payload_hash
@@ -113,4 +113,4 @@ sequenceDiagram
     G-->>W: transcript -> field_voice event
   end
 ```
-The field person needs no app: one digit or a voice note. The reply links to the last task sent to that number. Voice notes run in a background task so Vonage gets a fast 200. Events stay in memory today; writing them into the case engine is Planned. Code: `api/app/integrations/vonage.py`, `api/app/routers/webhooks.py`.
+The field person needs no app: one digit or a voice note. The reply links to the last task sent to that number. Voice notes run in a background task so Vonage gets a fast 200. In ClickHouse mode the replay clock drains these events into the case engine (`apply_field_event`): "1" accepts the step, a voice note marks steps done, and all steps done closes the case with the card's `close_as`. Real sends go only to numbers in `DISPATCH_PHONES`; other names are mocked. Code: `api/app/integrations/vonage.py`, `api/app/routers/webhooks.py`, `api/app/engine/actions.py`.

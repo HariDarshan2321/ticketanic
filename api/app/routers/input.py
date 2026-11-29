@@ -4,7 +4,8 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.auth.session import STAFF_ONLY
 from app.contracts import Event, InputRequest, InputResponse
-from app.engine.mask import mask_record
+from app.engine.fixture_state import get_fixture_state
+from app.engine.mask import mask_record, mask_text
 from app.settings import SNAPSHOT_AT, get_settings
 
 router = APIRouter(tags=["engine"], dependencies=STAFF_ONLY)
@@ -49,4 +50,9 @@ def post_input(body: InputRequest):
         source_id="fixture",
         actor="staff",
     )
-    return InputResponse(event=event, cases_changed=[])
+    fx = get_fixture_state()
+    event = event.model_copy(update={"ts": fx.t})
+    label = body.text or f"{body.attribute or body.kind}: {body.value or ''}".strip()
+    changed = fx.ingest(entity_ids, mask_text(label), f"input-{body.kind}")
+    shown = event.model_copy(update={"payload": mask_record(event.payload)})
+    return InputResponse(event=shown, cases_changed=changed)

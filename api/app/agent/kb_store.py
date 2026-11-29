@@ -23,6 +23,8 @@ class KBStore(Protocol):
 
     def fixes(self) -> list[KBFix]: ...
 
+    def entry_ids(self) -> list[str]: ...
+
 
 class CardStore(Protocol):
     def append_card(self, record: CardRecord) -> None: ...
@@ -49,6 +51,9 @@ class MemoryKBStore:
 
     def fixes(self) -> list[KBFix]:
         return [f.model_copy(deep=True) for f in self._fixes.values()]
+
+    def entry_ids(self) -> list[str]:
+        return sorted({r.entry_id for r in self._rows})
 
 
 class MemoryCardStore:

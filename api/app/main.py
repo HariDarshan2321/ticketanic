@@ -4,7 +4,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic.json_schema import models_json_schema
 
-from app.contracts import Health, LiveClientMessage, LiveServerMessage, LiveTip
+from app.contracts import (
+    Health,
+    LiveClientMessage,
+    LiveServerMessage,
+    LiveTip,
+    OpsLiveClientMessage,
+    OpsLiveServerMessage,
+)
 from app.headers import SecurityHeaders
 from app.routers import (
     auth,
@@ -15,6 +22,7 @@ from app.routers import (
     input,
     kb,
     live,
+    ops,
     radar,
     replay,
     sources,
@@ -53,6 +61,7 @@ ROUTERS = tuple(
         chat,
         voice,
         live,
+        ops,
         webhooks,
         creative,
     )
@@ -73,7 +82,16 @@ def _openapi_with_live_messages() -> dict:
     # WebSocket messages are not routes; publish their schemas so the web types include them.
     if app.openapi_schema is None:
         schema = _base_openapi()
-        models = [(m, "validation") for m in (LiveClientMessage, LiveServerMessage, LiveTip)]
+        models = [
+            (m, "validation")
+            for m in (
+                LiveClientMessage,
+                LiveServerMessage,
+                LiveTip,
+                OpsLiveClientMessage,
+                OpsLiveServerMessage,
+            )
+        ]
         _, defs = models_json_schema(models, ref_template="#/components/schemas/{model}")
         schema["components"]["schemas"].update(defs["$defs"])
     return app.openapi_schema
