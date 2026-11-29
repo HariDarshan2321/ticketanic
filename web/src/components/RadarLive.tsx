@@ -10,6 +10,7 @@ import { berlinTime } from "@/lib/format";
 import { applyView, urgency, viewFromParams } from "@/lib/radarView";
 
 import { CaseCard } from "./CaseCard";
+import { NightBriefButton } from "./NightBriefButton";
 import { RadarFilterBar } from "./RadarFilterBar";
 import { EmptyState, SectionTitle } from "./ui";
 
@@ -56,9 +57,14 @@ export function RadarLive({ initial }: { initial: Radar }) {
 
   return (
     <>
-      <p className="mb-6 font-mono text-xs text-muted">Radar time {berlinTime(new Date(now).toISOString())} · updates every 4 s{hasFilters(filters) && ` · Filter: ${filterLabel(filters)}`}</p>
-      <RadarFilterBar cities={cities} counts={counts} />
-      <div className="grid gap-8 md:grid-cols-2">
+      <RadarFilterBar
+        cities={cities}
+        counts={counts}
+        brief={<NightBriefButton meta={
+          <p className="font-mono text-xs text-muted">Radar time {berlinTime(new Date(now).toISOString())} · updates every 4 s{hasFilters(filters) && ` · Filter: ${filterLabel(filters)}`}</p>
+        } />}
+      />
+      <div className="radar-lanes grid min-w-0 gap-6 md:grid-cols-2 lg:gap-8">
         <Lane title="Above water" hint="A guest wrote" empty="No guest is waiting for an answer." cases={above} now={now} filtered={filtered} />
         <Lane title="Below water" hint="No guest has written yet" empty="Nothing found in the data right now." cases={below} now={now} filtered={filtered} />
       </div>
@@ -68,7 +74,7 @@ export function RadarLive({ initial }: { initial: Radar }) {
 
 function Lane({ title, hint, empty, cases, now, filtered }: { title: string; hint: string; empty: string; cases: CaseSummary[]; now: number; filtered: boolean }) {
   return (
-    <section aria-label={title}>
+    <section aria-label={title} className="radar-lane min-w-0">
       <SectionTitle title={title} count={cases.length} hint={hint} />
       {cases.length === 0 ? (
         <EmptyState title={filtered ? "No case matches" : "All clear"}>{filtered ? "Clear a filter to see more." : empty}</EmptyState>
@@ -76,7 +82,7 @@ function Lane({ title, hint, empty, cases, now, filtered }: { title: string; hin
         <ul className="space-y-3">
           {cases.map((item) => (
             <li key={item.case_id}>
-              <CaseCard item={item} now={now} />
+              <CaseCard item={item} now={now} variant="radar" />
             </li>
           ))}
         </ul>

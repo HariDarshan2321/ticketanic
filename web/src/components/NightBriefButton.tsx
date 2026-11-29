@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { browserApi, nightBriefAudio, unwrap, type NightBrief, type PcmChunk } from "@/lib/api";
 
 const AT = "22:00";
 
-export function NightBriefButton() {
+export function NightBriefButton({ meta }: { meta: ReactNode }) {
   const [brief, setBrief] = useState<NightBrief | null>(null);
   const [line, setLine] = useState(-1);
   const [busy, setBusy] = useState(false);
@@ -62,10 +62,13 @@ export function NightBriefButton() {
   }
 
   return (
-    <div className="mb-6 space-y-3">
-      <button type="button" className="btn btn-primary btn-sm" onClick={play} disabled={busy}>
-        {busy ? "Loading…" : "Night brief ▶"}
-      </button>
+    <div className="radar-brief space-y-3">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button type="button" className="btn btn-primary" onClick={play} disabled={busy}>
+          {busy ? "Loading…" : "Night brief ▶"}
+        </button>
+        {meta}
+      </div>
       {brief && (
         <ol className="card space-y-1 text-sm" aria-live="polite">
           {brief.sentences.map((s, i) => (
