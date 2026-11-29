@@ -32,7 +32,7 @@ flowchart TB
   VO -- signed webhooks --> CR
   CR -- search --> TV[Tavily]
 ```
-One process keeps the WebSocket, replay clock and in-memory stores together (trade-off in [ADR 0007](adr/0007-secret-manager-single-instance.md)). Keys never reach the browser: Gradium gets single-use tokens from `/voice/token`. The live API runs with `USE_FIXTURES=true`; the ClickHouse path runs in tests and with `make demo`.
+One process keeps the WebSocket, replay clock and in-memory stores together (trade-off in [ADR 0007](adr/0007-secret-manager-single-instance.md)). Keys never reach the browser: Gradium gets single-use tokens from `/voice/token`. The live API runs real mode (`USE_FIXTURES=false`): `scripts/deploy-api.sh` ships the data pack in the image and `lifespan` in `api/app/main.py` warms the engine at boot.
 
 ## 3. Live call (one stream, two modes)
 ```mermaid
@@ -91,7 +91,7 @@ sequenceDiagram
   L->>L: append approved row
   A->>L: next turn: latest approved revision
 ```
-AI drafts, a named human decides, the agent reads the result on the next turn. Evidence from `conversations.json` or `messages` raises `GuestClaimError`. Today the drafts are seeded from fixtures and stored in memory; the automatic rule-hit trigger is Planned. Code: `api/app/agent/learn.py`, `api/app/agent/kb_store.py`.
+AI drafts, a named human decides, the agent reads the result on the next turn. Evidence from `conversations.json` or `messages` raises `GuestClaimError`. Drafts are stored in memory; a stale-KB rule hit and a case closed without a card draft automatically (`api/app/engine/learning.py`). Code: `api/app/agent/learn.py`, `api/app/agent/kb_store.py`.
 
 ## 6. Field loop
 ```mermaid

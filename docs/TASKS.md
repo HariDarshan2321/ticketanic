@@ -143,7 +143,7 @@ Typed request/response bodies: `api/app/contracts/api.py`. `/radar` returns `{t,
 - [x] **E2 Hierarchy** `api/app/loader/hierarchy.py` — map unit → building → property → city using `parent` = `pmsId` of the layer above. Helper `ancestors(entity_id)`. Done when: `unt-04d1cfc2733a` resolves to Lindenhof building, property and Berlin.
 - [x] **E3 Situations → replay events** `api/app/replay/situations.py` — each `whatCanStillHappen` item becomes a pending event `{at, kind, by, text, refs}`. Items whose text starts with **"If "** are **conditional**: they fire only when the operator clicks Fire, or when a matching case action exists (for example a step "call Haustechnik Kowalczyk" marked done). Done when: S01 shows 7 events, 4 conditional.
 - [x] **E4 Replay clock** `api/app/engine/clock.py` — `now()` returns replay time; `POST /replay {t}` jumps; play mode advances in steps; every new event runs the pipeline (E5 → E7). Same code path as live input. Done when: jumping from 10:00 to 23:59 fires S02 events in order.
-- [ ] **E5 Rules** (partial: R1, R2, R3, R4 and the E9 rule in `api/app/rules/`; R5–R8 not yet) `api/app/rules/*.sql` + `api/app/rules/runner.py` — each rule is a parameterised SQL over `facts`/`events` at time T returning hits `{rule, scope, scope_ids, evidence[]}`. Build order R1, R2, R3, R4, R6, R8, then R5, R7.
+- [ ] **E5 Rules** (partial: R1, R2, R3, R4, R8 and the E9 rule in `api/app/rules/`; R5–R7 not yet) `api/app/rules/*.sql` + `api/app/rules/runner.py` — each rule is a parameterised SQL over `facts`/`events` at time T returning hits `{rule, scope, scope_ids, evidence[]}`. Build order R1, R2, R3, R4, R6, R8, then R5, R7.
   - **R1** vendor_b lock battery < 20 AND a reservation on that unit arrives today AND arrival time ≥ (night cover start − 1 h). Night cover from people (`guest_comm` night on-call).
   - **R2** same `attribute` for one entity (or KB text vs unit notes) with two different values → hit. Seed a small list of comparable attributes: backup code, router, door code, amenity status vs KB claim.
   - **R3** fact extracted from an email (A3) differs from KB/building fact for the same building.
@@ -159,7 +159,7 @@ Typed request/response bodies: `api/app/contracts/api.py`. `/radar` returns `{t,
 - [x] **E9 Unread chats → cases** — every conversation with `hasUnreadMessages=true` gets a case (above lane) unless it is a thank-you (A3 classifies). Done when: 13 cases from 14 unread chats.
 - [x] **E10 Live input** `POST /input` — validates and writes an event, then runs the pipeline. Done when: setting Studio 11 battery to 60 removes the S02 card; adding an overlapping booking creates an R5 card.
 - [ ] **E11 Radar + case API** (partial: routes and masking done; no role-based unmask yet) — `/radar`, `/cases/{id}`, `/sources/...`. Mask door codes in responses unless the user role allows.
-- [ ] **E12 Metrics** — per case: signal_at, owner_at, fixed_at, guest_told_at; replay counters "messages avoided / calls avoided" (labelled "in this replay").
+- [x] **E12 Metrics** — per case: signal_at, owner_at, fixed_at, guest_told_at; replay counters "messages avoided / calls avoided" (labelled "in this replay").
 
 ---
 
@@ -202,8 +202,8 @@ Typed request/response bodies: `api/app/contracts/api.py`. `/radar` returns `{t,
   Done when: Anna asks "any news?" → real next step from her case; asks for a hotel → handover.
 - [x] **A8 Copilot (Assist mode)** `api/app/agent/copilot.py` — on each transcript update (debounced ~1 s): detected facts, matching card, next sentence (guest's language + agent's language), lookups. Pushed over `/live` WebSocket. Also used for chat cases without a card.
 - [x] **A9 Playbook cards** `api/playbooks/` — write with the mentor from HOW_WE_WORK: §6 lockout (lock battery), §7 broken item / own boiler, §8 wifi, §9 not clean, §10 move + double booking, §11 building emergency (5/15/60 min), §1 late checkout, §3 extension; drafts for pests, noise, pets, platform disputes ("needs Arbio approval").
-- [ ] **A10 Knowledge learning** (partial: draft + named approval in `learn.py`; no rule hit calls it yet) `api/app/agent/learn.py` — on R2/R3/R4 hit: Gemini drafts corrected KB text + evidence → `kb_revisions` status `pending` → approve → `approved` (new revision, approver name) → guest agent reads it next turn. Done when: Henrik's router question flips from wrong to right after approval in one session.
-- [ ] **A11 Card learning** — when a case closes with `card_id=null`: Gemini drafts a card from its `case_events` → `cards` status `draft` → approve → active on the next matching hit.
+- [x] **A10 Knowledge learning** `api/app/agent/learn.py` — on R2/R3/R4 hit: Gemini drafts corrected KB text + evidence → `kb_revisions` status `pending` → approve → `approved` (new revision, approver name) → guest agent reads it next turn. Done when: Henrik's router question flips from wrong to right after approval in one session.
+- [x] **A11 Card learning** — when a case closes with `card_id=null`: Gemini drafts a card from its `case_events` → `cards` status `draft` → approve → active on the next matching hit.
 - [x] **A12 Aikido** — connect the GitHub repo (read-only), scan, fix findings, save before/after to `docs/aikido-report.md`.
 
 ---
