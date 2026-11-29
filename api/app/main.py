@@ -25,6 +25,7 @@ from app.routers import (
     cards,
     cases,
     chat,
+    creative,
     guest,
     health,
     input,
@@ -118,6 +119,7 @@ ROUTERS = tuple(
         live,
         ops,
         webhooks,
+        creative,
         health,
     )
 )
