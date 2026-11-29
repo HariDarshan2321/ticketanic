@@ -128,7 +128,7 @@ footer{font-size:13.5px;color:var(--muted)}
       <li class="box"><b>3. Check what the bot said</b><span>If the bot told a guest something the data disproves, it is flagged.</span><br><span class="star">★ 3 · audits the bot</span></li>
       <li class="box"><b>4. One card: owner, next step, deadline</b><span>Next step from Arbio's own playbook. If nobody reacts in time, it escalates by itself.</span><br><span class="star">★ 4 · the ticket re-plans itself</span></li>
       <li class="box"><b>5. Task on the right person's phone</b><span>WhatsApp. They reply "1" to accept, and a voice note when done.</span></li>
-      <li class="box"><b>6. Closed only when it is really fixed</b><span>Proof from the field, and the guest is told.</span><br><span class="star">★ 5 · proof of fix</span></li>
+      <li class="box"><b>6. Closed only when it is really fixed</b><span>The field person reports all steps done (reply or voice note). Staff can also close by hand.</span><br><span class="star">★ 5 · proof of fix</span></li>
       <li class="box"><b>7. Fix the source and learn</b><span>Wrong info is corrected after a person approves. A repeated fix becomes a new playbook rule.</span><br><span class="star">★ 6 · gets smarter from staff, not guests</span></li>
     </ol>
     <div class="outcome">Result: same-day fix, often before the guest notices.</div>
@@ -172,7 +172,7 @@ footer{font-size:13.5px;color:var(--muted)}
         <div class="tb ours"><b>5b · Field phone</b><span><i>Vonage</i> WhatsApp out · <i>Gradium</i> voice note back</span></div>
       </div>
       <div class="ta loop">↺ reply becomes a new event in step 2 → case re-plans or closes</div>
-      <div class="tb learn"><b>6 · Learn</b><span>knowledge fix or new card drafted by <i>Gemini</i> → a person approves → new Nexus revision → Conduit answers right</span></div>
+      <div class="tb learn"><b>6 · Learn</b><span>knowledge fix or new card drafted by <i>Gemini</i> → a person approves → new revision in Ticketanic → its guest agent answers right (no write-back to Nexus yet)</span></div>
     </div>
   </div>
 </section>
@@ -185,7 +185,7 @@ footer{font-size:13.5px;color:var(--muted)}
       <div class="lyhead"><span class="lyn">Layer 1</span><span class="lvl mid">Medium</span></div>
       <h3>Solve the problem without a person</h3>
       <p class="ask">Arbio asks: "voice or chat that actually handles the case end to end."</p>
-      <div class="row2"><div class="t"><b>Today</b>The bot answers questions, then says "passed to my colleagues".</div><div class="n"><b>Ticketanic</b>Many problems are fixed before the guest writes (Daniel's lock). Simple cases with an approved rule send the answer by themselves (the new router steps). A guest can call a voice line that answers from the live case (Gradium).</div></div>
+      <div class="row2"><div class="t"><b>Today</b>The bot answers questions, then says "passed to my colleagues".</div><div class="n"><b>Ticketanic</b>Many problems are fixed before the guest writes (Daniel's lock). Each case carries a ready guest line from its card; staff send it (no automatic outbound message yet). A guest can call a voice line that answers from the live case (Gradium).</div></div>
     </div>
     <div class="ly">
       <div class="lyhead"><span class="lyn">Layer 2</span><span class="lvl mid">Medium</span></div>
@@ -215,7 +215,7 @@ footer{font-size:13.5px;color:var(--muted)}
     <div class="ic"><div class="num">2</div><h3>Act before the complaint</h3><p>At 10:00 we find 14 problems no guest has reported yet.</p><div class="vs"><s>Wait for the guest</s> → act first</div></div>
     <div class="ic"><div class="num">3</div><h3>Check the bot</h3><p>We catch answers that the data already disproves, like "yes, there is a washing machine" when it is broken.</p><div class="vs"><s>Confidently wrong</s> → flagged and fixed</div></div>
     <div class="ic"><div class="num">4</div><h3>The ticket thinks</h3><p>One owner at all times. When something new happens, the plan changes. When nobody reacts, it escalates.</p><div class="vs"><s>Lost in Slack</s> → always owned</div></div>
-    <div class="ic"><div class="num">5</div><h3>Proof of fix</h3><p>A voice note from the field closes the job. No proof, no close.</p><div class="vs"><s>"Done" but still broken</s> → confirmed</div></div>
+    <div class="ic"><div class="num">5</div><h3>Proof of fix</h3><p>A voice note from the field marks the steps done and closes the case. Staff can still close a case by hand.</p><div class="vs"><s>"Done" but still broken</s> → confirmed</div></div>
     <div class="ic"><div class="num">6</div><h3>Learns from staff</h3><p>Fixes become knowledge updates and new rules, but only after a person approves.</p><div class="vs"><s>Edited by hand</s> → one-click approve</div></div>
   </div>
 </section>
