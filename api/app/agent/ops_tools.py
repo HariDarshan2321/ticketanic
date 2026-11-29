@@ -30,7 +30,15 @@ READ_TOOLS = (
     "search_kb",
     "remember",
 )
-WRITE_TOOLS = ("assign_owner", "dispatch", "escalate", "add_note", "close_case", "approve_kb_fix")
+WRITE_TOOLS = (
+    "assign_owner",
+    "dispatch",
+    "escalate",
+    "add_note",
+    "close_case",
+    "approve_kb_fix",
+    "message_building_guests",
+)
 CASE_ID = re.compile(r"\bc-[0-9a-f]{6,}\b")
 
 _STR = {"type": "string"}
@@ -156,6 +164,18 @@ DECLARATIONS: list[dict[str, Any]] = [
         "name": "approve_kb_fix",
         "description": "Approve a pending knowledge fix by its entry id. Needs confirmation.",
         "parameters": {"type": "object", "properties": {"rev_id": _STR}, "required": ["rev_id"]},
+    },
+    {
+        "name": "message_building_guests",
+        "description": (
+            "Send one message to every guest staying now in a building, e.g. building "
+            "'Lindenhof front building'. Needs confirmation."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"building": _STR, "text": _STR},
+            "required": ["building", "text"],
+        },
     },
 ]
 
@@ -558,6 +578,8 @@ class OpsTools:
             rev = str(args.get("rev_id", "")).strip()
             fix = self._pending_fix(rev)
             return {"rev_id": rev}, f"Approve the knowledge fix for “{fix.current.title}”?", None
+        if name == "message_building_guests":
+            return _plan_broadcast(args)
         case = self._known_case(str(args.get("case_id", "")))
         if case.status != "open" and name != "add_note":
             raise ToolError(f"Case {case.case_id} is already {case.status}.")
@@ -624,6 +646,8 @@ class OpsTools:
                 json.dumps({"approved": rev.entry_id, "by": rev.approved_by}),
                 "Approved knowledge fix",
             )
+        if name == "message_building_guests":
+            return _run_broadcast(args, self.user.name)
         cid = args["case_id"]
         handler: Callable[[str, dict[str, str]], str] = getattr(self, f"_run_{name}")
         label = handler(cid, args)
@@ -703,6 +727,140 @@ class OpsTools:
             return method(**args)
         except TypeError as exc:
             raise ToolError(f"Wrong arguments for {name}.") from exc
+
+
+# Building broadcast: delivery to Booking.com / Airbnb is mocked, the guest chat log is real.
+_FILLER = {"the", "in", "of", "building", "house", "haus"}
+
+
+def _pack() -> dict[str, list[dict[str, Any]]]:
+    if not _real():
+        return {k: list(v.values()) for k, v in fixtures.sources().items()}
+    from app.loader.pack import read_pack
+
+    pack = read_pack(get_settings().data_dir)
+    return {k: pack[k] for k in ("properties.json", "units.json", "reservations.json")}
+
+
+def _building_name(prop_name: str | None, units: list[dict[str, Any]]) -> str:
+    # Buildings carry no name in the pack; units say "Front building, 1st floor, ...".
+    where = {
+        str((u.get("profile") or {}).get("locationInBuilding") or "").split(",")[0].strip()
+        for u in units
+    }
+    part = where.pop().lower() if len(where) == 1 else ""
+    part = part if "building" in part else ""
+    return " ".join(x for x in (prop_name, part) if x)
+
+
+def _buildings(src: dict[str, list[dict[str, Any]]]) -> dict[str, tuple[str, list[str]]]:
+    """Building id -> (display name, unit ids)."""
+    props = src.get("properties.json", [])
+    by_pms = {r.get("pmsId"): r for r in props}
+    out: dict[str, tuple[str, list[str]]] = {}
+    for b in props:
+        if b.get("layer") != "building":
+            continue
+        units = [u for u in src.get("units.json", []) if u.get("parent") == b.get("pmsId")]
+        prop = (by_pms.get(b.get("parent")) or {}).get("profile") or {}
+        name = _building_name(prop.get("name"), units) or b["resourceId"]
+        out[b["resourceId"]] = (name, [u["resourceId"] for u in units])
+    return out
+
+
+def _match_building(query: str, buildings: dict[str, tuple[str, list[str]]]) -> str:
+    q = query.strip().lower()
+    if q in buildings:
+        return q
+    words = [w for w in re.findall(r"\w+", q) if w not in _FILLER]
+    hits = [
+        b for b, (name, _) in buildings.items() if words and all(w in name.lower() for w in words)
+    ]
+    if len(hits) == 1:
+        return hits[0]
+    if not hits:
+        known = ", ".join(sorted(n for n, _ in buildings.values()))
+        raise ToolError(f"I know no building called {query}. Buildings: {known}.")
+    names_ = ", ".join(buildings[h][0] for h in hits)
+    raise ToolError(f"{query} matches several buildings: {names_}. Which one?")
+
+
+def _staying(src: dict[str, list[dict[str, Any]]], units: list[str]) -> list[dict[str, Any]]:
+    today = _now().date().isoformat()
+    return [
+        r
+        for r in src.get("reservations.json", [])
+        if r.get("unitResourceId") in units
+        and r.get("lifecycleState") != "cancelled"
+        and str(r.get("arrivalDate")) <= today <= str(r.get("departureDate"))
+    ]
+
+
+def _plan_broadcast(args: dict[str, Any]) -> tuple[dict[str, str], str, None]:
+    text = mask_text(str(args.get("text", "")).strip())[:500]
+    if not text:
+        raise ToolError("The message is empty.")
+    src = _pack()
+    buildings = _buildings(src)
+    bid = _match_building(str(args.get("building", "")), buildings)
+    name, units = buildings[bid]
+    guests = _staying(src, units)
+    if not guests:
+        raise ToolError(f"Nobody is staying in {name} right now.")
+    counts: dict[str, int] = {}
+    for r in guests:
+        channel = channel_label(r.get("channelName"))
+        counts[channel] = counts.get(channel, 0) + 1
+    by_channel = ", ".join(f"{n} {ch}" for ch, n in counts.items())
+    prompt = f"Send this to {len(guests)} guests in {name} ({by_channel}): “{text}”?"
+    return {"building_id": bid, "text": text}, prompt, None
+
+
+def _run_broadcast(args: dict[str, str], staff: str) -> ToolOutcome:
+    from app.agent.context import (
+        EngineContextProvider,
+        FixtureContextProvider,
+        get_context_provider,
+    )
+    from app.contracts import Event
+
+    src = _pack()
+    buildings = _buildings(src)
+    if args["building_id"] not in buildings:
+        raise ToolError("I cannot find that building any more.")
+    name, units = buildings[args["building_id"]]
+    provider = get_context_provider()
+    sent = []
+    for r in _staying(src, units):
+        channel = channel_label(r.get("channelName"))
+        event = Event(
+            ts=_now(),
+            seq=provider.next_seq(),
+            kind="bot_msg",
+            entity_ids=[r["resourceId"], r["unitResourceId"]],
+            payload={"text": args["text"], "channel": channel, "delivery": "mocked"},
+            source_file=f"live:{channel}",
+            source_id=f"broadcast:{args['building_id']}",
+            actor=staff,
+        )
+        # run() is sync but called inside the event loop, so use the providers' sync write paths.
+        if isinstance(provider, EngineContextProvider):
+            provider._log_event(event)
+        elif isinstance(provider, FixtureContextProvider):
+            provider.events.append(event)
+        sent.append({"guest": (r.get("guest") or {}).get("firstName"), "channel": channel})
+    label = f"Sent to {len(sent)} guests in {name}"
+    return ToolOutcome(json.dumps({"done": label, "sent": sent, "delivery": "mocked"}), label)
+
+
+_CHANNELS = {"bookingcom": "Booking.com", "airbnbofficial": "Airbnb", "airbnb": "Airbnb"}
+
+
+def channel_label(raw: str | None) -> str:
+    """Booking channel as staff say it; unknown ids pass through."""
+    if not raw:
+        return "direct"
+    return _CHANNELS.get(raw.lower(), raw)
 
 
 def safe_result(text: str) -> str:

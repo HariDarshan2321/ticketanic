@@ -1435,7 +1435,7 @@ export interface components {
              * Tool
              * @enum {string}
              */
-            tool: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember" | "get_unit_history" | "get_draft_card";
+            tool: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember" | "get_unit_history" | "get_draft_card" | "message_building_guests";
             /** Args */
             args: {
                 [key: string]: string;
@@ -1476,7 +1476,7 @@ export interface components {
              * Name
              * @enum {string}
              */
-            name: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember" | "get_unit_history" | "get_draft_card";
+            name: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember" | "get_unit_history" | "get_draft_card" | "message_building_guests";
             /**
              * Label
              * @description Short human chip text, e.g. 'Dispatched Sophie Wendt'.
