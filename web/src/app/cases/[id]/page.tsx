@@ -9,6 +9,7 @@ import { GuestLinkQr } from "@/components/GuestLinkQr";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { unwrap } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
+import { finishedBanner } from "@/lib/caseView";
 import { berlinTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   } catch (error) {
     return <ApiError error={error} />;
   }
-  const reservationId = item.scope === "reservation" ? item.scope_ids[0] : undefined;
+  const banner = finishedBanner(item.status, item.history);
+  const reservationId =item.scope === "reservation" ? item.scope_ids[0] : undefined;
   return (
     <div className="space-y-10">
       <header className="space-y-4">
@@ -47,10 +49,13 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         <div className="space-y-10">
           <section className="rounded-card bg-brand p-5 text-brand-ink sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tracking-wide uppercase">
-              <span>Next step</span>
-              {item.due_at && <span className="tabular-nums">Due {berlinTime(item.due_at)}</span>}
+              <span>{banner ? "Status" : "Next step"}</span>
+              {!banner && item.due_at && <span className="tabular-nums">Due {berlinTime(item.due_at)}</span>}
             </div>
-            <p className="mt-2 font-display text-xl leading-snug font-medium sm:text-2xl">{item.next_step ?? "No next step yet"}</p>
+            <p className="mt-2 font-display text-xl leading-snug font-medium sm:text-2xl">
+              {banner ? banner.title : (item.next_step ?? "No next step yet")}
+            </p>
+            {banner?.by && <p className="mt-1 font-mono text-xs">{banner.by}</p>}
             <div data-hl="owner" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-brand-ink/15 pt-4">
               <OwnerChip owner={item.owner} />
               {item.escalate_at && (
@@ -59,7 +64,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             </div>
           </section>
 
-          <CaseActions caseId={item.case_id} />
+          <CaseActions caseId={item.case_id} finished={banner !== null} />
 
           <section>
             <SectionTitle title="Steps" count={item.steps.length} />

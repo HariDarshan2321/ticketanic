@@ -86,7 +86,7 @@ def _same_day(case: CaseTimes) -> bool:
 
 def summarise(cases: list[CaseTimes], as_of: datetime) -> CaseFlowMetrics:
     status = Counter(c.status for c in cases)
-    fixed = sum(c.fixed is not None for c in cases)
+    finished = status["closed"] + status["prevented"]
     same_day = sum(_same_day(c) for c in cases)
     by_card = Counter(c.card_id for c in cases)
     return CaseFlowMetrics(
@@ -98,7 +98,7 @@ def summarise(cases: list[CaseTimes], as_of: datetime) -> CaseFlowMetrics:
         median_minutes_to_owner=_median(_minutes(c.signal, c.owner) for c in cases),
         median_minutes_to_fixed=_median(_minutes(c.signal, c.fixed) for c in cases),
         fixed_same_day=same_day,
-        fixed_same_day_pct=round(100 * same_day / fixed, 1) if fixed else None,
+        fixed_same_day_pct=round(100 * same_day / finished, 1) if finished else None,
         by_card=[CardCount(card_id=k, cases=n) for k, n in by_card.most_common()],
     )
 

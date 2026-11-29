@@ -56,7 +56,7 @@ function Headline({ metrics, open, now }: { metrics: OpsMetrics; open: CaseSumma
           <div className="font-mono text-xs tracking-wide uppercase">Fixed same day</div>
           <div className="mt-2 font-display text-5xl font-medium tabular-nums">{pct === null ? "–" : `${pct}%`}</div>
           <div className="mt-1 text-sm">
-            {cases.fixed_same_day} of {cases.closed} closed cases
+            {cases.fixed_same_day} of {cases.closed + cases.prevented} fixed cases
           </div>
         </div>
         <div className={`rounded-card p-5 ${overdue.length ? "bg-urgent-soft text-urgent" : "bg-surface"}`}>
