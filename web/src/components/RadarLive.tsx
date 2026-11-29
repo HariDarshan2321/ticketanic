@@ -7,7 +7,7 @@ import { browserApi, type CaseSummary, type Schemas } from "@/lib/api";
 import { filterCases, filterLabel, filtersFromParams, hasFilters } from "@/lib/assistant";
 import { berlinTime } from "@/lib/format";
 
-import { applyView, SOON_MS, viewFromParams } from "@/lib/radarView";
+import { applyView, urgency, viewFromParams } from "@/lib/radarView";
 
 import { CaseCard } from "./CaseCard";
 import { RadarFilterBar } from "./RadarFilterBar";
@@ -44,10 +44,9 @@ export function RadarLive({ initial }: { initial: Radar }) {
   const view = viewFromParams(new URLSearchParams(params.toString()));
   const all = [...radar.above, ...radar.below];
   const cities = [...new Set(all.flatMap((c) => (c.city ? [c.city] : [])))].sort();
-  const dueMs = (c: CaseSummary) => (c.due_at ? Date.parse(c.due_at) : Infinity);
   const counts = {
-    overdue: all.filter((c) => dueMs(c) < now).length,
-    soon: all.filter((c) => dueMs(c) - now < SOON_MS).length,
+    overdue: all.filter((c) => urgency(c, now) === "late").length,
+    soon: all.filter((c) => urgency(c, now) === "soon").length,
     unassigned: all.filter((c) => !c.owner.person).length,
   };
   const pick = (list: CaseSummary[]) => applyView(filterCases(list, filters, now), view, now);

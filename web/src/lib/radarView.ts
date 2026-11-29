@@ -14,7 +14,7 @@ export function applyView(cases: CaseSummary[], v: ViewFilters, now: number): Ca
       (!v.city || c.city === v.city) &&
       (!v.scope || c.scope === v.scope) &&
       (!v.unassigned || !c.owner.person) &&
-      (!v.soon || (c.due_at != null && Date.parse(c.due_at) - now < SOON_MS)),
+      (!v.soon || urgency(c, now) === "soon"),
   );
 }
 
@@ -23,5 +23,5 @@ export type Urgency = "late" | "soon" | "ok";
 export function urgency(c: CaseSummary, now: number): Urgency {
   if (!c.due_at) return "ok";
   const left = Date.parse(c.due_at) - now;
-  return left < 0 ? "late" : left < SOON_MS ? "soon" : "ok";
+  return left <= 0 ? "late" : left < SOON_MS ? "soon" : "ok";
 }

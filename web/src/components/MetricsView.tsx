@@ -1,5 +1,6 @@
 import type { CaseSummary, ClickHouseQuery, OpsMetrics } from "@/lib/api";
 import { teamLabel } from "@/lib/owner";
+import { urgency } from "@/lib/radarView";
 import { EmptyState, SectionTitle } from "@/components/ui";
 
 const minutes = (value: number | null | undefined) => (value == null ? "–" : `${value} min`);
@@ -39,7 +40,7 @@ function QueryCard({ query }: { query: ClickHouseQuery }) {
 
 function Headline({ metrics, open, now }: { metrics: OpsMetrics; open: CaseSummary[]; now: number }) {
   const { cases } = metrics;
-  const overdue = open.filter((c) => c.due_at && Date.parse(c.due_at) < now);
+  const overdue = open.filter((c) => urgency(c, now) === "late");
   const byTeam = new Map<string, { open: number; late: number }>();
   for (const c of open) {
     const row = byTeam.get(c.owner.team) ?? { open: 0, late: 0 };
@@ -98,14 +99,6 @@ export function MetricsView({ metrics, open, now }: { metrics: OpsMetrics; open:
           <Tile label="Guest told" value={cases.guest_told} />
           <Tile label="Signal to owner" value={minutes(cases.median_minutes_to_owner)} />
           <Tile label="Signal to fixed" value={minutes(cases.median_minutes_to_fixed)} />
-          <Tile
-            label="Fixed same day"
-            value={
-              cases.fixed_same_day_pct === null
-                ? "–"
-                : `${cases.fixed_same_day} (${cases.fixed_same_day_pct}%)`
-            }
-          />
         </div>
         <p className="mt-2 font-mono text-xs text-muted">Medians, in replay time.</p>
         {cases.by_card.length > 0 && (
