@@ -20,6 +20,7 @@ OpsTool = Literal[
     "remember",
     "get_unit_history",
     "get_draft_card",
+    "message_building_guests",
 ]
 
 Tone = Literal["light", "serious"]

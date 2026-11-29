@@ -4134,7 +4134,8 @@
               "approve_kb_fix",
               "remember",
               "get_unit_history",
-              "get_draft_card"
+              "get_draft_card",
+              "message_building_guests"
             ],
             "title": "Tool",
             "type": "string"
@@ -4236,7 +4237,8 @@
               "approve_kb_fix",
               "remember",
               "get_unit_history",
-              "get_draft_card"
+              "get_draft_card",
+              "message_building_guests"
             ],
             "title": "Name",
             "type": "string"
