@@ -13,6 +13,7 @@ from app.contracts import Evidence
 from app.contracts.cases import Scope
 from app.contracts.common import BERLIN, Contract
 from app.engine.store import Store
+from app.engine.topics import topic_of_messages
 from app.rules.thanks import is_thanks
 
 RULES_DIR = Path(__file__).parent
@@ -40,6 +41,7 @@ class Rule:
     sql_file: str
     params: Callable[[datetime], dict[str, Any]]
     keep: Callable[["Hit"], bool] = lambda _hit: True
+    tag: Callable[["Hit"], dict[str, str]] = lambda _hit: {}
 
     @property
     def sql(self) -> str:
@@ -74,6 +76,7 @@ RULES: tuple[Rule, ...] = (
         "e9_unread_chats.sql",
         lambda t: {"t": t},
         keep=lambda hit: not is_thanks(hit.data["message_id"], hit.data["text"]),
+        tag=lambda hit: {"topic": topic_of_messages(hit.data["recent"].split("\x1f")[:3])},
     ),
 )
 
@@ -93,6 +96,7 @@ def run_rule(store: Store, rule: Rule, t: datetime) -> list[Hit]:
             data=dict(row["data"]),
         )
         if rule.keep(hit):
+            hit.data.update(rule.tag(hit))
             hits.append(hit)
     return hits
 

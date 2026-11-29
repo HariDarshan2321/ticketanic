@@ -2088,7 +2088,7 @@
           },
           "trigger_rule": {
             "type": "string",
-            "pattern": "^R\\d+$",
+            "pattern": "^[RE]\\d+$",
             "title": "Trigger Rule"
           },
           "match": {
@@ -2600,6 +2600,24 @@
             "title": "Median Minutes To Fixed",
             "description": "Signal (opened) to closed; null when no case is closed."
           },
+          "fixed_same_day": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Fixed Same Day",
+            "description": "Cases closed on the Europe/Berlin calendar day they opened."
+          },
+          "fixed_same_day_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Same Day Pct",
+            "description": "fixed_same_day as a percent of all closed cases; null when none is closed."
+          },
           "by_card": {
             "items": {
               "$ref": "#/components/schemas/CardCount"
@@ -2618,6 +2636,8 @@
           "guest_told",
           "median_minutes_to_owner",
           "median_minutes_to_fixed",
+          "fixed_same_day",
+          "fixed_same_day_pct",
           "by_card"
         ],
         "title": "CaseFlowMetrics"
