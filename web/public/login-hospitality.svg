@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="398" viewBox="0 0 440 398" fill="none">
+  <defs>
+    <linearGradient id="building" x1="246" y1="12" x2="438" y2="345" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#e2e2e2"/>
+    </linearGradient>
+    <linearGradient id="leaves" x1="141" y1="60" x2="247" y2="176" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e7f7ae"/>
+      <stop offset="1" stop-color="#c5df7c"/>
+    </linearGradient>
+    <filter id="panel-shadow" x="17" y="137" width="379" height="261" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#121212" flood-opacity=".15"/>
+    </filter>
+    <g id="bed" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 19V7m0 8h22v4M6 11V8a1.6 1.6 0 0 1 1.6-1.6h3A1.6 1.6 0 0 1 12 8v3m0 0V9h9a4 4 0 0 1 4 4v2H3v-4Z"/>
+    </g>
+  </defs>
+
+  <path d="m203 99 61-15 2 220h-63z" fill="#e9e9e9"/>
+  <path d="m216 118 19-4v29l-19 4z" fill="#c7c7c7"/>
+  <path d="m251 48 112-19 77 42v275H251z" fill="url(#building)"/>
+  <path d="M363 28 440 71v279l-77-18z" fill="#e8e8e8"/>
+  <path d="M253 33c0-6 5-12 11-13l99-16 70 43c5 3 7 8 7 14v7l-77-49-110 17z" fill="#b9b9b9"/>
+  <path d="m282 110 20-3v30l-20 3zm40-6 20-3v30l-20 3zm-40 53 20-3v30l-20 3zm40-6 20-3v30l-20 3z" fill="#c7c7c7"/>
+  <path d="m378 56 15 8v31l-15-8zm27 14 16 9v31l-16-9zm-27 43 15 8v31l-15-8zm27 14 16 9v31l-16-9zm-27 45 15 8v31l-15-8zm27 14 16 9v31l-16-9z" fill="#c9c9c9"/>
+  <path d="m283 62 38-6a4 4 0 0 1 5 4l2 16-49 7-1-16a5 5 0 0 1 5-5Z" fill="#bfbfbf"/>
+  <use href="#bed" transform="translate(281 61) scale(1.55 .95)" color="#fff"/>
+
+  <path d="M199 178c-7-30-7-58 1-84l11 1c-5 28-5 54-1 83z" fill="#d6eb99"/>
+  <path d="M204 102c-10-29-42-48-68-25l34 10-5 6 39 9Z" fill="url(#leaves)"/>
+  <path d="M203 102c-26-16-60-2-69 27l24-11 4-9 5 6 36-13Zm0-1c-26 2-44 24-39 56l15-21 5 3 19-38Z" fill="url(#leaves)"/>
+  <path d="M202 104c-6-33 12-66 43-70l-15 19-9 1 4 6-23 44Zm4-4c16-23 33-43 56-37l-4 20-10 1 3 5-45 11Z" fill="url(#leaves)"/>
+  <path d="M371 367c-7-21 2-35 17-36-2-15 8-27 21-27 14 0 23 12 21 26 7-2 10 2 10 8v29z" fill="#bed674"/>
+
+  <path d="m8 146 12 1m-3-24 9 10m18-19 1 14" stroke="#c3dd73" stroke-width="9" stroke-linecap="round"/>
+  <g filter="url(#panel-shadow)">
+    <rect x="34" y="148" width="344" height="245" rx="20" fill="#fdfdfd" stroke="#bcbcbc" stroke-width="1.5"/>
+    <path d="M35 168a19 19 0 0 1 19-19h304a19 19 0 0 1 19 19v17H35z" fill="#e8e8e8"/>
+    <circle cx="58" cy="168" r="5.5" fill="#aaa"/>
+    <circle cx="77" cy="168" r="5.5" fill="#aaa"/>
+    <circle cx="96" cy="168" r="5.5" fill="#aaa"/>
+    <rect x="52" y="198" width="62" height="48" rx="12" fill="#eff7d8"/>
+    <rect x="52" y="264" width="62" height="48" rx="12" fill="#fafafa"/>
+    <rect x="52" y="329" width="62" height="48" rx="12" fill="#fafafa"/>
+    <use href="#bed" x="69" y="209" color="#121212"/>
+    <g stroke="#121212" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M70 293v-9c0-4 3-6 6-6h4v-3h-3v-3h12v3h-4v3h3c5 0 8 3 8 8v3h-6v-2a3 3 0 0 0-3-3H76v9zm3 4-3 4m7-5-2 3"/>
+      <path d="m72 360 9-7 3 4-6 10Zm9-7 10-13 3 2-10 15m12-2h7m-3.5-3.5v7m-31-2-3 4m10 4-5 5"/>
+    </g>
+    <path d="M141 212h51m-51 66h51m-51 66h51" stroke="#bdbdbd" stroke-width="10" stroke-linecap="round"/>
+    <path d="M141 234h91m-91 65h91m-91 65h91" stroke="#ddd" stroke-width="9" stroke-linecap="round"/>
+    <path d="M53 254h297M53 319h297" stroke="#eee"/>
+    <rect x="277" y="209" width="73" height="29" rx="14.5" fill="#ddf299"/>
+    <rect x="255" y="275" width="95" height="29" rx="14.5" fill="#e2e2e2"/>
+    <rect x="266" y="341" width="84" height="29" rx="14.5" fill="#e5efcd"/>
+    <g fill="#121212" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="600">
+      <text x="313.5" y="228">Open</text>
+      <text x="302.5" y="294">In progress</text>
+      <text x="308" y="360">Resolved</text>
+    </g>
+  </g>
+</svg>
