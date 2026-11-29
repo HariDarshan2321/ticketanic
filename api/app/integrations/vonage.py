@@ -246,10 +246,9 @@ async def download_audio(url: str) -> bytes:
 async def voice_note_event(msg: InboundMessage) -> Event:
     # Mock mode accepts unsigned webhooks, so never fetch a caller-supplied URL there.
     audio = b"" if messages_mocked() or not msg.audio_url else await download_audio(msg.audio_url)
-    task = LAST_TASK.get(normalise_number(msg.from_))
-    language = task.language if task else None
-    transcript = await stt.transcribe(audio, language)
-    return _event("field_voice", msg, transcript=transcript, language=language)
+    # Field people mix languages in one note, so Gradium auto-detects ("any").
+    transcript = await stt.transcribe(audio, None)
+    return _event("field_voice", msg, transcript=transcript, language=None)
 
 
 def record_status(body: dict[str, Any]) -> None:

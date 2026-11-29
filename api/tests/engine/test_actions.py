@@ -297,13 +297,13 @@ def test_field_conversation_is_in_case_history(clock):
     ]
 
 
-def test_voice_note_is_transcribed_in_the_language_of_the_person_tasked(clock, monkeypatch):
+def test_voice_note_language_is_auto_detected(clock, monkeypatch):
     from app.engine.actions import dispatch
     from app.integrations import stt
 
     dispatch(clock.store, _studio(clock).case_id, clock.now())
     phone = vonage.normalise_number(phone_for(clock.store, "Sophie Wendt", clock.now()))
-    vonage.LAST_TASK[phone] = replace(vonage.LAST_TASK[phone], language="en")
+    vonage.LAST_TASK[phone] = replace(vonage.LAST_TASK[phone], language="de")
     seen: list[str | None] = []
 
     async def record(_audio, language):
@@ -313,8 +313,4 @@ def test_voice_note_is_transcribed_in_the_language_of_the_person_tasked(clock, m
     monkeypatch.setattr(stt, "_backend", record)
     msg = vonage.InboundMessage(message_uuid="wa-lang", message_type="audio", from_=phone)
     asyncio.run(vonage.voice_note_event(msg))
-    assert seen == ["en"]
-
-    vonage.LAST_TASK.clear()
-    asyncio.run(vonage.voice_note_event(msg))
-    assert seen == ["en", None]
+    assert seen == [None]
