@@ -48,6 +48,13 @@ from app.contracts.common import Evidence
 from app.contracts.events import Event, EventKind, Fact
 from app.contracts.knowledge import KBFix, KBRevision
 from app.contracts.live import LiveClientMessage, LiveMode, LiveServerMessage, LiveTip, Message
+from app.contracts.metrics import (
+    CardCount,
+    CaseFlowMetrics,
+    ClickHousePanel,
+    ClickHouseQuery,
+    OpsMetrics,
+)
 from app.contracts.ops import (
     OpsLiveClientMessage,
     OpsLiveServerMessage,
@@ -61,14 +68,18 @@ __all__ = [
     "ApprovalRequest",
     "ApprovalStatus",
     "Card",
+    "CardCount",
     "CardRecord",
     "Case",
     "CaseEvent",
     "CaseEventType",
+    "CaseFlowMetrics",
     "CaseStatus",
     "CaseSummary",
     "ChatRequest",
     "ChatResponse",
+    "ClickHousePanel",
+    "ClickHouseQuery",
     "CloseRequest",
     "DispatchRequest",
     "DispatchResponse",
@@ -99,6 +110,7 @@ __all__ = [
     "Message",
     "OpsLiveClientMessage",
     "OpsLiveServerMessage",
+    "OpsMetrics",
     "OpsPending",
     "OpsToolCall",
     "OpsTurnRequest",

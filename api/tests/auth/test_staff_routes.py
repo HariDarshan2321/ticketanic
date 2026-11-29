@@ -20,6 +20,7 @@ STAFF_CALLS = [
     ("GET", "/cards", None),
     ("POST", "/cards/heating_failure_own_boiler/approve", {"action": "approve", "approver": "M"}),
     ("GET", "/voice/token", None),
+    ("GET", "/ops/metrics", None),
 ]
 
 

@@ -60,6 +60,7 @@ CALLS = [
     ("GET", f"/g/{GUEST}", None),
     ("GET", f"/g/{GUEST}/cases/c-3b9f04e1d2a7", None),
     ("POST", "/ops/assistant", {"text": "list urgent cases"}),
+    ("GET", "/ops/metrics", None),
     ("POST", "/webhooks/vonage/inbound", {"message_type": "text", "text": "1"}),
     ("POST", "/webhooks/vonage/status", {"status": "delivered"}),
 ]

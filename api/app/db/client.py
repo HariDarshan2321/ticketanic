@@ -18,7 +18,9 @@ FROM facts WHERE ts <= {t:DateTime64(3)} GROUP BY entity_id, attribute
 """
 
 
-def connect(s: Settings, database: str | None = None) -> Client:
+def connect(
+    s: Settings, database: str | None = None, *, connect_timeout: int = 10, timeout: int = 60
+) -> Client:
     return clickhouse_connect.get_client(
         host=s.clickhouse_host,
         port=s.clickhouse_port,
@@ -28,8 +30,8 @@ def connect(s: Settings, database: str | None = None) -> Client:
         secure=s.clickhouse_secure,
         # Sync routes run in a thread pool; a shared session id would hit SESSION_IS_LOCKED.
         autogenerate_session_id=False,
-        connect_timeout=10,
-        send_receive_timeout=60,
+        connect_timeout=connect_timeout,
+        send_receive_timeout=timeout,
     )
 
 
