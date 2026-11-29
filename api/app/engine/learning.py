@@ -34,7 +34,8 @@ NOT_EVIDENCE = learn.GUEST_CLAIM_SOURCES | {"knowledge.json"}
 
 def _own_client() -> GeminiClient:
     # _sync runs on a throwaway event loop; the shared client's pool would stay bound to it.
-    return GeminiClient()
+    shared = learn.get_gemini()
+    return GeminiClient() if isinstance(shared, GeminiClient) else shared
 
 
 def _sync[T](coro: Coroutine[Any, Any, T]) -> T:
