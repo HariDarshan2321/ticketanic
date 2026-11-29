@@ -13,8 +13,8 @@ export function SiteHeader() {
   const pathname = usePathname();
   if (GUEST_ROUTE.test(pathname)) {
     return (
-      <header className="border-b border-line bg-bg">
-        <div className="mx-auto flex max-w-md items-center justify-center px-4 py-3">
+      <header className="bg-bg">
+        <div className="mx-auto flex max-w-2xl items-center px-4 py-4">
           <span className="font-display text-xl font-semibold tracking-tight">Arbio</span>
         </div>
       </header>

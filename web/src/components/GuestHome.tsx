@@ -13,11 +13,11 @@ type Status = Schemas["GuestCaseStatus"];
 type View = "home" | "write" | "call" | "report" | "status";
 
 const T = {
-  en: { hi: "Hello", stay: "Your stay", write: "Write", call: "Call", report: "Report a problem", what: "What is wrong?", photo: "Photo (optional)", danger: "Urgent: is anyone in danger?", send: "Send", back: "Back", sending: "Sending…", received: "Received", in_progress: "We are on it", done: "Done", next: "Next update by", failed: "That did not work. Please try again or call us." },
-  de: { hi: "Hallo", stay: "Ihr Aufenthalt", write: "Schreiben", call: "Anrufen", report: "Problem melden", what: "Was ist los?", photo: "Foto (optional)", danger: "Dringend: ist jemand in Gefahr?", send: "Senden", back: "Zurück", sending: "Wird gesendet…", received: "Eingegangen", in_progress: "Wir sind dran", done: "Erledigt", next: "Nächste Rückmeldung bis", failed: "Das hat nicht geklappt. Bitte erneut versuchen oder anrufen." },
-  fr: { hi: "Bonjour", stay: "Votre séjour", write: "Écrire", call: "Appeler", report: "Signaler un problème", what: "Quel est le problème ?", photo: "Photo (facultatif)", danger: "Urgent : quelqu'un est-il en danger ?", send: "Envoyer", back: "Retour", sending: "Envoi…", received: "Reçu", in_progress: "Nous nous en occupons", done: "Terminé", next: "Prochaine mise à jour avant", failed: "Cela n'a pas marché. Réessayez ou appelez-nous." },
-  es: { hi: "Hola", stay: "Su estancia", write: "Escribir", call: "Llamar", report: "Informar de un problema", what: "¿Qué pasa?", photo: "Foto (opcional)", danger: "Urgente: ¿alguien está en peligro?", send: "Enviar", back: "Volver", sending: "Enviando…", received: "Recibido", in_progress: "Estamos en ello", done: "Hecho", next: "Próxima actualización antes de las", failed: "No ha funcionado. Inténtelo de nuevo o llámenos." },
-  it: { hi: "Ciao", stay: "Il suo soggiorno", write: "Scrivi", call: "Chiama", report: "Segnala un problema", what: "Cosa non va?", photo: "Foto (facoltativa)", danger: "Urgente: qualcuno è in pericolo?", send: "Invia", back: "Indietro", sending: "Invio…", received: "Ricevuto", in_progress: "Ci stiamo lavorando", done: "Fatto", next: "Prossimo aggiornamento entro le", failed: "Non ha funzionato. Riprovi o ci chiami." },
+  en: { trip: "Your trip", checkin: "Check-in", checkout: "Check-out", support: "Support", help: "Get help with your stay", helpSub: "If you have any trouble, we are here to help. We answer in your language.", hi: "Hello", stay: "Your stay", write: "Write", call: "Call", report: "Report a problem", what: "What is wrong?", photo: "Photo (optional)", danger: "Urgent: is anyone in danger?", send: "Send", back: "Back", sending: "Sending…", received: "Received", in_progress: "We are on it", done: "Done", next: "Next update by", failed: "That did not work. Please try again or call us." },
+  de: { trip: "Ihre Reise", checkin: "Check-in", checkout: "Check-out", support: "Support", help: "Hilfe während Ihres Aufenthalts", helpSub: "Wenn etwas nicht stimmt, helfen wir Ihnen. Wir antworten in Ihrer Sprache.", hi: "Hallo", stay: "Ihr Aufenthalt", write: "Schreiben", call: "Anrufen", report: "Problem melden", what: "Was ist los?", photo: "Foto (optional)", danger: "Dringend: ist jemand in Gefahr?", send: "Senden", back: "Zurück", sending: "Wird gesendet…", received: "Eingegangen", in_progress: "Wir sind dran", done: "Erledigt", next: "Nächste Rückmeldung bis", failed: "Das hat nicht geklappt. Bitte erneut versuchen oder anrufen." },
+  fr: { trip: "Votre voyage", checkin: "Arrivée", checkout: "Départ", support: "Assistance", help: "De l'aide pendant votre séjour", helpSub: "En cas de problème, nous sommes là. Nous répondons dans votre langue.", hi: "Bonjour", stay: "Votre séjour", write: "Écrire", call: "Appeler", report: "Signaler un problème", what: "Quel est le problème ?", photo: "Photo (facultatif)", danger: "Urgent : quelqu'un est-il en danger ?", send: "Envoyer", back: "Retour", sending: "Envoi…", received: "Reçu", in_progress: "Nous nous en occupons", done: "Terminé", next: "Prochaine mise à jour avant", failed: "Cela n'a pas marché. Réessayez ou appelez-nous." },
+  es: { trip: "Su viaje", checkin: "Entrada", checkout: "Salida", support: "Ayuda", help: "Ayuda durante su estancia", helpSub: "Si algo no va bien, estamos aquí. Respondemos en su idioma.", hi: "Hola", stay: "Su estancia", write: "Escribir", call: "Llamar", report: "Informar de un problema", what: "¿Qué pasa?", photo: "Foto (opcional)", danger: "Urgente: ¿alguien está en peligro?", send: "Enviar", back: "Volver", sending: "Enviando…", received: "Recibido", in_progress: "Estamos en ello", done: "Hecho", next: "Próxima actualización antes de las", failed: "No ha funcionado. Inténtelo de nuevo o llámenos." },
+  it: { trip: "Il suo viaggio", checkin: "Check-in", checkout: "Check-out", support: "Assistenza", help: "Aiuto durante il soggiorno", helpSub: "Se qualcosa non va, siamo qui. Rispondiamo nella sua lingua.", hi: "Ciao", stay: "Il suo soggiorno", write: "Scrivi", call: "Chiama", report: "Segnala un problema", what: "Cosa non va?", photo: "Foto (facoltativa)", danger: "Urgente: qualcuno è in pericolo?", send: "Invia", back: "Indietro", sending: "Invio…", received: "Ricevuto", in_progress: "Ci stiamo lavorando", done: "Fatto", next: "Prossimo aggiornamento entro le", failed: "Non ha funzionato. Riprovi o ci chiami." },
 } as const;
 type Lang = keyof typeof T;
 
@@ -43,60 +43,84 @@ export function GuestHome({ stay, token, browserLangs }: { stay: Stay; token: st
   const t = T[lang];
 
   return (
-    <div className="mx-auto max-w-md space-y-6">
-      <header className="space-y-1 text-center">
-        <p className="eyebrow">{t.stay}</p>
-        <h1 className="font-display text-3xl font-medium">
-          {t.hi}
-          {stay.guest_name ? `, ${stay.guest_name}` : ""}
-        </h1>
-        {stay.flat_name && <p className="text-lg">{stay.flat_name}</p>}
-        {stay.arrival_date && stay.departure_date && (
-          <p className="font-mono text-sm text-muted">
-            {stay.arrival_date} → {stay.departure_date}
+    <div className="mx-auto max-w-2xl space-y-10">
+      <header className="space-y-3">
+        <span className="inline-block rounded-md bg-brand px-2 py-1 font-mono text-xs tracking-wide text-brand-ink uppercase">
+          {t.stay}
+        </span>
+        <h1 className="font-display text-5xl font-medium tracking-tight">{t.trip}</h1>
+        {stay.flat_name && <p className="text-xl">{stay.flat_name}</p>}
+        {stay.guest_name && (
+          <p className="text-muted">
+            {t.hi}, {stay.guest_name}
           </p>
         )}
       </header>
 
-      {view !== "home" && (
-        <button className="btn btn-ghost btn-sm" onClick={() => setView("home")}>
-          ← {t.back}
-        </button>
+      {stay.arrival_date && stay.departure_date && (
+        <dl className="grid grid-cols-2 border-y border-line">
+          <StayDate label={t.checkin} date={stay.arrival_date} time={stay.check_in_time} lang={lang} />
+          <StayDate label={t.checkout} date={stay.departure_date} time={stay.check_out_time} lang={lang} border />
+        </dl>
       )}
 
-      {view === "home" && (
-        <div className="grid gap-3">
-          <BigButton label={t.write} icon="✎" onClick={() => setView("write")} />
-          <BigButton label={t.call} icon="☎" onClick={() => setView("call")} />
-          <BigButton label={t.report} icon="!" primary onClick={() => setView("report")} />
+      <section className="space-y-5 border-t border-line pt-8" aria-labelledby="guest-help">
+        <div className="space-y-1">
+          <p className="eyebrow flex items-center gap-2">
+            <span aria-hidden className="size-1.5 rounded-full bg-brand" />
+            {t.support}
+          </p>
+          <h2 id="guest-help" className="font-display text-2xl font-medium">
+            {t.help}
+          </h2>
+          <p className="text-sm text-muted">{t.helpSub}</p>
         </div>
-      )}
-      {view === "write" && <GuestChat reservationId={stay.reservation_id} guestToken={token} />}
-      {view === "call" && <VoiceCall reservationId={stay.reservation_id} guestToken={token} />}
-      {view === "report" && (
-        <ReportForm
-          token={token}
-          lang={lang}
-          onDone={(r) => {
-            setReport(r);
-            setView("status");
-          }}
-        />
-      )}
-      {view === "status" && report && <CaseStatus token={token} lang={lang} report={report} />}
+
+        {view !== "home" && (
+          <button className="btn btn-ghost btn-sm rounded-full" onClick={() => setView("home")}>
+            ← {t.back}
+          </button>
+        )}
+
+        {view === "home" && (
+          <div className="grid gap-3">
+            <PillButton label={t.report} primary onClick={() => setView("report")} />
+            <PillButton label={t.write} onClick={() => setView("write")} />
+            <PillButton label={t.call} onClick={() => setView("call")} />
+          </div>
+        )}
+        {view === "write" && <GuestChat reservationId={stay.reservation_id} guestToken={token} />}
+        {view === "call" && <VoiceCall reservationId={stay.reservation_id} guestToken={token} />}
+        {view === "report" && (
+          <ReportForm
+            token={token}
+            lang={lang}
+            onDone={(r) => {
+              setReport(r);
+              setView("status");
+            }}
+          />
+        )}
+        {view === "status" && report && <CaseStatus token={token} lang={lang} report={report} />}
+      </section>
     </div>
   );
 }
 
-function BigButton({ label, icon, primary, onClick }: { label: string; icon: string; primary?: boolean; onClick: () => void }) {
+function StayDate({ label, date, time, lang, border }: { label: string; date: string; time?: string | null; lang: Lang; border?: boolean }) {
+  const day = new Date(`${date}T12:00:00Z`).toLocaleDateString(lang, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   return (
-    <button
-      onClick={onClick}
-      className={`btn w-full justify-start gap-4 py-5 text-left text-lg ${primary ? "btn-primary" : "btn-secondary"}`}
-    >
-      <span aria-hidden className="w-6 text-center text-xl">
-        {icon}
-      </span>
+    <div className={`space-y-1 py-4 ${border ? "border-l border-line pl-4" : ""}`}>
+      <dt className="eyebrow">{label}</dt>
+      <dd className="text-xl">{day}</dd>
+      {time && <dd className="font-mono text-xs text-muted">{time}</dd>}
+    </div>
+  );
+}
+
+function PillButton({ label, primary, onClick }: { label: string; primary?: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className={`btn h-12 w-full rounded-full ${primary ? "btn-primary" : "btn-ghost"}`}>
       {label}
     </button>
   );
