@@ -809,7 +809,7 @@ def _plan_broadcast(args: dict[str, Any]) -> tuple[dict[str, str], str, None]:
         raise ToolError(f"Nobody is staying in {name} right now.")
     counts: dict[str, int] = {}
     for r in guests:
-        channel = r.get("channelName") or "direct"
+        channel = channel_label(r.get("channelName"))
         counts[channel] = counts.get(channel, 0) + 1
     by_channel = ", ".join(f"{n} {ch}" for ch, n in counts.items())
     prompt = f"Send this to {len(guests)} guests in {name} ({by_channel}): “{text}”?"
@@ -832,7 +832,7 @@ def _run_broadcast(args: dict[str, str], staff: str) -> ToolOutcome:
     provider = get_context_provider()
     sent = []
     for r in _staying(src, units):
-        channel = r.get("channelName") or "direct"
+        channel = channel_label(r.get("channelName"))
         event = Event(
             ts=_now(),
             seq=provider.next_seq(),
@@ -851,6 +851,16 @@ def _run_broadcast(args: dict[str, str], staff: str) -> ToolOutcome:
         sent.append({"guest": (r.get("guest") or {}).get("firstName"), "channel": channel})
     label = f"Sent to {len(sent)} guests in {name}"
     return ToolOutcome(json.dumps({"done": label, "sent": sent, "delivery": "mocked"}), label)
+
+
+_CHANNELS = {"bookingcom": "Booking.com", "airbnbofficial": "Airbnb", "airbnb": "Airbnb"}
+
+
+def channel_label(raw: str | None) -> str:
+    """Booking channel as staff say it; unknown ids pass through."""
+    if not raw:
+        return "direct"
+    return _CHANNELS.get(raw.lower(), raw)
 
 
 def safe_result(text: str) -> str:

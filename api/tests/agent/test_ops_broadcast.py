@@ -49,3 +49,11 @@ def test_unknown_building(tools):
 def test_empty_text(tools):
     with pytest.raises(ToolError, match="empty"):
         tools.plan(TOOL, {"building": "Kanalblick", "text": "   "})
+
+
+def test_channel_ids_read_like_staff_say_them():
+    from app.agent.ops_tools import channel_label
+
+    assert channel_label("bookingcom") == "Booking.com"
+    assert channel_label("airbnbOfficial") == "Airbnb"
+    assert channel_label(None) == "direct"
