@@ -5,6 +5,7 @@ import { AssistantPanel } from "@/components/AssistantPanel";
 import { DueBadge, OwnerChip, PriorityBadge, ScopeTag } from "@/components/badges";
 import { CaseActions } from "@/components/CaseActions";
 import { EvidenceChip } from "@/components/EvidenceChip";
+import { FieldConversation } from "@/components/FieldConversation";
 import { GuestLinkQr } from "@/components/GuestLinkQr";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { unwrap } from "@/lib/api";
@@ -79,6 +80,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               </ol>
             )}
           </section>
+
+          <FieldConversation history={item.history} />
 
           <section>
             <SectionTitle title="Evidence" count={item.evidence.length} hint="Open a source to see the raw record" />
