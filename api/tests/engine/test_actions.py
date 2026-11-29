@@ -297,6 +297,55 @@ def test_field_conversation_is_in_case_history(clock):
     ]
 
 
+LOFT = "unt-a80ad179fd0b"
+
+
+def _boiler(clock):
+    return next(c for c in cases_at(clock.store, clock.now()) if c.scope_ids == [LOFT])
+
+
+def test_boiler_steps_carry_their_owners(clock):
+    owners = [s.owner for s in _boiler(clock).steps]
+    assert owners[0] == "Sophie Wendt" and owners[1] == "guest"
+    assert owners[2:7] == ["property_management_de"] * 5
+    assert owners[7] == "guest_comm_de_at"
+
+
+def test_boiler_dispatch_lists_only_the_field_persons_steps(clock):
+    from app.engine.actions import ActionError, dispatch
+
+    case_id = _boiler(clock).case_id
+    dispatch(clock.store, case_id, clock.now())
+    text = vonage.SENT[-1].text
+    assert "sends a photo" in text and "Also" not in text
+    for other in ("resets the boiler", "compensation", "technician", "owner's"):
+        assert other not in text
+    with pytest.raises(ActionError):
+        dispatch(clock.store, case_id, clock.now(), step_id="s2")
+    assert len(vonage.SENT) == 1
+
+
+def test_boiler_accept_and_voice_note_touch_only_the_field_persons_steps(clock):
+    from app.engine.actions import dispatch
+
+    dispatch(clock.store, _boiler(clock).case_id, clock.now())
+    phone = vonage.normalise_number(phone_for(clock.store, "Sophie Wendt", clock.now()))
+    _reply(phone, "1", "wa-b1")
+    clock.refresh()
+    states = [s.state for s in _boiler(clock).steps]
+    assert states[0] == "accepted" and set(states[1:]) == {"todo"}
+
+    asyncio.run(
+        vonage.voice_note_event(
+            vonage.InboundMessage(message_uuid="wa-b2", message_type="audio", from_=phone)
+        )
+    )
+    clock.refresh()
+    case = _boiler(clock)
+    assert case.status == "open" and case.steps[0].state == "done"
+    assert {s.state for s in case.steps[1:]} == {"todo"}
+
+
 def test_voice_note_language_is_auto_detected(clock, monkeypatch):
     from app.engine.actions import dispatch
     from app.integrations import stt

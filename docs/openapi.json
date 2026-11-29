@@ -2153,7 +2153,14 @@
           },
           "steps": {
             "items": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/StepSpec"
+                }
+              ]
             },
             "type": "array",
             "minItems": 1,
@@ -4572,6 +4579,33 @@
           "text"
         ],
         "title": "Step"
+      },
+      "StepSpec": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Text"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "StepSpec",
+        "description": "A step with an owner: team key, `guest`, `on_call`, `cleaner_on_site` or `field`."
       },
       "TruthChat": {
         "properties": {

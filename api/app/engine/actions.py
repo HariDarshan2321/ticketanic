@@ -133,12 +133,18 @@ def dispatch(
     if case.status != "open":
         raise ActionError("case is not open")
     open_steps = [s for s in case.steps if s.state != "done"]
-    step = next((s for s in open_steps if s.id == step_id), open_steps[0] if open_steps else None)
-    if step is None:
-        raise ActionError("case has no open step")
-    person = to_person or case.owner.person or step.owner or suggested_person(case)
+    person = to_person or case.owner.person or suggested_person(case)
     if not person:
         raise ActionError("nobody to dispatch to")
+    # Steps owned by the guest or another team are never sent to the field person.
+    ours = {None, person, suggested_person(case), case.owner.person}
+    mine = [s for s in open_steps if s.owner in ours]
+    step = next((s for s in open_steps if s.id == step_id), None) if step_id else None
+    if step is not None and step.owner not in ours:
+        raise ActionError(f"step belongs to {step.owner}")
+    step = step or next(iter(mine), None)
+    if step is None:
+        raise ActionError("case has no open step for this person")
     phone = phone_for(store, person, t)
     if not phone:
         raise ActionError(f"no phone for {person}")
@@ -146,7 +152,7 @@ def dispatch(
     force_mock = allowed_phone(person) is None
     if force_mock and not vonage.messages_mocked():
         log.warning("dispatch: %s not in DISPATCH_PHONES, send mocked", person)
-    others = [s.text for s in open_steps if s.id != step.id]
+    others = [s.text for s in mine if s.id != step.id]
     due = f"{case.due_at:%H:%M}" if case.due_at else None
     language = person_language(store, person, t)
     text = mask_text(render(language, case.title, step.text, others, due))

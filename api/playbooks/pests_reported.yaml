@@ -8,11 +8,16 @@ pick_person: cleaner_on_site
 priority: high
 steps:
   - cleaner on site checks and sends a photo
-  - ask the guest for photos of the bites and the bugs
-  - hand the unit to Property Management; owners talk only to Property Management
-  - check the unit and owner notes before anyone enters; some owners choose the pest control company themselves
-  - "bed bug treatment takes two visits, 14 days apart (Vienna partner: Schädlingsfrei Wien)"
-  - look for a replacement flat with the move card; a move, a hotel refund or any refund needs approval from Guest Experience
+  - owner: guest_comm_de_at
+    text: ask the guest for photos of the bites and the bugs
+  - owner: guest_comm_de_at
+    text: hand the unit to Property Management; owners talk only to Property Management
+  - owner: property_management_de
+    text: check the unit and owner notes before anyone enters; some owners choose the pest control company themselves
+  - owner: property_management_de
+    text: "bed bug treatment takes two visits, 14 days apart (Vienna partner: Sch\xE4dlingsfrei Wien)"
+  - owner: guest_comm_de_at
+    text: look for a replacement flat with the move card; a move, a hotel refund or any refund needs approval from Guest Experience
 guest_line: "We are very sorry. Please send us photos; we are checking what we can do for you now."
 escalate_when: {not_accepted_minutes: 30, to: guest_experience}
 update_guest_every_minutes: null

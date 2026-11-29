@@ -12,7 +12,8 @@ steps:
   - send the guest a first message within 5 minutes saying what happens next
   - call the building management emergency line from the building knowledge entry and log every call
   - no answer or no plan within 15 minutes - call again
-  - no plan within 60 minutes - the Property Management lead decides about spending money or a move
+  - owner: property_management_de
+    text: no plan within 60 minutes - the Property Management lead decides about spending money or a move
   - nobody from Arbio or the cleaning partner touches heating, hot water, the lift or the building wiring
   # TODO(mentor): confirm we also warn other guests staying in or arriving at the same building
   - tell the other guests staying in or arriving at the building

@@ -11,6 +11,7 @@ from datetime import datetime, time, timedelta
 from typing import Any
 
 from app.contracts import Card, Case, CaseEvent, CaseSummary, Evidence, Owner, Step
+from app.contracts.cards import StepSpec
 from app.contracts.cases import Priority
 from app.contracts.common import BERLIN
 from app.engine.cards import match_card
@@ -250,18 +251,30 @@ def _sentence(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+def step_owner(card: Card, owner: str | None, person: str | None) -> str | None:
+    """Picked person for the card's field team or role (and for unowned steps), else a label."""
+    if owner is None or owner == "field":
+        return person
+    if owner in ("on_call", "cleaner_on_site"):
+        return person if owner == card.pick_person else owner
+    if owner == card.owner_team and card.pick_person == "on_call":
+        return person
+    return owner
+
+
 def _steps(card: Card | None, hit: Hit, person: str | None) -> list[dict[str, Any]]:
     if card is None:
         return []
     values = defaultdict(str, hit.data)
+    specs = [StepSpec(text=s) if isinstance(s, str) else s for s in card.steps]
     return [
         {
             "id": f"s{i}",
-            "text": _sentence(text.format_map(values)),
-            "owner": person,
+            "text": _sentence(spec.text.format_map(values)),
+            "owner": step_owner(card, spec.owner, person),
             "state": "todo",
         }
-        for i, text in enumerate(card.steps, start=1)
+        for i, spec in enumerate(specs, start=1)
     ]
 
 

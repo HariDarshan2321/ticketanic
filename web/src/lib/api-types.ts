@@ -674,7 +674,7 @@ export interface components {
              */
             priority: "urgent" | "high" | "medium" | "low";
             /** Steps */
-            steps: string[];
+            steps: (string | components["schemas"]["StepSpec"])[];
             /** Guest Line */
             guest_line?: string | null;
             escalate_when?: components["schemas"]["EscalateWhen"] | null;
@@ -1610,6 +1610,16 @@ export interface components {
              * @enum {string}
              */
             state?: "todo" | "sent" | "accepted" | "done";
+        };
+        /**
+         * StepSpec
+         * @description A step with an owner: team key, `guest`, `on_call`, `cleaner_on_site` or `field`.
+         */
+        StepSpec: {
+            /** Text */
+            text: string;
+            /** Owner */
+            owner?: string | null;
         };
         /** TruthChat */
         TruthChat: {
