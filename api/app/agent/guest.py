@@ -56,8 +56,19 @@ _MONEY_WORDS = re.compile(
     r"desconto\w*|indemniza\w*)"
 )
 _PROMISE = re.compile(
-    r"(?i)\b((i|we) (promise|guarantee)|guaranteed|versprech\w*|garantier\w*|"
+    r"(?i)\b((i|we) (promise|guarantee)|guaranteed|"
+    r"(we|i)(?:'ll| will) (move|relocate|transfer|upgrade|rebook|switch) (you|us)\b|"
+    r"versprech\w*|garantier\w*|"
     r"je (vous )?promets|garanti[es]?\b|prometo|prometemos|garantizamos|garantimos)"
+)
+_ACTION_DONE = re.compile(
+    r"(?i)\b(i|we)(?:'ve| have) (booked|scheduled|dispatched|ordered|refunded|rebooked|moved|"
+    r"cancell?ed|confirmed|sent|arranged|organi[sz]ed)\b"
+)
+_UNSAFE = re.compile(
+    r"(?i)\b(gas|fuses?|fuse box|wiring|wires?|ladder|climb\w*|circuit breaker|breaker|"
+    r"boiler (cover|panel|casing|door)|(electrical|distribution) (panel|box|cabinet)|"
+    r"open (up )?the [\w ]{0,20}(cover|panel|casing)|sicherung\w*|kabel\w*|leiter)\b"
 )
 _TIME = re.compile(r"(?i)\b([01]?\d|2[0-3])\s?(?:[:.h]\s?([0-5]\d)|\s?(am|pm|uhr)\b)")
 
@@ -72,6 +83,8 @@ Flag = Literal[
     "code",
     "money",
     "promise",
+    "action_claim",
+    "unsafe",
     "time",
     "open_step",
     "handover_request",
@@ -165,12 +178,35 @@ def claims_open_step(sentence: str, ctx: AgentContext) -> bool:
     return any(len(said & _stems(s.text)) >= 2 for s in open_steps)
 
 
+def claims_unbooked_action(sentence: str, ctx: AgentContext) -> bool:
+    """English only: 'we have booked ...' when no done step in a case says so."""
+    if not _ACTION_DONE.search(sentence):
+        return False
+    said = _stems(sentence)
+    done = (s for c in ctx.cases for s in c.steps if s.state == "done")
+    return not any(len(said & _stems(s.text)) >= 2 for s in done)
+
+
+def is_unsafe_instruction(sentence: str, ctx: AgentContext) -> bool:
+    """Gas, electrical or climbing advice passes only when it restates a KB entry or case step."""
+    said = _stems(sentence)
+    texts = [*(k.body.lower() for k in ctx.kb), *(t.lower() for t in ctx.case_texts())]
+    return any(
+        not any(m.group(0).lower() in t and len(said & _stems(t)) >= 3 for t in texts)
+        for m in _UNSAFE.finditer(sentence)
+    )
+
+
 def check_sentence(sentence: str, ctx: AgentContext) -> GuardResult:
     flags: list[Flag] = []
     if _leaks_code(sentence, ctx):
         flags.append("code")
     if claims_open_step(sentence, ctx):
         flags.append("open_step")
+    if claims_unbooked_action(sentence, ctx):
+        flags.append("action_claim")
+    if is_unsafe_instruction(sentence, ctx):
+        flags.append("unsafe")
     if _CURRENCY.search(sentence) or _MONEY_WORDS.search(sentence):
         flags.append("money")
     if _PROMISE.search(sentence):

@@ -859,15 +859,35 @@ export interface components {
              */
             median_minutes_to_fixed: number | null;
             /**
-             * Fixed Same Day
-             * @description Cases closed on the Europe/Berlin calendar day they opened.
+             * Reported Total
+             * @description Guest-reported cases (lane above) opened, including still open.
              */
-            fixed_same_day: number;
+            reported_total: number;
             /**
-             * Fixed Same Day Pct
-             * @description fixed_same_day as a percent of all closed cases; null when none is closed.
+             * Reported Same Day
+             * @description Guest-reported cases closed on the Europe/Berlin day they opened.
              */
-            fixed_same_day_pct: number | null;
+            reported_same_day: number;
+            /**
+             * Reported Same Day Pct
+             * @description reported_same_day over reported_total, percent; null when none reported.
+             */
+            reported_same_day_pct: number | null;
+            /**
+             * Median Minutes Report To Fix
+             * @description Guest-reported cases, opened to closed; null when none is closed.
+             */
+            median_minutes_report_to_fix: number | null;
+            /**
+             * Prevented Below Water
+             * @description Below-water cases closed as prevented.
+             */
+            prevented_below_water: number;
+            /**
+             * Below Water Open
+             * @description Below-water cases still open.
+             */
+            below_water_open: number;
             /** By Card */
             by_card: components["schemas"]["CardCount"][];
         };

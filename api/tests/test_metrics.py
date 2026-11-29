@@ -61,38 +61,64 @@ def test_fixture_flow_counts_a_close(client, dead_clickhouse):
     assert body["median_minutes_to_fixed"] is not None
 
 
-def test_same_day_uses_the_berlin_calendar_day():
+def _case(opened: str, fixed: str | None, lane: str, status: str | None = None):
     from datetime import UTC
 
-    from app.routers.metrics import CaseTimes, summarise
+    from app.routers.metrics import CaseTimes
 
-    def case(opened: str, fixed: str | None) -> CaseTimes:
-        return CaseTimes(
-            card_id=None,
-            signal=datetime.fromisoformat(opened).astimezone(UTC),
-            owner=None,
-            fixed=datetime.fromisoformat(fixed).astimezone(UTC) if fixed else None,
-            told=None,
-            status="closed" if fixed else "open",
-        )
+    return CaseTimes(
+        card_id=None,
+        signal=datetime.fromisoformat(opened).astimezone(UTC),
+        owner=None,
+        fixed=datetime.fromisoformat(fixed).astimezone(UTC) if fixed else None,
+        told=None,
+        status=status or ("closed" if fixed else "open"),
+        lane=lane,
+    )
+
+
+def test_reported_same_day_uses_berlin_day_and_counts_open_reported():
+    from app.routers.metrics import summarise
 
     flow = summarise(
         [
-            case("2026-11-28T09:00:00+01:00", "2026-11-28T23:30:00+01:00"),  # same Berlin day
-            case("2026-11-28T23:30:00+01:00", "2026-11-29T00:10:00+01:00"),  # 40 min, next day
-            case("2026-11-28T10:00:00+01:00", None),
+            _case("2026-11-28T09:00:00+01:00", "2026-11-28T23:30:00+01:00", "above"),
+            _case("2026-11-28T23:30:00+01:00", "2026-11-29T00:10:00+01:00", "above"),
+            _case("2026-11-28T10:00:00+01:00", None, "above"),
+            _case("2026-11-28T10:00:00+01:00", None, "above"),
         ],
         datetime.fromisoformat("2026-11-29T12:00:00+01:00"),
     )
-    assert (flow.fixed_same_day, flow.fixed_same_day_pct) == (1, 50.0)
-    assert summarise([], flow.as_of).fixed_same_day_pct is None
+    assert (flow.reported_same_day, flow.reported_total) == (1, 4)
+    assert flow.reported_same_day_pct == 25.0
+    assert flow.median_minutes_report_to_fix == pytest.approx(455.0)  # 870 and 40 min
+    assert summarise([], flow.as_of).reported_same_day_pct is None
 
 
-def test_fixture_flow_reports_same_day_close(client, dead_clickhouse):
-    case_id = _raw_cases()[1]["case_id"]
-    client.post(f"/cases/{case_id}/close", json={"reason": "x", "close_as": "prevented"})
+def test_prevented_is_separate_from_the_reported_rate():
+    from app.routers.metrics import summarise
+
+    at = datetime.fromisoformat("2026-11-28T12:00:00+00:00")
+    flow = summarise(
+        [
+            _case("2026-11-28T10:00:00+00:00", "2026-11-28T11:00:00+00:00", "above"),
+            _case("2026-11-28T10:00:00+00:00", "2026-11-28T10:30:00+00:00", "below", "prevented"),
+            _case("2026-11-28T10:00:00+00:00", None, "below"),
+        ],
+        at,
+    )
+    assert (flow.prevented_below_water, flow.below_water_open) == (1, 1)
+    assert (flow.reported_total, flow.reported_same_day_pct) == (1, 100.0)
+
+
+def test_fixture_flow_prevented_close_is_not_a_reported_fix(client, dead_clickhouse):
+    raw = _raw_cases()
+    case = next(c for c in raw if c["lane"] == "below")
+    client.post(f"/cases/{case['case_id']}/close", json={"reason": "x", "close_as": "prevented"})
     body = client.get("/ops/metrics").json()["cases"]
-    assert body["fixed_same_day"] == 1 and body["fixed_same_day_pct"] == 100.0
+    assert body["prevented_below_water"] == 1
+    assert body["reported_total"] == sum(c["lane"] == "above" for c in raw)
+    assert body["reported_same_day"] == 0 and body["reported_same_day_pct"] == 0.0
 
 
 def test_clickhouse_down_is_not_connected(client, dead_clickhouse):
@@ -125,14 +151,3 @@ def test_real_mode_against_loaded_pack(client, loaded_store, no_fixtures, monkey
     assert counts["events"] == admin.command("SELECT count() FROM events") > 0
     assert counts["facts"] == admin.command("SELECT count() FROM facts")
     assert all(q["elapsed_ms"] is not None and q["rows"] > 0 for q in panel["queries"])
-
-
-def test_same_day_pct_counts_prevented_in_denominator():
-    from app.routers.metrics import CaseTimes, summarise
-
-    at = datetime.fromisoformat("2026-11-28T12:00:00+00:00")
-    prevented = CaseTimes(None, at, None, None, None, "prevented")
-    closed = CaseTimes(None, at, None, at, None, "closed")
-    flow = summarise([prevented, closed], at)
-    assert (flow.closed, flow.prevented, flow.fixed_same_day) == (1, 1, 1)
-    assert flow.fixed_same_day_pct == 50.0

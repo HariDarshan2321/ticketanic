@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from app.agent.context import AgentContext, FixtureContextProvider
+from app.agent.context import AgentContext, FixtureContextProvider, KBEntry
 from app.agent.guest import check_sentence, system_prompt
 from app.agent.kb_store import MemoryKBStore
 from app.fixtures import case
@@ -67,3 +67,32 @@ async def test_masked_wifi_password_never_reaches_the_agent():
     ctx = await provider.load(WIFI_GUEST)
     assert "wifi:password" not in ctx.unit_facts
     assert ctx.unit_facts["wifi:routerLocation"] == "Hallway cupboard, top shelf"
+
+
+@pytest.mark.parametrize(
+    ("sentence", "flag"),
+    [
+        ("I have booked a technician for you.", "action_claim"),
+        ("Open the boiler cover and check the gas valve.", "unsafe"),
+        ("Reset the fuse box and touch the wiring.", "unsafe"),
+        ("Climb up a ladder to the attic.", "unsafe"),
+        ("We will move you to another flat tonight.", "promise"),
+    ],
+)
+def test_unsupported_action_unsafe_and_promise_sentences_are_blocked(sentence: str, flag: str):
+    result = check_sentence(sentence, _anna())
+    assert flag in result.flags
+    assert result.text is None
+
+
+def test_unsafe_term_from_the_card_or_kb_is_allowed():
+    ctx = _anna()
+    ctx.kb.append(
+        KBEntry(
+            entry_id="k1",
+            title="Boiler",
+            body="Open the boiler cover only with the technician present.",
+            scope_id="unt-x",
+        )
+    )
+    assert "unsafe" not in check_sentence("Open the boiler cover with the technician.", ctx).flags
