@@ -27,6 +27,8 @@ class StaffSettings(BaseSettings):
     session_ttl_minutes: int = 480
     # One-click jury login without 2FA; off while empty. Share only in the submission form.
     demo_login_token: SecretStr = SecretStr("")
+    # Public "Jury login" button on the login page; anyone can use it while true.
+    jury_login_open: bool = False
 
 
 @lru_cache

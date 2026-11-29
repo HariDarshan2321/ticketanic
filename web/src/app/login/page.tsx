@@ -215,6 +215,9 @@ export default function LoginPage() {
           </form>
         )}
         <p className="staff-login-step">Step {verifying ? 2 : 1} of 2</p>
+        <a href="/api/auth/jury" className="btn btn-secondary staff-login-submit">
+          Jury login (no password, no SMS)
+        </a>
       </section>
 
       <aside className="staff-login-intro card" aria-labelledby="staff-login-intro-title">

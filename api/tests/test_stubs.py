@@ -20,6 +20,7 @@ NON_JSON_ROUTES = {
     ("POST", "/g/{token}/report"),
     ("GET", "/guest-photos/{photo_id}"),
     ("GET", "/auth/demo"),
+    ("GET", "/auth/jury"),
 }
 
 CALLS = [

@@ -75,6 +75,21 @@ def demo_login(t: str = "") -> RedirectResponse:
     return response
 
 
+@router.get(
+    "/jury",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_303_SEE_OTHER,
+    dependencies=[Depends(login_limit)],
+)
+def jury_login() -> RedirectResponse:
+    """The login page's Jury button: no password or SMS while JURY_LOGIN_OPEN is true."""
+    if not staff_settings().jury_login_open:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    response = RedirectResponse("/radar", status_code=status.HTTP_303_SEE_OTHER)
+    session.set_cookie(response, SessionUser(name="Jury (demo)", role="staff"))
+    return response
+
+
 @router.get("/me", response_model=SessionUser)
 def me(user: Staff):
     return user

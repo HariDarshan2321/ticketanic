@@ -31,3 +31,16 @@ def test_demo_link_is_off_without_a_token(env):
     env(session_secret="s" * 32)
     r = _client().get("/auth/demo", params={"t": ""})
     assert r.status_code == 404
+
+
+def test_jury_button_logs_in_while_open(env):
+    env(jury_login_open="true", session_secret="s" * 32)
+    r = _client().get("/auth/jury")
+    assert r.status_code == 303 and r.headers["location"] == "/radar"
+    user = session.decode(r.cookies[session.SESSION_COOKIE])
+    assert user is not None and user.name == "Jury (demo)"
+
+
+def test_jury_button_is_off_by_default(env):
+    env(session_secret="s" * 32)
+    assert _client().get("/auth/jury").status_code == 404
