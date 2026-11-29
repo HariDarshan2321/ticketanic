@@ -18,6 +18,7 @@ from app.contracts import (
     OpsLiveServerMessage,
 )
 from app.headers import SecurityHeaders
+from app.limits import RequestLimits
 from app.routers import (
     auth,
     cards,
@@ -111,6 +112,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-Guest-Token"],
 )
 app.add_middleware(SecurityHeaders)
+app.add_middleware(RequestLimits)
 
 ROUTERS = tuple(
     m.router
