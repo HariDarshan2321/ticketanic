@@ -135,9 +135,10 @@ def dispatch(
     if case.due_at:
         lines.append(f"Due: {case.due_at:%H:%M}")
     lines.append("Reply 1 = I do it, 2 = I can't. Send a voice note when done.")
+    text = mask_text("\n".join(lines))
     sent = vonage.send_whatsapp(
         phone,
-        mask_text("\n".join(lines)),
+        text,
         case_id=case_id,
         step_id=step.id,
         force_mock=force_mock,
@@ -155,6 +156,7 @@ def dispatch(
             "channel": "whatsapp",
             "message_id": sent.message_uuid,
             "mocked": sent.mocked,
+            "text": text,
             "escalate_at": escalate_at,
         },
         actor,
@@ -275,6 +277,8 @@ def apply_field_event(store: Store, event: Event, t: datetime) -> str | None:
 
     if event.kind == "field_reply":
         reply = event.payload.get("reply")
+        said = {"kind": "reply", "person": person, "text": mask_text(str(event.payload.get("text") or ""))}
+        _append(store, case.case_id, t, "evidence_added", {"evidence": [], "field": said}, actor)
         if reply == "accept":
             _append(
                 store, case.case_id, t, "accepted", {"step_id": step_id, "person": person}, actor
@@ -291,7 +295,10 @@ def apply_field_event(store: Store, event: Event, t: datetime) -> str | None:
         "source_file": event.source_file,
         "source_id": event.source_id,
     }
-    _append(store, case.case_id, t, "evidence_added", {"evidence": [evidence]}, actor)
+    said = {"kind": "voice", "person": person, "text": mask_text(transcript)}
+    _append(
+        store, case.case_id, t, "evidence_added", {"evidence": [evidence], "field": said}, actor
+    )
     if not meaning["done"]:
         return case.case_id
     if case.owner.person is None:
