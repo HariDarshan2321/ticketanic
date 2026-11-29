@@ -2,6 +2,8 @@
 
 from app.contracts.api import (
     ApprovalRequest,
+    ChannelInbound,
+    ChannelReply,
     ChatRequest,
     ChatResponse,
     CloseRequest,
@@ -83,6 +85,8 @@ __all__ = [
     "CaseFlowMetrics",
     "CaseStatus",
     "CaseSummary",
+    "ChannelInbound",
+    "ChannelReply",
     "ChatRequest",
     "ChatResponse",
     "ClickHousePanel",

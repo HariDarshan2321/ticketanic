@@ -162,6 +162,7 @@ def test_inbound_voice_note_emits_field_voice_without_download_in_mock(client, e
         raise AssertionError("must not download in mock mode")
 
     monkeypatch.setattr(vonage, "download_audio", fail_download)
+    vonage.send_whatsapp("491512345678", "task", case_id="c-1", step_id="s1")
     body = {
         "message_uuid": "in-2",
         "message_type": "audio",
@@ -231,6 +232,7 @@ def test_inbound_rejects_bad_signature(client, env):
 
 def test_inbound_accepts_signed_request(client, env):
     env(vonage_signature_secret=SECRET)
+    vonage.send_whatsapp("49151", "task", case_id="c-1", step_id="s1")
     raw, headers = _signed({"message_type": "text", "text": "2", "from": "49151"})
     response = client.post("/webhooks/vonage/inbound", content=raw, headers=headers)
     assert response.status_code == 200

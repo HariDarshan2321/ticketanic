@@ -538,6 +538,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channels/inbound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Channel Inbound */
+        post: operations["channel_inbound_channels_inbound_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/briefs/night": {
         parameters: {
             query?: never;
@@ -876,6 +893,18 @@ export interface components {
             city?: string | null;
             /** Building Id */
             building_id?: string | null;
+        };
+        /** ChannelReply */
+        ChannelReply: {
+            /**
+             * Reply Text
+             * @description Post this back on the platform thread.
+             */
+            reply_text: string;
+            /** Handover */
+            handover: boolean;
+            /** Case Id */
+            case_id?: string | null;
         };
         /** ChatRequest */
         ChatRequest: {
@@ -2974,6 +3003,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    channel_inbound_channels_inbound_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelReply"];
                 };
             };
         };

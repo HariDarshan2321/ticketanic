@@ -271,7 +271,7 @@ class GuestAgent:
         reservation_id: str,
         provider: ContextProvider,
         llm: LLMStream | None = None,
-        channel: Literal["chat", "voice"] = "voice",
+        channel: str = "voice",
         language: str | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
