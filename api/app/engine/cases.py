@@ -21,6 +21,8 @@ from app.loader.hierarchy import Hierarchy, entity_type, get_hierarchy
 from app.rules.runner import Hit
 
 ENGINE = "engine"
+# A double booking is about two stays, not the flat's fault: it never joins or hosts a unit case.
+STANDALONE = frozenset({"R5"})
 SLA = {"urgent": timedelta(0), "high": timedelta(hours=2), "low": timedelta(hours=24)}
 WORKDAY_END = time(18, 0)
 NO_CARD_TEAM = "unassigned"  # no card -> the copilot proposes the next step
@@ -342,13 +344,13 @@ def apply_hits(store: Store, t: datetime, hits: list[Hit], h: Hierarchy | None =
     hosts = {
         u: (c.case_id, opened_data(c).get("rule"))
         for c in open_cases
-        if (u := opened_data(c).get("unit_id"))
+        if (u := opened_data(c).get("unit_id")) and opened_data(c).get("rule") not in STANDALONE
     }
     firing: set[str] = set()
 
     for hit in hits:
         cid = case_id_for(hit.rule, hit.scope_ids)
-        host = hosts.get(hit.data.get("unit_id") or "")
+        host = None if hit.rule in STANDALONE else hosts.get(hit.data.get("unit_id") or "")
         # A finding about a unit joins the open case about that unit instead of opening another.
         if host is not None and host[0] != cid and host[1] != hit.rule:
             _add_evidence(w, host[0], known.setdefault(host[0], set()), hit)
@@ -361,7 +363,7 @@ def apply_hits(store: Store, t: datetime, hits: list[Hit], h: Hierarchy | None =
             # Not visible at t (maybe opened later before a rewind): open it as of t.
             _open(w, cid, hit, h)
             known[cid] = {(e["source_file"], e["source_id"], e["label"]) for e in _evidence(hit)}
-            if hit.data.get("unit_id"):
+            if hit.data.get("unit_id") and hit.rule not in STANDALONE:
                 hosts.setdefault(hit.data["unit_id"], (cid, hit.rule))
 
     for case in open_cases:

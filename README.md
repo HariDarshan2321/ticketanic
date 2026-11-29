@@ -17,7 +17,7 @@ Status: **Live** = in `main` and on the public demo (real mode). **Built** = in 
 | Part | What it does | Status |
 |---|---|---|
 | Iceberg Radar | Open cases at time T: above water (a guest wrote) and below water (predicted). On the data pack at 10:00 it shows 13 above and 4 below. | Live |
-| Case engine | Rules as SQL at time T: R1 lock battery vs arrival, R2 two sources disagree, R3 ops email changes a fact, R4 bot claim vs data, R8 repeat fault, E9 unread chat. Hits become cases with owner, priority, deadline, evidence. Re-plan splits a delayed case. Every change is a `case_events` row. | Live (R1–R4, R8, E9, split); R5–R7 Planned |
+| Case engine | Rules as SQL at time T: R1 lock battery vs arrival, R2 two sources disagree, R3 ops email changes a fact, R4 bot claim vs data, R5 double booking (two paid stays overlap on one flat), R8 repeat fault, E9 unread chat. Hits become cases with owner, priority, deadline, evidence. Re-plan splits a delayed case. Every change is a `case_events` row. | Live (R1–R5, R8, E9, split); R6–R7 Planned |
 | Dispatch and escalation | `POST /cases/{id}/dispatch` sends a WhatsApp task; reply "1" accepts, a voice note marks steps done; the escalation timer moves a case to the card's team. | Live; fixture mode keeps case state in memory |
 | Live input | `POST /input`: staff add a guest message, device value, booking or note; the engine re-plans. | Built |
 | Playbook cards | 4 active YAML cards (R1 lock battery, R3 building emergency, R4 wifi, R8 own boiler) + 8 drafts in `api/playbooks/drafts/` set team, steps, escalation and guest line. Drafts need approval; most wait for R5–R7. AI never decides. | Built |
@@ -42,7 +42,7 @@ How a case closes: when the field person reports all steps done (WhatsApp or voi
 **The public demo runs real mode** (`/health` shows `use_fixtures:false`): the data pack ships inside the image at deploy and the engine warms at boot. Fixture mode (`USE_FIXTURES=true`, snapshot in `api/app/fixtures/`) is the local default. For real mode locally set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then `make demo`.
 
 ## Known limitations
-- Rules R5–R7 are not built, so the drafts that depend on them cannot fire.
+- Rules R6–R7 are not built, so the drafts that depend on them cannot fire.
 - No outbound message to the guest: the guest line on a card is shown to staff, not sent.
 - Standalone: no write-back to Arbio's systems (knowledge base, chat tool, ticket hub). It can integrate later through the API.
 - One API worker only: the replay clock and event `seq` are per process; learning-loop approvals are kept in memory.
@@ -87,7 +87,7 @@ Real ClickHouse path: set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then
 api/app/contracts/   shared Pydantic models (source of truth for OpenAPI and web types)
 api/app/db/          ClickHouse schema + client
 api/app/loader/      data pack -> events, facts, hierarchy
-api/app/rules/       R1-R4, R8 and E9 as SQL + runner
+api/app/rules/       R1-R5, R8 and E9 as SQL + runner
 api/app/engine/      case engine, card matcher, replay clock, store, masking
 api/app/agent/       guest agent, copilot, learning loop
 api/app/extract/     Gemini client + extraction schemas + recorded responses
