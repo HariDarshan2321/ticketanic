@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { browserApi } from "@/lib/api";
+import { VOICE_ENABLED } from "@/lib/features";
 
 import { VoiceCall } from "./VoiceCall";
 
@@ -53,7 +54,7 @@ export function GuestChat({ reservationId, guestToken }: { reservationId: string
         <input name="text" aria-label="Message" placeholder="Write a message" className="field flex-1" />
         <button className="btn btn-primary" disabled={busy}>Send</button>
       </form>
-      <VoiceCall reservationId={reservationId} guestToken={guestToken} />
+      {VOICE_ENABLED && <VoiceCall reservationId={reservationId} guestToken={guestToken} />}
     </div>
   );
 }

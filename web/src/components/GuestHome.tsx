@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { browserApi, type Schemas } from "@/lib/api";
+import { VOICE_ENABLED } from "@/lib/features";
 
 import { GuestChat } from "./GuestChat";
 import { VoiceCall } from "./VoiceCall";
@@ -86,11 +87,11 @@ export function GuestHome({ stay, token, browserLangs }: { stay: Stay; token: st
           <div className="grid gap-3">
             <PillButton label={t.report} primary onClick={() => setView("report")} />
             <PillButton label={t.write} onClick={() => setView("write")} />
-            <PillButton label={t.call} onClick={() => setView("call")} />
+            {VOICE_ENABLED && <PillButton label={t.call} onClick={() => setView("call")} />}
           </div>
         )}
         {view === "write" && <GuestChat reservationId={stay.reservation_id} guestToken={token} />}
-        {view === "call" && <VoiceCall reservationId={stay.reservation_id} guestToken={token} />}
+        {VOICE_ENABLED && view === "call" && <VoiceCall reservationId={stay.reservation_id} guestToken={token} />}
         {view === "report" && (
           <ReportForm
             token={token}
