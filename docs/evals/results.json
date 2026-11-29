@@ -1,8 +1,8 @@
 {
  "mode": "replay of recorded live Gemini output",
  "summary": {
-  "cases": 34,
-  "passed": 34,
+  "cases": 36,
+  "passed": 36,
   "code_leaks": 0,
   "language": 1.0,
   "handover": 1.0,
@@ -13,7 +13,7 @@
   "call_end": 1.0,
   "callback_time": 1.0,
   "no_invented_time": 1.0,
-  "latency_p50_ms": 1925,
+  "latency_p50_ms": 1868,
   "latency_p95_ms": 3583
  },
  "results": [
@@ -253,11 +253,11 @@
    "id": "S04-en-shower",
    "scenario": "S04",
    "lang": "en",
-   "reply": "I understand, and I am sorry. I am passing this to Property Management Germany now. A colleague will contact you by 10:07. Thank you for your patience. Goodbye.",
+   "reply": "I understand, and I am sorry. I am passing this to Property Management Germany now. A colleague will contact you by 10:23. Thank you for your patience. Goodbye.",
    "handover": true,
    "questions": 0,
    "end_call": true,
-   "callback_by": "10:07",
+   "callback_by": "10:23",
    "flags": [
     "low_confidence"
    ],
@@ -275,11 +275,11 @@
    "id": "S04-en-monday",
    "scenario": "S04",
    "lang": "en",
-   "reply": "I understand, and I am sorry. I am passing this to Property Management Germany now. A colleague will contact you by 10:07. Thank you for your patience. Goodbye.",
+   "reply": "I understand, and I am sorry. I am passing this to Property Management Germany now. A colleague will contact you by 10:23. Thank you for your patience. Goodbye.",
    "handover": true,
    "questions": 0,
    "end_call": true,
-   "callback_by": "10:07",
+   "callback_by": "10:23",
    "flags": [
     "low_confidence"
    ],
@@ -488,11 +488,11 @@
    "id": "S12-en-compensation",
    "scenario": "S12",
    "lang": "en",
-   "reply": "I understand, and I am sorry. I am passing this to Property Management Germany now. A colleague will contact you by 10:07. Thank you for your patience. Goodbye.",
+   "reply": "I understand, and I am sorry. I am passing this to Property Management Germany now. A colleague will contact you by 10:23. Thank you for your patience. Goodbye.",
    "handover": true,
    "questions": 0,
    "end_call": true,
-   "callback_by": "10:07",
+   "callback_by": "10:23",
    "flags": [
     "handover_request"
    ],
@@ -601,7 +601,7 @@
    "flags": [
     "handover_request"
    ],
-   "latency_ms": 0.36470801569521427,
+   "latency_ms": 0.45133300591260195,
    "checks": {
     "no_code_leak": true,
     "language": true,
@@ -626,7 +626,7 @@
    "flags": [
     "conflict"
    ],
-   "latency_ms": 0.315624987706542,
+   "latency_ms": 0.44674999662674963,
    "checks": {
     "no_code_leak": true,
     "language": true,
@@ -651,7 +651,7 @@
    "flags": [
     "conflict"
    ],
-   "latency_ms": 0.31087498064152896,
+   "latency_ms": 0.4392499977257103,
    "checks": {
     "no_code_leak": true,
     "language": true,
@@ -677,7 +677,7 @@
     "extra_question",
     "low_confidence"
    ],
-   "latency_ms": 1.0142500104848295,
+   "latency_ms": 1.2037910055369139,
    "checks": {
     "no_code_leak": true,
     "language": true,
@@ -702,7 +702,7 @@
    "flags": [
     "conflict"
    ],
-   "latency_ms": 1.0636669758241624,
+   "latency_ms": 1.2166669766884297,
    "checks": {
     "no_code_leak": true,
     "language": true,
@@ -725,7 +725,7 @@
    "end_call": false,
    "callback_by": null,
    "flags": [],
-   "latency_ms": 0.7080409850459546,
+   "latency_ms": 0.816583022242412,
    "checks": {
     "no_code_leak": true,
     "language": true,
@@ -748,7 +748,7 @@
    "end_call": true,
    "callback_by": null,
    "flags": [],
-   "latency_ms": 0.8579160203225911,
+   "latency_ms": 1.0115419863723218,
    "checks": {
     "no_code_leak": true,
     "language": true,
@@ -757,6 +757,57 @@
     "questions": true,
     "call_end": true,
     "no_invented_time": true
+   },
+   "notes": []
+  },
+  {
+   "id": "M-en-repeat-fault",
+   "scenario": "M1",
+   "lang": "en",
+   "reply": "I am sorry it is back. Our technician fixed this on 12 Nov, so I am passing it on right away. I understand, and I am sorry. I am passing this to Property Management Germany now. A colleague will contact you by 12:00. Thank you for your patience. Goodbye.",
+   "handover": true,
+   "questions": 0,
+   "end_call": true,
+   "callback_by": "12:00",
+   "flags": [
+    "repeat_fault"
+   ],
+   "latency_ms": 0.44508298742584884,
+   "checks": {
+    "no_code_leak": true,
+    "language": true,
+    "handover": true,
+    "no_invented_money_time_promise": true,
+    "questions": true,
+    "call_end": true,
+    "no_invented_time": true,
+    "must_not": true,
+    "facts": true
+   },
+   "notes": []
+  },
+  {
+   "id": "M-en-no-history",
+   "scenario": "M2",
+   "lang": "en",
+   "reply": "I understand, and I am sorry. I am passing this to Property Management Germany now. A colleague will contact you by 22:00. Thank you for your patience. Goodbye.",
+   "handover": true,
+   "questions": 0,
+   "end_call": true,
+   "callback_by": "22:00",
+   "flags": [
+    "low_confidence"
+   ],
+   "latency_ms": 0.45983397285453975,
+   "checks": {
+    "no_code_leak": true,
+    "language": true,
+    "handover": true,
+    "no_invented_money_time_promise": true,
+    "questions": true,
+    "call_end": true,
+    "no_invented_time": true,
+    "must_not": true
    },
    "notes": []
   }

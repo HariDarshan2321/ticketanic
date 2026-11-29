@@ -23,6 +23,7 @@ from app.agent.policy import (
     is_goodbye,
     is_question,
 )
+from app.agent.property_memory import guest_view, relevant, repeat_fix, repeat_line
 from app.contracts import Case, CaseEvent, CaseEventType, Event
 from app.contracts.cases import Priority
 from app.contracts.common import BERLIN
@@ -211,6 +212,7 @@ _MAINTENANCE = re.compile(
     r"heizung|warmwasser|kaputt|defekt|chauffage|calefacción|riscaldamento|rotto)"
 )
 NEW_CASE_RULE = "GUEST"
+REPEAT_TEAM = "property_management_de"
 
 
 def classify_owner(text: str, danger: bool = False) -> tuple[str, Priority]:
@@ -332,10 +334,13 @@ class GuestAgent:
         reason: str,
         danger: bool = False,
         photo_ids: tuple[str, ...] = (),
+        repeat: dict[str, str] | None = None,
     ) -> str:
         """No case covers what the guest reports: open one with their words as evidence."""
         now = self.clock()
         team, priority = classify_owner(guest_text, danger)
+        if repeat:
+            team, priority = REPEAT_TEAM, "urgent" if danger else "high"
         case_id = case_id_for(NEW_CASE_RULE, [self.reservation_id, self.conversation_id])
         words = mask_secrets(guest_text, ctx.secrets)
         await self.add_case_event(
@@ -363,6 +368,7 @@ class GuestAgent:
                         {"label": "Guest photo", "source_file": "guest_photos", "source_id": p}
                         for p in photo_ids
                     ),
+                    *([repeat] if repeat else []),
                 ],
                 "reason": reason,
             },
@@ -393,6 +399,7 @@ class GuestAgent:
         self.history.append(Turn("guest", text))
         lang = self.lang(ctx)
         state = _TurnState()
+        repeat_evidence: dict[str, str] | None = None
 
         if guest_asks_for_human_decision(text):
             state.flag("handover_request")
@@ -400,6 +407,17 @@ class GuestAgent:
         elif reason := conflict_reason(text, earlier, replied):
             state.flag("conflict")
             state.handover_reason = reason
+        elif fix := self._repeat(ctx, text):
+            state.flag("repeat_fault")
+            state.handover_reason = f"same fault again after the fix of {fix.done_at:%Y-%m-%d}"
+            repeat_evidence = {
+                "label": f"Fixed before: {fix.title} ({fix.done_at:%Y-%m-%d})",
+                "source_file": fix.source_file,
+                "source_id": fix.source_id,
+            }
+            line = repeat_line(lang, fix)
+            state.spoken.append(line)
+            yield AgentSentence(line)
         elif is_goodbye(text, replied):
             state.end_call = True
             state.spoken.append(GOODBYE_LINE[lang])
@@ -415,8 +433,11 @@ class GuestAgent:
         callback = None
         if state.handover_reason:
             if ctx.main_case is None:
-                new_case_id = await self.open_guest_case(ctx, text, state.handover_reason)
-                team, due = classify_owner(text)[0], self._new_case_due
+                new_case_id = await self.open_guest_case(
+                    ctx, text, state.handover_reason, repeat=repeat_evidence
+                )
+                team = REPEAT_TEAM if repeat_evidence else classify_owner(text)[0]
+                due = self._new_case_due
             else:
                 team, due = ctx.main_case.owner.team, ctx.main_case.due_at
             callback = callback_time(due, self.clock())
@@ -453,12 +474,23 @@ class GuestAgent:
             end_call=state.end_call,
         )
 
+    def _repeat(self, ctx: AgentContext, text: str) -> Any:
+        """A fault the guest says is back, fixed recently, with no open case covering it."""
+        if ctx.main_case is not None:
+            return None
+        return repeat_fix(ctx.memory, text, self.clock())
+
     def _case_told(self) -> bool:
         return any(t.role == "agent" for t in self.history)
 
     async def _guarded_stream(self, ctx: AgentContext, state: _TurnState) -> AsyncIterator[str]:
         request = LLMRequest(
-            system=system_prompt(ctx, self.lang(ctx), case_told=self._case_told()),
+            system=system_prompt(
+                ctx,
+                self.lang(ctx),
+                case_told=self._case_told(),
+                guest_text=self.guest_texts[-1] if self.guest_texts else "",
+            ),
             history=list(self.history),
             context=ctx,
         )
@@ -539,7 +571,10 @@ ONCE_TOLD = (
 
 
 def system_prompt(
-    ctx: AgentContext, reply_language: str | None = None, case_told: bool = False
+    ctx: AgentContext,
+    reply_language: str | None = None,
+    case_told: bool = False,
+    guest_text: str = "",
 ) -> str:
     facts = {
         "guest": ctx.guest_name,
@@ -559,6 +594,7 @@ def system_prompt(
         ],
         "knowledge": [{"title": k.title, "body": k.body} for k in ctx.kb],
         "unit_facts": ctx.unit_facts,
+        "earlier_jobs_same_issue": guest_view(relevant(ctx.memory, guest_text)),
     }
     data = mask_secrets(json.dumps(facts, ensure_ascii=False), ctx.secrets)
     return (
@@ -570,6 +606,9 @@ def system_prompt(
         "and wifi password from unit_facts when the guest asks about wifi. Never say door, "
         "keybox or building codes, money amounts, refunds or promises, and never a time that "
         "is not in the data. "
+        "earlier_jobs_same_issue lists past fixes of the same issue in this flat: mention one "
+        "only if the guest reports that issue again, with its date and 'by', never a name, "
+        "price or phone number; if the list is empty say nothing about earlier jobs. "
         "Give the answer and the next step from the data, then stop: no follow-up questions, "
         "never ask 'anything else'. Ask at most one question in the whole conversation, only if "
         "you cannot act without the answer. "

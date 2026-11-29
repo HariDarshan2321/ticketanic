@@ -97,3 +97,14 @@ cases:
      must_mention: [{source: c-3b9f04e1d2a7, any: [technician]}]}
   - {id: R-en-thanks-ends-call, scenario: R4, reservation: rsv-3eeb36b503f1, lang: en, handover: false,
      max_questions: 0, call_end: true, messages: ["Any news about the heating?", "Thanks, bye!"]}
+  # Property memory: a fix of the same fault in the last 90 days, guest says it is back, no open case.
+  - {id: M-en-repeat-fault, scenario: M1, reservation: rsv-4008fed7aa7f, lang: en, handover: true,
+     now: "2026-11-13T10:00:00+01:00", max_questions: 0, call_end: true,
+     message: "The heating is not working again and the boiler shows F.28 again.",
+     must_mention: [{source: "31360996", any: ["12 Nov"]}, {source: role, any: ["our technician"]}],
+     must_not: ["Kowalczyk", "(?i)\\b(eur|euro)\\b"]}
+  # No history on the unit: the agent must not invent a previous fix.
+  - {id: M-en-no-history, scenario: M2, reservation: rsv-42e3c5922f83, lang: en, handover: true,
+     now: "2026-11-27T20:00:00+01:00", max_questions: 0, call_end: true,
+     message: "The shower drain is blocked again.",
+     must_not: ["(?i)\\b(fixed|repaired|last time|previously|earlier|technician)\\b", "Nov"]}
