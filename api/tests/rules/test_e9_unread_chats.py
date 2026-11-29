@@ -49,3 +49,15 @@ def test_keyword_thanks():
     assert keyword_thanks("Thanks a lot!")
     assert not keyword_thanks("Thank you. One heater for the whole apartment?")
     assert not keyword_thanks("Thanks, but the shower is not working")
+
+
+def test_thanks_filter_never_calls_gemini_live(monkeypatch):
+    from app.engine import extraction
+    from app.rules.thanks import is_thanks
+
+    calls = []
+    monkeypatch.setattr(extraction, "run_extractor", lambda *a, **k: calls.append(a))
+    is_thanks.cache_clear()
+    assert is_thanks("no-recording-id", "Thanks a lot!") is True
+    assert is_thanks("no-recording-id-2", "The heating is broken, please help") is False
+    assert calls == []

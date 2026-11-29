@@ -18,14 +18,11 @@ def keyword_thanks(text: str) -> bool:
 
 @lru_cache(maxsize=4096)
 def is_thanks(message_id: str, text: str) -> bool:
-    """Gemini message_claims (A3, recorded fallback) or, when it has no answer, keywords."""
-    try:
-        from app.engine.extraction import run_extractor
-        from app.extract.extractors import message_claims
+    """Recorded message_claims answer when there is one, else keywords."""
+    # No live Gemini here: the rule pass holds the clock lock, so a slow model blocks /radar.
+    from app.extract.gemini import GeminiUnavailable, load_recorded
 
-        result, live = run_extractor(message_claims, text, "guest", "", source_id=message_id)
-        if live or result.is_thanks:
-            return result.is_thanks
-    except Exception:
-        log.warning("message_claims failed for %s", message_id, exc_info=True)
-    return keyword_thanks(text)
+    try:
+        return bool(load_recorded(f"message_claims/{message_id}").get("is_thanks"))
+    except (GeminiUnavailable, ValueError):
+        return keyword_thanks(text)
