@@ -12,19 +12,22 @@ From the organizer interview and the data pack at Sat 10:00 ([docs/BUILD_PLAN.md
 - **The auto-reply bot is wrong with confidence.** It answered from stale knowledge in 4 of the 14 situations and repeated a bad note in a 5th. Knowledge must change only when a human approves ("not learn from guests").
 
 ## What Ticketanic does
-Status: **Live** = in `main` and on the public demo. **Built** = in `main` and tested, not shown on the public demo. **Planned** = not in `main`.
+Status: **Live** = in `main` and on the public demo (real mode). **Built** = in `main` and tested, not shown on the public demo. **Planned** = not in `main`.
 
 | Part | What it does | Status |
 |---|---|---|
-| Iceberg Radar | Open cases at time T: above water (a guest wrote) and below water (predicted). On the data pack at 10:00 the ClickHouse path shows 13 above and 4 below. | Live (fixtures); ClickHouse path built |
-| Case engine | Rules as SQL at time T: R1 lock battery vs arrival, R2 two sources disagree, R3 ops email changes a fact, R4 bot claim vs data, E9 unread chat. Hits become cases with owner, priority, deadline, evidence. Re-plan splits a delayed case. Every change is a `case_events` row. | Built (R1–R4, E9, split); R5–R8 Planned |
-| Dispatch and escalation | `POST /cases/{id}/dispatch` sends a WhatsApp task; reply "1" accepts, a voice note marks steps done; the escalation timer moves a case to the card's team. | Built (ClickHouse path); fixture mode only appends events |
+| Iceberg Radar | Open cases at time T: above water (a guest wrote) and below water (predicted). On the data pack at 10:00 it shows 13 above and 4 below. | Live |
+| Case engine | Rules as SQL at time T: R1 lock battery vs arrival, R2 two sources disagree, R3 ops email changes a fact, R4 bot claim vs data, R8 repeat fault, E9 unread chat. Hits become cases with owner, priority, deadline, evidence. Re-plan splits a delayed case. Every change is a `case_events` row. | Live (R1–R4, R8, E9, split); R5–R7 Planned |
+| Dispatch and escalation | `POST /cases/{id}/dispatch` sends a WhatsApp task; reply "1" accepts, a voice note marks steps done; the escalation timer moves a case to the card's team. | Live; fixture mode keeps case state in memory |
 | Live input | `POST /input`: staff add a guest message, device value, booking or note; the engine re-plans. | Built |
-| Playbook cards | 8 active YAML cards + 4 drafts set team, steps, escalation and guest line. Rules on `main` reach 3 active cards (R1 lock battery, R3 building emergency, R4 wifi). The other 5 wait for R5–R8. AI never decides. | Built |
+| Playbook cards | 4 active YAML cards (R1 lock battery, R3 building emergency, R4 wifi, R8 own boiler) + 8 drafts in `api/playbooks/drafts/` set team, steps, escalation and guest line. Drafts need approval; most wait for R5–R7. AI never decides. | Built |
 | Guest agent, Auto mode | Answers by chat or voice from the stay's cases and approved knowledge. Guardrails in code: no codes, no money, no unknown times; money, move or hotel hands over. | Live (`/chat`, `/live`) |
 | Copilot, Assist mode | Same live stream; tips for the human on the call (facts, matching case, warnings, candidate hotels from Tavily, next sentence). | Live |
-| Learning loop | KB fixes and card drafts go live only after a named approver; the agent reads an approved fix on its next turn. Guest claims are rejected as evidence. No rule hit creates a draft yet; drafts come from fixtures. | Built (in-memory store) |
-| Replay clock | Plays the pack's timed events through the same pipeline; rewind needs no deletes. | Built |
+| Learning loop | KB fixes and card drafts go live only after a named approver; the agent reads an approved fix on its next turn. Guest claims are rejected as evidence. A stale-KB rule hit drafts a KB fix; a case closed without a card drafts a card. | Live (in-memory store) |
+| Ops assistant | Staff ask about cases and command actions by text or voice (`/ops/assistant`); a write runs only after the staff member confirms. | Live |
+| Guest page | Signed link `/g/[token]`: stay view, case status, problem report with photo. | Live |
+| Night brief, truth meter, ops metrics | `GET /briefs/night` spoken handover brief; `GET /metrics/truth` how often the bot was wrong vs data; `GET /ops/metrics` case flow numbers (web `/ops/metrics`). | Live |
+| Replay clock | Plays the pack's timed events through the same pipeline; rewind needs no deletes. | Live |
 | 2FA login | bcrypt password + Vonage Verify v2 SMS code + signed session. | Live |
 | Evals | `make eval`: 27-case golden set on recorded Gemini output, runs in CI. Last result: 27/27 pass, 0 code leaks, p50 2.6 s ([docs/evals/results.md](docs/evals/results.md)). | Built |
 
@@ -36,17 +39,13 @@ How a case closes: when the field person reports all steps done (WhatsApp or voi
 - Live call test page: https://ticketanic-api-955645405543.europe-west1.run.app/voice/test
 - Check it: `make smoke` (read-only checks against the live API).
 
-**The public demo runs in fixture mode** (`USE_FIXTURES=true`, `/health` shows it): radar, cases and replay come from a fixed snapshot of the data pack in `api/app/fixtures/`, so the output is the same on every run. The guest agent and copilot run live. Real mode reads ClickHouse: set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then `make demo` to load the pack (locally, or in `.env` before `make deploy-api`).
+**The public demo runs real mode** (`/health` shows `use_fixtures:false`): the data pack ships inside the image at deploy and the engine warms at boot. Fixture mode (`USE_FIXTURES=true`, snapshot in `api/app/fixtures/`) is the local default. For real mode locally set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then `make demo`.
 
 ## Known limitations
-- The public demo shows fixture data, not the ClickHouse engine.
-- Rules R5–R8 are not built, so 5 of the 8 active cards cannot fire yet.
+- Rules R5–R7 are not built, so the drafts that depend on them cannot fire.
 - No outbound message to the guest: the guest line on a card is shown to staff, not sent.
 - Standalone: no write-back to Arbio's systems (knowledge base, chat tool, ticket hub). It can integrate later through the API.
 - One API worker only: the replay clock and event `seq` are per process; learning-loop approvals are kept in memory.
-
-## In progress (not in `main` yet)
-Ops voice assistant, guest report page with signed link, learning-loop wiring with `/ops/metrics` and R8, fixture state persistence, night brief, truth meter, guest agent quality fixes.
 
 ## Partner technology
 | Partner | Job | Where in code |
@@ -76,7 +75,7 @@ Engine tests need ClickHouse and the data pack, else they skip:
 ```bash
 make fetch-data
 docker run -d -p 8123:8123 clickhouse/clickhouse-server:24.8
-cd api && uv run pytest     # without ClickHouse and the pack: 291 passed, 72 skipped
+cd api && uv run pytest     # without ClickHouse and the pack: 375 passed, 95 skipped
 ```
 Real ClickHouse path: set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then `make demo` (loads the pack). Fixture 2FA code: `123456`.
 
@@ -88,7 +87,7 @@ Real ClickHouse path: set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then
 api/app/contracts/   shared Pydantic models (source of truth for OpenAPI and web types)
 api/app/db/          ClickHouse schema + client
 api/app/loader/      data pack -> events, facts, hierarchy
-api/app/rules/       R1-R4 and E9 as SQL + runner
+api/app/rules/       R1-R4, R8 and E9 as SQL + runner
 api/app/engine/      case engine, card matcher, replay clock, store, masking
 api/app/agent/       guest agent, copilot, learning loop
 api/app/extract/     Gemini client + extraction schemas + recorded responses
@@ -96,7 +95,7 @@ api/app/integrations/ Gradium, Vonage, Tavily
 api/app/auth/        password + Verify 2FA, sessions, rate limit
 api/app/routers/     one file per endpoint group
 api/playbooks/       playbook cards (YAML), drafts/ need approval
-web/                 Next.js: radar, case, replay, knowledge, live, login
+web/                 Next.js: radar, case, replay, knowledge, live, guest (/g), ops metrics, login
 docs/                architecture, ADRs, API, security, judging, partner tech
 ```
 
