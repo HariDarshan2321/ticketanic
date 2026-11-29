@@ -772,6 +772,21 @@
         }
       }
     },
+    "/auth/jury": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Jury Login",
+        "description": "The login page's Jury button: no password or SMS while JURY_LOGIN_OPEN is true.",
+        "operationId": "jury_login_auth_jury_get",
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/auth/me": {
       "get": {
         "tags": [
