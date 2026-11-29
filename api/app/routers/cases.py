@@ -14,6 +14,7 @@ from app.contracts import (
 )
 from app.contracts.common import Ts
 from app.engine.fixture_state import get_fixture_state
+from app.engine.guest_message import with_guest_message
 from app.routers._stub import not_found
 from app.settings import get_settings
 
@@ -48,7 +49,7 @@ def get_case(case_id: str, t: Annotated[Ts | None, Query()] = None):
     if found is None:
         raise not_found(f"case {case_id}")
     # TODO(E11): unmask codes for roles that may see them.
-    return masked(found)
+    return with_guest_message(clock.store, masked(found), at)
 
 
 def _real(case_id: str, action):

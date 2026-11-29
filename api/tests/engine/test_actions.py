@@ -240,3 +240,30 @@ def test_render_translates_labels_and_defaults_to_english():
     assert "Fällig: 22:00" in render("de", "T", "a", [], "22:00")
     assert "Kazi: a" in render("sw", "T", "a", [], None)
     assert render("xx", "T", "a", [], None).startswith("T\nTask: a")
+
+
+def test_case_carries_the_latest_guest_message_with_translation(clock, monkeypatch):
+    from app.contracts import Event
+    from app.engine import guest_message
+    from app.extract.translate import Translation
+
+    case = _studio(clock)
+    event = Event(
+        ts=clock.now(),
+        seq=clock.store.next_seq(),
+        kind="guest_msg",
+        entity_ids=case.scope_ids,
+        payload={"text": "Die Heizung ist kaputt, Code 4711"},
+        source_file="t",
+        source_id="gm-1",
+        actor="guest",
+    )
+    clock.store.insert_events([event])
+    monkeypatch.setattr(
+        guest_message,
+        "translate_to_english",
+        lambda text, sid: Translation(language="German", english="Heating broken, code 4711"),
+    )
+    got = guest_message.with_guest_message(clock.store, case, clock.now()).guest_message
+    assert got and got.language == "German"
+    assert "4711" not in got.text and "4711" not in (got.translation or "")

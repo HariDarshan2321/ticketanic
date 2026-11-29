@@ -68,9 +68,16 @@ class CaseSummary(Contract):
     building_id: str | None = None
 
 
+class GuestMessage(Contract):
+    text: str
+    language: str | None = Field(default=None, description="Source language, when translated.")
+    translation: str | None = Field(default=None, description="English text; null if English.")
+
+
 class Case(CaseSummary):
     steps: list[Step]
     guest_line: str | None = None
+    guest_message: GuestMessage | None = None
     escalate_at: Ts | None = None
     evidence: list[Evidence]
     child_ids: list[str] = Field(default_factory=list)

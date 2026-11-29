@@ -2265,6 +2265,16 @@
             ],
             "title": "Guest Line"
           },
+          "guest_message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuestMessage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "escalate_at": {
             "anyOf": [
               {
@@ -3032,6 +3042,44 @@
           "expires_at"
         ],
         "title": "GuestLink"
+      },
+      "GuestMessage": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "Source language, when translated."
+          },
+          "translation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Translation",
+            "description": "English text; null if English."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "GuestMessage"
       },
       "GuestReportResponse": {
         "properties": {
