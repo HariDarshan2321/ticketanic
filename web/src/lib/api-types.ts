@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cases/{case_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify */
+        post: operations["verify_cases__case_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sources/{file}/{source_id}": {
         parameters: {
             query?: never;
@@ -779,6 +796,11 @@ export interface components {
             evidence: components["schemas"]["Evidence"][];
             /** Child Ids */
             child_ids?: string[];
+            /**
+             * Fix Reported By
+             * @description Field person who reported the fix; staff must verify it.
+             */
+            fix_reported_by?: string | null;
             /** History */
             history: components["schemas"]["CaseEvent"][];
         };
@@ -797,7 +819,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "opened" | "scoped" | "assigned" | "prioritised" | "dispatched" | "accepted" | "step_done" | "replanned" | "split" | "evidence_added" | "guest_told" | "escalated" | "closed";
+            type: "opened" | "scoped" | "assigned" | "prioritised" | "dispatched" | "accepted" | "step_done" | "replanned" | "split" | "evidence_added" | "guest_told" | "fix_reported" | "escalated" | "closed";
             /**
              * Data
              * @description Stored as a JSON string in ClickHouse.
@@ -1752,6 +1774,15 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VerifyFixRequest */
+        VerifyFixRequest: {
+            /**
+             * Guest Informed
+             * @description Staff told the guest the guest line.
+             * @default false
+             */
+            guest_informed?: boolean;
+        };
         /** VerifyRequest */
         VerifyRequest: {
             /** Request Id */
@@ -2118,6 +2149,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CloseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_cases__case_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyFixRequest"];
             };
         };
         responses: {

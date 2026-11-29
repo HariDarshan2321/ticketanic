@@ -10,10 +10,19 @@ import { ownerName } from "@/lib/owner";
 const POLL_MS = 3000;
 const POLL_FOR_MS = 2 * 60 * 1000;
 
-export function CaseActions({ caseId, finished = false }: { caseId: string; finished?: boolean }) {
+export function CaseActions({
+  caseId,
+  finished = false,
+  fixReported = false,
+}: {
+  caseId: string;
+  finished?: boolean;
+  fixReported?: boolean;
+}) {
   const router = useRouter();
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guestInformed, setGuestInformed] = useState(false);
   const [pendingUntil, setPendingUntil] = useState<number | null>(null);
   const path = { params: { path: { case_id: caseId } } };
 
@@ -53,12 +62,28 @@ export function CaseActions({ caseId, finished = false }: { caseId: string; fini
     return data ? `Closed as ${data.status}` : "Close failed";
   }
 
+  async function verify() {
+    const { data } = await browserApi.POST("/cases/{case_id}/verify", { ...path, body: { guest_informed: guestInformed } });
+    return data ? `Verified, case ${data.status}` : "Verify failed";
+  }
+
   if (finished) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button onClick={() => run(dispatch)} disabled={busy} className="btn btn-primary">
         Dispatch <span aria-hidden>↗</span>
       </button>
+      {fixReported && (
+        <>
+          <button onClick={() => run(verify)} disabled={busy} className="btn btn-primary">
+            Verify fix
+          </button>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={guestInformed} onChange={(e) => setGuestInformed(e.target.checked)} />
+            Guest informed
+          </label>
+        </>
+      )}
       <button onClick={() => run(escalate)} disabled={busy} className="btn btn-secondary">
         Does not answer
       </button>

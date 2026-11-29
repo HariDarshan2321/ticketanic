@@ -23,6 +23,7 @@ CaseEventType = Literal[
     "split",
     "evidence_added",
     "guest_told",
+    "fix_reported",
     "escalated",
     "closed",
 ]
@@ -81,4 +82,7 @@ class Case(CaseSummary):
     escalate_at: Ts | None = None
     evidence: list[Evidence]
     child_ids: list[str] = Field(default_factory=list)
+    fix_reported_by: str | None = Field(
+        default=None, description="Field person who reported the fix; staff must verify it."
+    )
     history: list[CaseEvent]

@@ -11,6 +11,7 @@ from app.contracts import (
     DispatchRequest,
     DispatchResponse,
     EscalateRequest,
+    VerifyFixRequest,
 )
 from app.contracts.common import Ts
 from app.engine.fixture_state import get_fixture_state
@@ -105,3 +106,14 @@ def close(case_id: str, body: CloseRequest):
             lambda s, cid, t: actions.close(s, cid, t, body.reason, body.close_as, "staff"),
         )
     return _fixture(case_id, lambda fx: fx.close(case_id, body.reason, body.close_as))
+
+
+@router.post("/{case_id}/verify", response_model=Case)
+def verify(case_id: str, body: VerifyFixRequest):
+    if not get_settings().use_fixtures:
+        from app.engine import actions
+
+        return _real(
+            case_id, lambda s, cid, t: actions.verify(s, cid, t, body.guest_informed, "staff")
+        )
+    return _fixture(case_id, lambda fx: fx.verify(case_id, body.guest_informed))

@@ -131,6 +131,8 @@ def apply_event(case: Case, e: CaseEvent) -> None:
         case.escalate_at = None
     elif e.type == "split":
         case.child_ids = [*case.child_ids, *e.data.get("child_ids", [])]
+    elif e.type == "fix_reported":
+        case.fix_reported_by = e.data.get("by")
     elif e.type == "closed":
         case.status = e.data.get("close_as", "closed")
 

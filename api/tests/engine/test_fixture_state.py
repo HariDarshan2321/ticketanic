@@ -85,3 +85,21 @@ def test_rewind_drops_later_events(client, t):
     client.post(f"/cases/{case_id}/escalate", json={"reason": "x"})
     client.post("/replay", json={"t": t})
     assert client.get(f"/cases/{case_id}").json()["owner"]["team"] != "property_management_lead"
+
+
+def test_verify_needs_a_reported_fix_then_closes(client):
+    case_id, _ = _open_case()
+    assert client.post(f"/cases/{case_id}/verify", json={}).status_code == 409
+    state = get_fixture_state()
+    state.append(case_id, "fix_reported", {"by": "Ada"}, "engine")
+    assert client.get(f"/cases/{case_id}").json()["fix_reported_by"] == "Ada"
+    done = client.post(f"/cases/{case_id}/verify", json={"guest_informed": True})
+    assert done.status_code == 200 and done.json()["status"] in ("closed", "prevented")
+
+
+def test_verify_records_guest_told_when_staff_told_the_guest(client):
+    case = next(c for c in fixtures.cases() if c.status == "open" and c.guest_line)
+    get_fixture_state().append(case.case_id, "fix_reported", {"by": "Ada"}, "engine")
+    done = client.post(f"/cases/{case.case_id}/verify", json={"guest_informed": True}).json()
+    told = [e for e in done["history"] if e["type"] == "guest_told"]
+    assert len(told) == 1 and told[0]["data"]["text"] == case.guest_line

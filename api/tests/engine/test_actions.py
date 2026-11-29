@@ -70,13 +70,46 @@ def test_reply_1_makes_sophie_owner_and_voice_note_prevents(clock):
     )
     clock.refresh()
     case = _studio(clock)
-    assert case.status == "prevented"
+    assert case.status == "open" and case.fix_reported_by == "Sophie Wendt"
     assert all(s.state == "done" for s in case.steps)
     facts = clock.store.facts_at(clock.now())
     assert facts[(LOCK, "battery_replaced")] == "true"
     assert facts[(LOCK, "battery")] == "9", "no invented device reading"
     clock.set(T("2026-11-28T23:59:00+01:00"))
-    assert _studio(clock).status == "prevented", "stays prevented, no reopen"
+    assert _studio(clock).status == "open", "a field 'done' never closes the case"
+
+
+def _fix_reported(clock):
+    from app.engine.actions import dispatch
+
+    case_id = _studio(clock).case_id
+    dispatch(clock.store, case_id, clock.now())
+    phone = vonage.normalise_number(phone_for(clock.store, "Sophie Wendt", clock.now()))
+    _reply(phone, "1", "wa-v1")
+    clock.set(T("2026-11-28T14:00:00+01:00"))
+    asyncio.run(
+        vonage.voice_note_event(
+            vonage.InboundMessage(message_uuid="wa-v2", message_type="audio", from_=phone)
+        )
+    )
+    clock.refresh()
+    return case_id
+
+
+def test_verify_closes_with_card_close_as(clock):
+    from app.engine.actions import verify
+
+    case_id = _fix_reported(clock)
+    done = verify(clock.store, case_id, clock.now(), False)
+    assert done.status == "prevented"
+    assert [e.type for e in done.history][-2:] == ["fix_reported", "closed"]
+
+
+def test_verify_is_refused_before_a_fix_is_reported(clock):
+    from app.engine.actions import ActionError, verify
+
+    with pytest.raises(ActionError, match="no fix reported"):
+        verify(clock.store, _studio(clock).case_id, clock.now(), True)
 
 
 def test_not_accepted_escalates_to_the_lead_at_its_time(clock):

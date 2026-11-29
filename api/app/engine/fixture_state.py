@@ -161,6 +161,19 @@ class FixtureState:
             self.append(case_id, "closed", data, "staff")
             return self.case(case_id)  # type: ignore[return-value]
 
+    def verify(self, case_id: str, guest_informed: bool) -> Case:
+        with self.lock:
+            case = self._open_case(case_id)
+            if case.fix_reported_by is None:
+                raise FixtureError("no fix reported yet")
+            told = any(e.type == "guest_told" for e in case.history)
+            if guest_informed and case.guest_line and not told:
+                data = {"text": case.guest_line, "by": "staff"}
+                self.append(case_id, "guest_told", data, "staff")
+            rec = next((r for r in fixtures.cards() if r.card.id == case.card_id), None)
+            close_as = rec.card.close_as if rec else "closed"
+            return self.close(case_id, "fix verified by staff", close_as)
+
     def ingest(self, entity_ids: list[str], label: str, source_id: str) -> list[str]:
         """New input becomes evidence on every open case it touches."""
         with self.lock:
