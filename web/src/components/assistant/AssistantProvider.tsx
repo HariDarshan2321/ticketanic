@@ -1,5 +1,6 @@
 "use client";
 
+import { TIC_VOICE_ENABLED } from "@/lib/features";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
@@ -536,6 +537,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   }, [startTalk, stopTalk]);
 
   useEffect(() => {
+    if (!TIC_VOICE_ENABLED) return;
     const editable = (t: EventTarget | null) =>
       t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     const active = () => pathRef.current.startsWith("/assistant") || openRef.current;
