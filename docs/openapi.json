@@ -2638,13 +2638,19 @@
             "title": "Median Minutes To Fixed",
             "description": "Signal (opened) to closed; null when no case is closed."
           },
-          "fixed_same_day": {
+          "reported_total": {
             "type": "integer",
             "minimum": 0.0,
-            "title": "Fixed Same Day",
-            "description": "Cases closed on the Europe/Berlin calendar day they opened."
+            "title": "Reported Total",
+            "description": "Guest-reported cases (lane above) opened, including still open."
           },
-          "fixed_same_day_pct": {
+          "reported_same_day": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Reported Same Day",
+            "description": "Guest-reported cases closed on the Europe/Berlin day they opened."
+          },
+          "reported_same_day_pct": {
             "anyOf": [
               {
                 "type": "number"
@@ -2653,8 +2659,32 @@
                 "type": "null"
               }
             ],
-            "title": "Fixed Same Day Pct",
-            "description": "fixed_same_day as a percent of all closed cases; null when none is closed."
+            "title": "Reported Same Day Pct",
+            "description": "reported_same_day over reported_total, percent; null when none reported."
+          },
+          "median_minutes_report_to_fix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes Report To Fix",
+            "description": "Guest-reported cases, opened to closed; null when none is closed."
+          },
+          "prevented_below_water": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Prevented Below Water",
+            "description": "Below-water cases closed as prevented."
+          },
+          "below_water_open": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Below Water Open",
+            "description": "Below-water cases still open."
           },
           "by_card": {
             "items": {
@@ -2674,8 +2704,12 @@
           "guest_told",
           "median_minutes_to_owner",
           "median_minutes_to_fixed",
-          "fixed_same_day",
-          "fixed_same_day_pct",
+          "reported_total",
+          "reported_same_day",
+          "reported_same_day_pct",
+          "median_minutes_report_to_fix",
+          "prevented_below_water",
+          "below_water_open",
           "by_card"
         ],
         "title": "CaseFlowMetrics"
