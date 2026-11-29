@@ -14,7 +14,11 @@ log = logging.getLogger(__name__)
 
 async def _verified(request: Request) -> None:
     try:
-        vonage.check_signature(request.headers.get("authorization"), await request.body())
+        vonage.check_webhook(
+            request.headers.get("authorization"),
+            await request.body(),
+            request.query_params.get("t"),
+        )
     except vonage.SignatureError as err:
         log.warning("vonage webhook rejected: %s", err)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid signature") from err

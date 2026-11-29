@@ -254,3 +254,38 @@ def test_status_rejects_bad_signature(client, env):
     env(vonage_signature_secret=SECRET)
     response = client.post("/webhooks/vonage/status", json={"status": "read"})
     assert response.status_code == 401
+
+
+TOKEN = "sandbox-url-token-of-enough-length-1234"
+
+
+def test_unsigned_webhook_passes_with_the_url_token(vonage_keys):
+    vonage_keys(vonage_mock="false", vonage_signature_secret=SECRET, vonage_webhook_token=TOKEN)
+    vonage.check_webhook(None, b"{}", TOKEN)
+
+
+@pytest.mark.parametrize("url_token", [None, "", "wrong-token"])
+def test_unsigned_webhook_without_the_right_token_is_rejected(vonage_keys, url_token):
+    vonage_keys(vonage_mock="false", vonage_signature_secret=SECRET, vonage_webhook_token=TOKEN)
+    with pytest.raises(vonage.SignatureError):
+        vonage.check_webhook(None, b"{}", url_token)
+
+
+def test_url_token_is_ignored_when_not_configured(vonage_keys):
+    vonage_keys(vonage_mock="false", vonage_signature_secret=SECRET)
+    with pytest.raises(vonage.SignatureError):
+        vonage.check_webhook(None, b"{}", "")
+
+
+def test_signed_webhook_still_needs_a_valid_signature(vonage_keys):
+    vonage_keys(vonage_mock="false", vonage_signature_secret=SECRET, vonage_webhook_token=TOKEN)
+    raw, headers = _signed({"a": 1}, secret="other-secret-of-32-characters!!!!")
+    with pytest.raises(vonage.SignatureError):
+        vonage.check_webhook(headers["Authorization"], raw, TOKEN)
+
+
+def test_sandbox_inbound_route_accepts_the_url_token(client, vonage_keys):
+    vonage_keys(vonage_mock="false", vonage_signature_secret=SECRET, vonage_webhook_token=TOKEN)
+    body = {"message_uuid": "in-9", "message_type": "text", "from": "491512345678", "text": "1"}
+    assert client.post(f"/webhooks/vonage/inbound?t={TOKEN}", json=body).status_code == 200
+    assert client.post("/webhooks/vonage/inbound?t=nope", json=body).status_code == 401
