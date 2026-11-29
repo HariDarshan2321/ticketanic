@@ -177,3 +177,30 @@ def test_hermetic_env_clears_dispatch_phones():
     from app.engine.actions import engine_settings
 
     assert engine_settings().dispatch_phones == ""
+
+
+def test_escalate_and_close_notify_once_each(clock, monkeypatch):
+    from app.engine import actions
+    from app.integrations import notify as hub
+
+    sent = []
+    monkeypatch.setattr(hub, "notify", lambda e: sent.append(e.kind))
+    case_id = _studio(clock).case_id
+    actions.escalate(clock.store, case_id, clock.now(), "test")
+    actions.close(clock.store, case_id, clock.now(), "done", "closed", "staff")
+    assert sent == ["escalated", "closed"]
+
+
+def test_urgent_open_cases_are_announced_once(clock, monkeypatch):
+    from app.engine.pipeline import announce_opened
+    from app.integrations import notify as hub
+
+    sent = []
+    monkeypatch.setattr(hub, "notify", lambda e: sent.append(e.case_id))
+    clock.store.memo.pop("announced", None)
+    cases = [c for c in cases_at(clock.store, clock.now()) if c.status == "open"]
+    ids = [c.case_id for c in cases]
+    announce_opened(clock.store, clock.now(), ids)
+    announce_opened(clock.store, clock.now(), ids)
+    expected = {c.case_id for c in cases if c.priority in ("urgent", "high")}
+    assert expected and sorted(sent) == sorted(expected)
