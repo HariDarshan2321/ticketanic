@@ -144,3 +144,42 @@ def test_duplicate_final_for_one_utterance_makes_one_turn():
 
     sent = asyncio.run(run())
     assert [m["text"] for m in sent if m["type"] == "transcript"] == ["hi"]
+
+
+def test_stt_connect_failure_does_not_kill_the_call(monkeypatch):
+    import asyncio
+
+    from app.routers import live as live_router
+
+    class _DeadStt:
+        opened = 0
+
+        def __init__(self, *_: object) -> None: ...
+
+        async def __aenter__(self):
+            _DeadStt.opened += 1
+            raise OSError("down")
+
+    class _Session:
+        language = "en"
+
+        def __init__(self) -> None:
+            self.sent: list[dict] = []
+
+        async def send(self, **fields: object) -> None:
+            self.sent.append(fields)
+
+    monkeypatch.setattr(gradium, "is_live", lambda: True)
+    monkeypatch.setattr(gradium, "SttSession", _DeadStt)
+
+    async def run() -> _Session:
+        session = _Session()
+        bridge = live_router.AudioBridge(session, "pcm_16000")  # type: ignore[arg-type]
+        await bridge.feed(b"\x00" * 2560)
+        await bridge.feed(b"\x00" * 2560)
+        await bridge.close()
+        return session
+
+    session = asyncio.run(run())
+    assert [m["type"] for m in session.sent] == ["error"]
+    assert _DeadStt.opened == 1
