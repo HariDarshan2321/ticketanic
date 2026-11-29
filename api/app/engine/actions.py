@@ -277,7 +277,8 @@ def apply_field_event(store: Store, event: Event, t: datetime) -> str | None:
 
     if event.kind == "field_reply":
         reply = event.payload.get("reply")
-        said = {"kind": "reply", "person": person, "text": mask_text(str(event.payload.get("text") or ""))}
+        text = mask_text(str(event.payload.get("text") or ""))
+        said = {"kind": "reply", "person": person, "text": text}
         _append(store, case.case_id, t, "evidence_added", {"evidence": [], "field": said}, actor)
         if reply == "accept":
             _append(
