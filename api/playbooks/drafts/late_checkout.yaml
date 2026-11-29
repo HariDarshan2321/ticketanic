@@ -17,4 +17,4 @@ escalate_when: null
 update_guest_every_minutes: null
 done_when: [cleaning_moved, access_code_extended, guest_told]
 close_as: prevented
-source: "HOW_WE_WORK §1"
+source: "draft, needs rule R6; HOW_WE_WORK §1"

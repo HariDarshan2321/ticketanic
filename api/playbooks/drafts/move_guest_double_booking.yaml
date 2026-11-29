@@ -21,4 +21,4 @@ escalate_when: {not_accepted_minutes: 120, to: guest_experience}
 update_guest_every_minutes: null
 done_when: [replacement_held, guest_confirmed, cleanings_updated]
 close_as: prevented
-source: "HOW_WE_WORK §10"
+source: "draft, needs rule R5; HOW_WE_WORK §10"

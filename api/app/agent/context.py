@@ -68,6 +68,8 @@ class ContextProvider(Protocol):
 
     async def log_event(self, event: Event) -> None: ...
 
+    async def case_history(self, case_id: str) -> list[CaseEvent]: ...
+
     def next_seq(self) -> int: ...
 
 
@@ -185,6 +187,9 @@ class FixtureContextProvider:
     async def log_event(self, event: Event) -> None:
         self.events.append(event)
 
+    async def case_history(self, case_id: str) -> list[CaseEvent]:
+        return [e for e in self.case_events if e.case_id == case_id]
+
 
 def _with_approved_revisions(kb: list[KBEntry], store: KBStore, scope: set[str]) -> list[KBEntry]:
     """Approved KB fixes (A10) replace the data-pack text from the next turn on."""
@@ -239,6 +244,12 @@ def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
             facts[f"technical:{key}"] = value
     if notes := (unit.get("operationalInfo") or {}).get("notes"):
         facts["notes"] = notes
+    wifi = profile.get("wifiDetails") or {}
+    for key in ("ssid", "password", "routerLocation", "instructions"):
+        value = wifi.get(key)
+        # The data pack masks unset passwords; a masked value is not guest-facing data.
+        if value and MASK not in value:
+            facts[f"wifi:{key}"] = value
     for key in ("arrivalDate", "departureDate", "checkInTime", "checkOutTime"):
         if rsv.get(key):
             facts[f"reservation:{key}"] = rsv[key]

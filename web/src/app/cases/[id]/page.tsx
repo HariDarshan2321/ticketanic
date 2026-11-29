@@ -5,6 +5,7 @@ import { AssistantPanel } from "@/components/AssistantPanel";
 import { DueBadge, OwnerChip, PriorityBadge, ScopeTag } from "@/components/badges";
 import { CaseActions } from "@/components/CaseActions";
 import { EvidenceChip } from "@/components/EvidenceChip";
+import { GuestLinkQr } from "@/components/GuestLinkQr";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { unwrap } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
@@ -27,6 +28,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   } catch (error) {
     return <ApiError error={error} />;
   }
+  const reservationId = item.scope === "reservation" ? item.scope_ids[0] : undefined;
   return (
     <div className="space-y-10">
       <AssistantPanel caseId={item.case_id} />
@@ -93,6 +95,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         </div>
 
         <aside className="space-y-8">
+          {reservationId && <GuestLinkQr reservationId={reservationId} />}
           <section className="card">
             <div className="eyebrow">What the guest hears</div>
             <p className="mt-2">{item.guest_line ?? "Nothing yet. Fix it before they notice."}</p>

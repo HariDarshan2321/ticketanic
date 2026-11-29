@@ -19,4 +19,4 @@ escalate_when: null
 update_guest_every_minutes: null
 done_when: [flat_ready_or_guest_moved, guest_told]
 close_as: closed
-source: "HOW_WE_WORK §9; unt-01c572fed84c notes"
+source: "draft, needs rule R7; HOW_WE_WORK §9; unt-01c572fed84c notes"
