@@ -7,13 +7,15 @@ import time
 from collections.abc import AsyncIterator
 from typing import Literal
 
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
 from app.agent.context import ContextProvider, get_context_provider
 from app.agent.copilot import Copilot
 from app.agent.guest import AgentSentence, GuestAgent, TurnResult
+from app.auth import guest_link
 from app.auth import session as staff_session
+from app.auth.ratelimit import RateLimit
 from app.contracts import LiveClientMessage, LiveMode, LiveServerMessage
 from app.integrations import gradium
 
@@ -24,6 +26,10 @@ TIP_DEBOUNCE_S = 1.0
 BARGE_IN_WORDS = 3
 DUPLICATE_FINAL_S = 3.0
 POLICY_VIOLATION = 1008
+TRY_AGAIN_LATER = 1013
+
+guest_call_limit = RateLimit(max_calls=10, per_seconds=600)
+ip_call_limit = RateLimit(max_calls=30, per_seconds=600)
 
 
 class LiveSession:
@@ -242,12 +248,23 @@ async def live(
     audio: str = "pcm_16000",
     tts: Literal["server", "client"] | None = None,
     ticket: str | None = None,
+    token: str | None = None,
     provider: ContextProvider = Depends(get_context_provider),  # noqa: B008
 ) -> None:
     staff = ticket is not None and staff_session.decode(ticket, aud="live") is not None
     if (ticket is not None and not staff) or (mode == "assist" and not staff):
         await websocket.close(code=POLICY_VIOLATION, reason="staff ticket required")
         return
+    if not staff:
+        if not guest_link.grants(token, reservation_id):
+            await websocket.close(code=POLICY_VIOLATION, reason="guest link required")
+            return
+        try:
+            ip_call_limit.hit(websocket.client.host if websocket.client else "unknown")
+            guest_call_limit.hit(f"live:{reservation_id}")
+        except HTTPException:
+            await websocket.close(code=TRY_AGAIN_LATER, reason="too many calls")
+            return
     await websocket.accept()
     server_tts = (tts or ("server" if gradium.is_live() else "client")) == "server"
     session = LiveSession(

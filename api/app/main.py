@@ -18,6 +18,7 @@ from app.routers import (
     cards,
     cases,
     chat,
+    guest,
     input,
     kb,
     live,
@@ -42,7 +43,7 @@ app.add_middleware(
     allow_origins=get_settings().web_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-Guest-Token"],
 )
 app.add_middleware(SecurityHeaders)
 
@@ -58,6 +59,7 @@ ROUTERS = tuple(
         kb,
         cards,
         chat,
+        guest,
         voice,
         live,
         ops,

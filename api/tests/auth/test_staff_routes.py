@@ -1,7 +1,7 @@
 import pytest
 from starlette.websockets import WebSocketDisconnect as Closed
 
-from app.auth import session
+from app.auth import guest_link, session
 from app.auth import verify as two_factor
 from app.auth.staff import staff_user
 
@@ -45,7 +45,46 @@ def test_live_ticket_is_not_a_session(anon):
 
 def test_public_routes_stay_open(anon):
     assert anon.get("/health").status_code == 200
-    assert anon.post("/chat/rsv-3eeb36b503f1", json={"text": "Any news?"}).status_code == 200
+    token = guest_link.sign("rsv-3eeb36b503f1", 4_102_444_800)
+    headers = {"X-Guest-Token": token}
+    assert (
+        anon.post("/chat/rsv-3eeb36b503f1", json={"text": "hi"}, headers=headers).status_code == 200
+    )
+
+
+def test_chat_needs_guest_link_for_that_reservation(anon):
+    other = guest_link.sign("rsv-198d6c3f0eda", 4_102_444_800)
+    url = "/chat/rsv-3eeb36b503f1"
+    assert anon.post(url, json={"text": "hi"}).status_code == 401
+    assert anon.post(url, json={"text": "hi"}, headers={"X-Guest-Token": other}).status_code == 401
+    assert anon.post(f"{url}?token=forged.sig", json={"text": "hi"}).status_code == 401
+
+
+def test_chat_rate_limited_per_token(anon):
+    token = guest_link.sign("rsv-3eeb36b503f1", 4_102_444_800)
+    codes = [
+        anon.post(f"/chat/rsv-3eeb36b503f1?token={token}", json={"text": "hi"}).status_code
+        for _ in range(21)
+    ]
+    assert codes[:20] == [200] * 20 and codes[20] == 429
+
+
+def test_live_guest_needs_guest_link(anon):
+    with pytest.raises(Closed), anon.websocket_connect(f"/live/{RSV}") as ws:
+        ws.receive_json()
+    other = guest_link.sign("rsv-198d6c3f0eda", 4_102_444_800)
+    with pytest.raises(Closed), anon.websocket_connect(f"/live/{RSV}?token={other}") as ws:
+        ws.receive_json()
+
+
+def test_live_guest_calls_rate_limited(anon):
+    token = guest_link.sign(RSV, 4_102_444_800)
+    for _ in range(10):
+        with anon.websocket_connect(f"/live/{RSV}?token={token}") as ws:
+            assert ws.receive_json()["type"] == "mode"
+    with pytest.raises(Closed) as err, anon.websocket_connect(f"/live/{RSV}?token={token}") as ws:
+        ws.receive_json()
+    assert err.value.code == 1013
 
 
 def test_approver_comes_from_session(client):

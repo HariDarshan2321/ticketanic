@@ -8,7 +8,7 @@ import { VoiceCall } from "./VoiceCall";
 
 type Line = { from: "guest" | "agent"; text: string };
 
-export function GuestChat({ reservationId }: { reservationId: string }) {
+export function GuestChat({ reservationId, guestToken }: { reservationId: string; guestToken: string }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [handover, setHandover] = useState(false);
 
@@ -17,7 +17,7 @@ export function GuestChat({ reservationId }: { reservationId: string }) {
     if (!text) return;
     setLines((l) => [...l, { from: "guest", text }]);
     const { data } = await browserApi.POST("/chat/{reservation_id}", {
-      params: { path: { reservation_id: reservationId } },
+      params: { path: { reservation_id: reservationId }, header: { "x-guest-token": guestToken } },
       body: { text },
     });
     if (data) {
@@ -41,7 +41,7 @@ export function GuestChat({ reservationId }: { reservationId: string }) {
         <input name="text" aria-label="Message" placeholder="Write a message" className="field flex-1" />
         <button className="btn btn-primary">Send</button>
       </form>
-      <VoiceCall reservationId={reservationId} />
+      <VoiceCall reservationId={reservationId} guestToken={guestToken} />
     </div>
   );
 }
