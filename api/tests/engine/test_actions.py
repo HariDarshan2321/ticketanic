@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 import pytest
@@ -118,6 +119,9 @@ def test_reply_is_taken_in_once(clock):
         ("battery still dead, it doesn't work", False),
         ("nicht erledigt, Batterie fehlt", False),
         ("Batterien gewechselt, alles erledigt", True),
+        ("Erledigt, die Heizung läuft wieder", True),
+        ("Die Heizung läuft noch nicht", False),
+        ("Ich fixte es", True),
         ("I am on my way", False),
     ],
 )
@@ -291,3 +295,22 @@ def test_field_conversation_is_in_case_history(clock):
         ("reply", "1"),
         ("voice", stt.MOCK_TRANSCRIPT),
     ]
+
+
+def test_voice_note_language_is_auto_detected(clock, monkeypatch):
+    from app.engine.actions import dispatch
+    from app.integrations import stt
+
+    dispatch(clock.store, _studio(clock).case_id, clock.now())
+    phone = vonage.normalise_number(phone_for(clock.store, "Sophie Wendt", clock.now()))
+    vonage.LAST_TASK[phone] = replace(vonage.LAST_TASK[phone], language="de")
+    seen: list[str | None] = []
+
+    async def record(_audio, language):
+        seen.append(language)
+        return ""
+
+    monkeypatch.setattr(stt, "_backend", record)
+    msg = vonage.InboundMessage(message_uuid="wa-lang", message_type="audio", from_=phone)
+    asyncio.run(vonage.voice_note_event(msg))
+    assert seen == [None]

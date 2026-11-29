@@ -148,12 +148,14 @@ def dispatch(
         log.warning("dispatch: %s not in DISPATCH_PHONES, send mocked", person)
     others = [s.text for s in open_steps if s.id != step.id]
     due = f"{case.due_at:%H:%M}" if case.due_at else None
-    text = mask_text(render(person_language(store, person, t), case.title, step.text, others, due))
+    language = person_language(store, person, t)
+    text = mask_text(render(language, case.title, step.text, others, due))
     sent = vonage.send_whatsapp(
         phone,
         text,
         case_id=case_id,
         step_id=step.id,
+        language=language,
         force_mock=force_mock,
     )
     minutes = _card_minutes(case)
@@ -242,7 +244,8 @@ def escalate_due(store: Store, t: datetime, cases: list[Case]) -> list[str]:
 
 # --- field replies (WhatsApp) -----------------------------------------------------------------
 _DONE = re.compile(
-    r"(?i)\b(done|finished|fixed|changed|replaced|erledigt|fertig|gemacht|works|working)\b"
+    r"(?i)\b(done|finished|fixed|changed|replaced|erledigt|fertig|gemacht|works|working"
+    r"|fixt|fixte|repariert|behoben|läuft wieder|works again)\b"
 )
 _NOT = re.compile(r"(?i)\b(not|n't|doesn't|don't|isn't|still|nicht|kein|keine|noch|no)\b|n't\b")
 
