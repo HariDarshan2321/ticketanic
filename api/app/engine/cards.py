@@ -1,4 +1,4 @@
-"""Card matcher (E6): rule hit -> approved playbook card, by `trigger_rule` + `match`."""
+"""Card matcher: rule hit -> approved playbook card, by `trigger_rule` + `match`."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -18,7 +18,7 @@ def load_cards(directory: Path) -> list[Card]:
 
 @lru_cache
 def approved_cards() -> tuple[Card, ...]:
-    # TODO(A9/A11): include cards approved in the `cards` table, latest version per card_id.
+    # TODO: include cards approved in the `cards` table, latest version per card_id.
     return tuple(load_cards(get_settings().playbooks_dir))
 
 

@@ -49,7 +49,7 @@ def get_case(case_id: str, t: Annotated[Ts | None, Query()] = None):
     found = fold(history(clock.store, at, case_id).get(case_id, []))
     if found is None:
         raise not_found(f"case {case_id}")
-    # TODO(E11): unmask codes for roles that may see them.
+    # TODO: unmask codes for roles that may see them.
     return with_guest_message(clock.store, masked(found), at)
 
 
@@ -100,7 +100,6 @@ def close(case_id: str, body: CloseRequest):
     if not get_settings().use_fixtures:
         from app.engine import actions
 
-        # TODO(A11): draft a card from the case events when card_id is null.
         return _real(
             case_id,
             lambda s, cid, t: actions.close(s, cid, t, body.reason, body.close_as, "staff"),

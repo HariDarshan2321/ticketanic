@@ -53,5 +53,5 @@ def get_source(file: str, source_id: str):
         record = _index().get(file, {}).get(source_id)
     if record is None:
         raise not_found(f"{file}/{source_id}")
-    # TODO(E11): unmask codes for roles that may see them.
+    # TODO: unmask codes for roles that may see them.
     return SourceRecord(file=file, id=source_id, record=mask_record(record))
