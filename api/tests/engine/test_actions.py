@@ -177,3 +177,27 @@ def test_hermetic_env_clears_dispatch_phones():
     from app.engine.actions import engine_settings
 
     assert engine_settings().dispatch_phones == ""
+
+
+def test_field_conversation_is_in_case_history(clock):
+    from app.engine.actions import dispatch
+    from app.integrations import stt
+
+    case_id = _studio(clock).case_id
+    dispatch(clock.store, case_id, clock.now())
+    phone = vonage.normalise_number(phone_for(clock.store, "Sophie Wendt", clock.now()))
+    _reply(phone, "1", "wa-5")
+    asyncio.run(
+        vonage.voice_note_event(
+            vonage.InboundMessage(message_uuid="wa-6", message_type="audio", from_=phone)
+        )
+    )
+    clock.refresh()
+    history = _studio(clock).history
+    sent = next(e.data["text"] for e in history if e.type == "dispatched")
+    said = [e.data["field"] for e in history if "field" in e.data]
+    assert "2580" not in sent and "1937" not in sent
+    assert [(f["kind"], f["text"]) for f in said] == [
+        ("reply", "1"),
+        ("voice", stt.MOCK_TRANSCRIPT),
+    ]

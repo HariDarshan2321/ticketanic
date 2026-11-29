@@ -28,6 +28,7 @@ BARGE_IN_WORDS = 3
 DUPLICATE_FINAL_S = 3.0
 POLICY_VIOLATION = 1008
 TRY_AGAIN_LATER = 1013
+STT_RETRY_S = 2.0
 
 guest_call_limit = RateLimit(max_calls=10, per_seconds=600)
 ip_call_limit = RateLimit(max_calls=30, per_seconds=600)
@@ -203,6 +204,7 @@ class AudioBridge:
         self._stt: gradium.SttSession | None = None
         self._reader: asyncio.Task[None] | None = None
         self._warned = False
+        self._retry_at = 0.0
 
     async def feed(self, pcm: bytes) -> None:
         if not gradium.is_live():
@@ -212,12 +214,23 @@ class AudioBridge:
                     type="error", text="server STT needs GRADIUM_API_KEY; send transcript events"
                 )
             return
-        if self._stt is None:
-            self._stt = await gradium.SttSession(
-                self.session.language, self.input_format
-            ).__aenter__()
-            self._reader = asyncio.create_task(self._read(self._stt))
-        await self._stt.send_audio(pcm)
+        if self._stt is None and time.monotonic() < self._retry_at:
+            return
+        try:
+            if self._stt is None:
+                stt = await gradium.SttSession(
+                    self.session.language, self.input_format
+                ).__aenter__()
+                self._stt = stt
+                self._reader = asyncio.create_task(self._read(stt))
+            await self._stt.send_audio(pcm)
+        except (
+            Exception
+        ) as exc:  # a dead STT socket must not kill the call; reopen on a later frame
+            log.warning("STT unavailable: %s", type(exc).__name__)
+            await self._drop(self._stt)
+            self._retry_at = time.monotonic() + STT_RETRY_S
+            await self.session.send(type="error", text="stt unavailable; reconnecting")
 
     async def _read(self, stt: gradium.SttSession) -> None:
         detector = gradium.TurnDetector()
@@ -233,12 +246,21 @@ class AudioBridge:
         except Exception as exc:
             log.warning("STT stream ended: %s", type(exc).__name__)
             await self.session.send(type="error", text="stt stream ended")
+        finally:
+            await self._drop(stt)
+
+    async def _drop(self, stt: gradium.SttSession | None) -> None:
+        if stt is None:
+            return
+        if self._stt is stt:
+            self._stt = None
+        with contextlib.suppress(Exception):
+            await stt.__aexit__(None, None, None)
 
     async def close(self) -> None:
         if self._reader:
             self._reader.cancel()
-        if self._stt:
-            await self._stt.__aexit__(None, None, None)
+        await self._drop(self._stt)
 
 
 @router.websocket("/live/{reservation_id}")

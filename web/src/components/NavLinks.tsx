@@ -9,6 +9,7 @@ const NAV = [
   { href: "/knowledge", label: "Knowledge", match: ["/knowledge"] },
   { href: "/ops/metrics", label: "Metrics", match: ["/ops/metrics"] },
   { href: "/live", label: "Live call", match: ["/live"] },
+  { href: "/assistant", label: "Assistant", match: ["/assistant"] },
 ];
 
 export function NavLinks() {

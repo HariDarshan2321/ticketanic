@@ -130,11 +130,11 @@ function ReportForm({ token, lang, onDone }: { token: string; lang: Lang; onDone
     <form action={submit} className="card space-y-4">
       <label className="block space-y-1">
         <span className="font-medium">{t.what}</span>
-        <textarea name="text" required maxLength={2000} rows={4} className="field w-full" />
+        <textarea name="text" required maxLength={2000} rows={4} className="field h-auto w-full py-2" />
       </label>
       <label className="block space-y-1">
         <span className="font-medium">{t.photo}</span>
-        <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block w-full text-sm" />
+        <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-surface-strong file:px-3 file:py-2 file:font-mono file:text-xs file:uppercase" />
       </label>
       <label className="flex items-center gap-3">
         <input name="danger" type="checkbox" className="size-5" />

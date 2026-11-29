@@ -1,0 +1,117 @@
+/* Agent pointer outline and the Tic mascot (CSS-only animation). */
+@keyframes agent-pulse {
+  0%,
+  100% {
+    outline-color: #ddf299;
+    outline-offset: 2px;
+  }
+  50% {
+    outline-color: #121212;
+    outline-offset: 6px;
+  }
+}
+.agent-look {
+  outline: 3px solid #ddf299;
+  outline-offset: 3px;
+  border-radius: 1.25rem;
+  animation: agent-pulse 1.1s ease-in-out 3;
+  position: relative;
+  z-index: 1;
+}
+@keyframes tic-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes tic-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes tic-look {
+  0%,
+  100% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+@keyframes tic-ring {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+.tic {
+  --lvl: 0;
+  overflow: visible;
+}
+.tic-body {
+  transform-origin: 40px 40px;
+  animation: tic-breathe 4s ease-in-out infinite;
+}
+.tic-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tic-blink 5s infinite;
+  transition: transform 0.2s;
+}
+.tic-ring {
+  opacity: 0;
+  transform-origin: 40px 40px;
+}
+.tic-talk {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tic[data-state="listening"] .tic-eye {
+  transform: scale(1.3);
+  animation: none;
+}
+.tic[data-state="listening"] .tic-ring {
+  opacity: 0.6;
+  transform: scale(calc(1 + var(--lvl) * 0.12));
+  animation: tic-ring 1.2s ease-in-out infinite;
+}
+.tic[data-state="thinking"] .tic-eyes {
+  animation: tic-look 1.4s ease-in-out infinite;
+}
+.tic[data-state="speaking"] .tic-ring {
+  opacity: 0.5;
+  transform: scale(calc(1 + var(--lvl) * 0.1));
+}
+.tic[data-state="speaking"] .tic-mouth,
+.tic[data-state="speaking"] .tic-mouth-flat {
+  opacity: 0;
+}
+.tic[data-state="speaking"] .tic-talk {
+  opacity: 1;
+  transform: scaleY(calc(0.4 + var(--lvl) * 1.6));
+}
+.tic[data-tone="serious"] .tic-body {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-look {
+    animation: none;
+  }
+  .tic,
+  .tic * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

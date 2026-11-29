@@ -453,6 +453,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ops/assistant/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assistant End */
+        post: operations["assistant_end_ops_assistant_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Memory List */
+        get: operations["memory_list_ops_memory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/memory/{item_id}/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Memory Forget */
+        post: operations["memory_forget_ops_memory__item_id__forget_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks/vonage/inbound": {
         parameters: {
             query?: never;
@@ -1189,6 +1240,27 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** MemoryItem */
+        MemoryItem: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "preference" | "note" | "summary";
+            /** Text */
+            text: string;
+            /** Source Case Id */
+            source_case_id?: string | null;
+            /** Ts */
+            ts: string;
+        };
+        /** MemoryList */
+        MemoryList: {
+            /** Items */
+            items: components["schemas"]["MemoryItem"][];
+        };
         /** Message */
         Message: {
             /** Conversation Id */
@@ -1237,6 +1309,11 @@ export interface components {
             /** Evidence */
             evidence: components["schemas"]["Evidence"][];
         };
+        /** OpsEndRequest */
+        OpsEndRequest: {
+            /** Conversation Id */
+            conversation_id: string;
+        };
         /** OpsMetrics */
         OpsMetrics: {
             cases: components["schemas"]["CaseFlowMetrics"];
@@ -1251,7 +1328,7 @@ export interface components {
              * Tool
              * @enum {string}
              */
-            tool: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix";
+            tool: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember";
             /** Args */
             args: {
                 [key: string]: string;
@@ -1264,13 +1341,35 @@ export interface components {
              */
             case_id?: string | null;
         };
+        /**
+         * OpsSource
+         * @description A record a tool returned; the reply cites it as [n].
+         */
+        OpsSource: {
+            /** N */
+            n: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "case" | "evidence" | "kb" | "record";
+            /** Ref */
+            ref: string;
+            /** Label */
+            label: string;
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id?: string | null;
+        };
         /** OpsToolCall */
         OpsToolCall: {
             /**
              * Name
              * @enum {string}
              */
-            name: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix";
+            name: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember";
             /**
              * Label
              * @description Short human chip text, e.g. 'Dispatched Sophie Wendt'.
@@ -1321,6 +1420,16 @@ export interface components {
             pending?: components["schemas"]["OpsPending"] | null;
             /** Case Ids */
             case_ids?: string[];
+            /** Ui Actions */
+            ui_actions?: components["schemas"]["UiAction"][];
+            /** Sources */
+            sources?: components["schemas"]["OpsSource"][];
+            /**
+             * Tone
+             * @default light
+             * @enum {string}
+             */
+            tone?: "light" | "serious";
             /** Latency Ms */
             latency_ms: number;
         };
@@ -1492,6 +1601,63 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["TruthChat"][];
         };
+        /**
+         * UiAction
+         * @description A UI instruction derived from a tool call and its result, never from model text.
+         */
+        UiAction: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "filter_radar" | "focus_case" | "highlight" | "open_case";
+            /**
+             * Case Id
+             * @default null
+             */
+            case_id?: string | null;
+            /**
+             * Target
+             * @default null
+             */
+            target?: ("steps" | "evidence" | "owner" | "guest_line" | "card") | null;
+            /**
+             * Ref
+             * @description Step id or evidence 'file/id' to point at.
+             * @default null
+             */
+            ref?: string | null;
+            /**
+             * Lane
+             * @default null
+             */
+            lane?: ("above" | "below") | null;
+            /**
+             * Priority
+             * @default null
+             */
+            priority?: ("urgent" | "high" | "medium" | "low") | null;
+            /**
+             * Team
+             * @default null
+             */
+            team?: string | null;
+            /**
+             * Owner
+             * @default null
+             */
+            owner?: string | null;
+            /**
+             * Overdue
+             * @default null
+             */
+            overdue?: boolean | null;
+            /**
+             * Query
+             * @default null
+             */
+            query?: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1652,12 +1818,16 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "ready" | "transcript_partial" | "transcript" | "turn" | "audio" | "error";
+            type: "ready" | "transcript_partial" | "transcript" | "turn" | "audio" | "error" | "ui_action" | "tool";
             /**
              * Text
              * @default null
              */
             text?: string | null;
+            /** @default null */
+            ui_action?: components["schemas"]["UiAction"] | null;
+            /** @default null */
+            tool?: components["schemas"]["OpsToolCall"] | null;
             /** @default null */
             turn?: components["schemas"]["OpsTurnResponse"] | null;
             /**
@@ -2580,6 +2750,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpsTurnResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assistant_end_ops_assistant_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsEndRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryItem"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    memory_list_ops_memory_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    memory_forget_ops_memory__item_id__forget_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryList"];
                 };
             };
             /** @description Validation Error */
