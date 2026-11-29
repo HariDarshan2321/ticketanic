@@ -1,7 +1,7 @@
 id: pet_request
 version: 1
-trigger_rule: R2
-match: {attribute: pets}
+trigger_rule: E9
+match: {topic: pets}
 scope: reservation
 owner_team: guest_comm_de_at
 pick_person: on_call
@@ -10,11 +10,10 @@ steps:
   - check the pet rule of the unit and the building in the knowledge base; the building rule wins over the listing text
   - "no pets allowed: tell the guest clearly (Lindenhof: no pets in the whole building, owner lease)"
   - "pets allowed: send the pet fee payment link before arrival (Hofgarten Top 7: 1 dog, 40 EUR)"
-  # TODO(mentor): free cancellation when the listing said "pets on request" but the building says no
-  - a person decides on cancellation terms outside the guest's policy
-guest_line: null
+  - a person decides on cancellation terms outside the guest's policy; needs approval from Guest Experience
+guest_line: "Thank you for asking about your pet. We are checking the rules of the building and will answer you today."
 escalate_when: null
 update_guest_every_minutes: null
 done_when: [guest_told]
 close_as: closed
-source: "draft, needs Arbio approval: no written process (HOW_WE_WORK 'Not covered here'); kne-c8bca49063ac; kne-9a1115fd02be; unt-6afae923ccc8 notes"
+source: "kne-c8bca49063ac; kne-9a1115fd02be; unt-6afae923ccc8 notes"

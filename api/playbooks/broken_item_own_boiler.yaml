@@ -4,9 +4,10 @@ trigger_rule: R8
 match: {heating: own_boiler}
 scope: unit
 owner_team: property_management_de
-pick_person: on_call
+pick_person: cleaner_on_site
 priority: high
 steps:
+  - cleaner on site checks and sends a photo
   - "guest resets the boiler once (reset button with flame symbol, 3 seconds, wait 2 minutes); log what was tried"
   - "same fault code back within the hour: create a repair job with type, short description, photos, priority and due date"
   - call the boiler technician named in the unit notes; on weekends only the emergency service with surcharge

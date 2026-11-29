@@ -24,6 +24,12 @@ class CaseFlowMetrics(Contract):
     median_minutes_to_fixed: float | None = Field(
         description="Signal (opened) to closed; null when no case is closed."
     )
+    fixed_same_day: int = Field(
+        ge=0, description="Cases closed on the Europe/Berlin calendar day they opened."
+    )
+    fixed_same_day_pct: float | None = Field(
+        description="fixed_same_day as a percent of all closed cases; null when none is closed."
+    )
     by_card: list[CardCount]
 
 

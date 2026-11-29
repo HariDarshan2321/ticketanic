@@ -13,6 +13,7 @@ from fastapi import APIRouter
 
 from app.auth.session import STAFF_ONLY
 from app.contracts import CardCount, CaseFlowMetrics, ClickHousePanel, ClickHouseQuery, OpsMetrics
+from app.contracts.common import BERLIN
 from app.db.client import connect
 from app.engine.fixture_state import get_fixture_state
 from app.settings import get_settings
@@ -77,8 +78,16 @@ def _median(values: Iterable[float | None]) -> float | None:
     return round(statistics.median(present), 1) if present else None
 
 
+def _same_day(case: CaseTimes) -> bool:
+    return case.fixed is not None and (
+        case.signal.astimezone(BERLIN).date() == case.fixed.astimezone(BERLIN).date()
+    )
+
+
 def summarise(cases: list[CaseTimes], as_of: datetime) -> CaseFlowMetrics:
     status = Counter(c.status for c in cases)
+    fixed = sum(c.fixed is not None for c in cases)
+    same_day = sum(_same_day(c) for c in cases)
     by_card = Counter(c.card_id for c in cases)
     return CaseFlowMetrics(
         as_of=as_of,
@@ -88,6 +97,8 @@ def summarise(cases: list[CaseTimes], as_of: datetime) -> CaseFlowMetrics:
         guest_told=sum(c.told is not None for c in cases),
         median_minutes_to_owner=_median(_minutes(c.signal, c.owner) for c in cases),
         median_minutes_to_fixed=_median(_minutes(c.signal, c.fixed) for c in cases),
+        fixed_same_day=same_day,
+        fixed_same_day_pct=round(100 * same_day / fixed, 1) if fixed else None,
         by_card=[CardCount(card_id=k, cases=n) for k, n in by_card.most_common()],
     )
 

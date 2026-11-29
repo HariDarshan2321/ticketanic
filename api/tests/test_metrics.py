@@ -61,6 +61,40 @@ def test_fixture_flow_counts_a_close(client, dead_clickhouse):
     assert body["median_minutes_to_fixed"] is not None
 
 
+def test_same_day_uses_the_berlin_calendar_day():
+    from datetime import UTC
+
+    from app.routers.metrics import CaseTimes, summarise
+
+    def case(opened: str, fixed: str | None) -> CaseTimes:
+        return CaseTimes(
+            card_id=None,
+            signal=datetime.fromisoformat(opened).astimezone(UTC),
+            owner=None,
+            fixed=datetime.fromisoformat(fixed).astimezone(UTC) if fixed else None,
+            told=None,
+            status="closed" if fixed else "open",
+        )
+
+    flow = summarise(
+        [
+            case("2026-11-28T09:00:00+01:00", "2026-11-28T23:30:00+01:00"),  # same Berlin day
+            case("2026-11-28T23:30:00+01:00", "2026-11-29T00:10:00+01:00"),  # 40 min, next day
+            case("2026-11-28T10:00:00+01:00", None),
+        ],
+        datetime.fromisoformat("2026-11-29T12:00:00+01:00"),
+    )
+    assert (flow.fixed_same_day, flow.fixed_same_day_pct) == (1, 50.0)
+    assert summarise([], flow.as_of).fixed_same_day_pct is None
+
+
+def test_fixture_flow_reports_same_day_close(client, dead_clickhouse):
+    case_id = _raw_cases()[1]["case_id"]
+    client.post(f"/cases/{case_id}/close", json={"reason": "x", "close_as": "prevented"})
+    body = client.get("/ops/metrics").json()["cases"]
+    assert body["fixed_same_day"] == 1 and body["fixed_same_day_pct"] == 100.0
+
+
 def test_clickhouse_down_is_not_connected(client, dead_clickhouse):
     res = client.get("/ops/metrics")
     assert res.status_code == 200

@@ -819,6 +819,16 @@ export interface components {
              * @description Signal (opened) to closed; null when no case is closed.
              */
             median_minutes_to_fixed: number | null;
+            /**
+             * Fixed Same Day
+             * @description Cases closed on the Europe/Berlin calendar day they opened.
+             */
+            fixed_same_day: number;
+            /**
+             * Fixed Same Day Pct
+             * @description fixed_same_day as a percent of all closed cases; null when none is closed.
+             */
+            fixed_same_day_pct: number | null;
             /** By Card */
             by_card: components["schemas"]["CardCount"][];
         };
