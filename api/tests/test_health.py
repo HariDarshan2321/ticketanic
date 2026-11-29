@@ -36,3 +36,21 @@ def test_root_logging_is_info_and_one_json_line():
         "logger": "ticketanic.x",
         "message": "latency_ms=42",
     }
+
+
+def test_access_log_drops_the_query_string():
+    import logging
+
+    from app.main import _DropQuery
+
+    record = logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        "",
+        0,
+        '%s - "%s %s HTTP/%s" %d',
+        ("1.2.3.4", "POST", "/webhooks/vonage/inbound?t=secret", "1.1", 200),
+        None,
+    )
+    _DropQuery().filter(record)
+    assert "secret" not in record.getMessage()

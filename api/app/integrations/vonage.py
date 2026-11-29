@@ -35,6 +35,7 @@ class VonageExtraSettings(BaseSettings):
     model_config = Settings.model_config
 
     vonage_signature_secret: SecretStr = SecretStr("")
+    vonage_webhook_token: SecretStr = SecretStr("")
     vonage_messages_host: str = "messages-sandbox.nexmo.com"
 
 
@@ -151,6 +152,17 @@ def check_signature(authorization: str | None, raw_body: bytes) -> None:
         raise SignatureError("bad or malformed token") from err
     if not hmac.compare_digest(str(claims["payload_hash"]), hashlib.sha256(raw_body).hexdigest()):
         raise SignatureError("payload hash mismatch")
+
+
+def check_webhook(authorization: str | None, raw_body: bytes, url_token: str | None) -> None:
+    """A signed JWT, or the shared URL token when no Authorization header is sent."""
+    # The Messages sandbox posts WhatsApp webhooks unsigned, so it gets a long secret in the URL.
+    expected = extra_settings().vonage_webhook_token.get_secret_value()
+    if not authorization and expected and url_token:
+        if hmac.compare_digest(url_token.encode(), expected.encode()):
+            return
+        raise SignatureError("bad URL token")
+    check_signature(authorization, raw_body)
 
 
 class InboundMessage(BaseModel):
