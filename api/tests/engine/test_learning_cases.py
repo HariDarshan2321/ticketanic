@@ -9,7 +9,7 @@ from app.agent import learn
 from app.agent.kb_store import MemoryKBStore, latest_approved
 from app.contracts import ApprovalRequest
 from app.engine import learning_cases
-from app.engine.actions import close, dispatch, drain_field_events, phone_for
+from app.engine.actions import close, dispatch, drain_field_events, phone_for, verify
 from app.engine.cases import ENGINE, cases_at
 from app.engine.clock import ReplayClock
 from app.engine.pipeline import run_pipeline, timers
@@ -70,7 +70,7 @@ def _studio(clock):
 
 
 def _solve_by_field(clock) -> str:
-    """S02: Sophie accepts on WhatsApp and closes it with a voice note."""
+    """S02: Sophie accepts on WhatsApp, reports the fix by voice note, staff verify it."""
     case_id = _studio(clock).case_id
     dispatch(clock.store, case_id, clock.now())
     phone = vonage.normalise_number(phone_for(clock.store, "Sophie Wendt", clock.now()))
@@ -80,6 +80,8 @@ def _solve_by_field(clock) -> str:
     note = vonage.InboundMessage(message_uuid="wa-2", message_type="audio", from_=phone)
     asyncio.run(vonage.voice_note_event(note))
     clock.refresh()
+    verify(clock.store, case_id, clock.now(), guest_informed=False, actor="Lena Hartmann")
+    clock.set(T("2026-11-28T14:01:00+01:00"))
     return case_id
 
 
