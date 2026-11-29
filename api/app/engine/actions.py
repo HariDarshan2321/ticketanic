@@ -15,6 +15,7 @@ from pydantic_settings import BaseSettings
 from app.contracts import Case, CaseEvent, Event, Fact
 from app.engine.cards import approved_cards
 from app.engine.cases import ENGINE, fold, history, opened_data
+from app.engine.dispatch_text import pick_language, render
 from app.engine.extraction import run_extractor
 from app.engine.learning import card_store_for, draft_card_for
 from app.engine.mask import mask_text
@@ -91,6 +92,11 @@ def phone_for(store: Store, person: str, t: datetime) -> str | None:
     )
 
 
+def person_language(store: Store, person: str, t: datetime) -> str:
+    known = next((p for p in _people(store, t).values() if p.get("name") == person), {})
+    return pick_language(known.get("languages"))
+
+
 def suggested_person(case: Case) -> str | None:
     for e in case.history:
         if e.type == "assigned" and e.data.get("suggested"):
@@ -141,13 +147,11 @@ def dispatch(
     if force_mock and not vonage.messages_mocked():
         log.warning("dispatch: %s not in DISPATCH_PHONES, send mocked", person)
     others = [s.text for s in open_steps if s.id != step.id]
-    lines = [case.title, f"Task: {step.text}", *(f"Also: {x}" for x in others)]
-    if case.due_at:
-        lines.append(f"Due: {case.due_at:%H:%M}")
-    lines.append("Reply 1 = I do it, 2 = I can't. Send a voice note when done.")
+    due = f"{case.due_at:%H:%M}" if case.due_at else None
+    text = render(person_language(store, person, t), case.title, step.text, others, due)
     sent = vonage.send_whatsapp(
         phone,
-        mask_text("\n".join(lines)),
+        mask_text(text),
         case_id=case_id,
         step_id=step.id,
         force_mock=force_mock,

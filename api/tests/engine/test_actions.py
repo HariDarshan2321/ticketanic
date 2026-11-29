@@ -204,3 +204,39 @@ def test_urgent_open_cases_are_announced_once(clock, monkeypatch):
     announce_opened(clock.store, clock.now(), ids)
     expected = {c.case_id for c in cases if c.priority in ("urgent", "high")}
     assert expected and sorted(sent) == sorted(expected)
+
+
+@pytest.mark.parametrize(
+    ("languages", "expected"),
+    [
+        ('["de", "en"]', "de"),
+        ('["uk", "ru", "en"]', "en"),
+        ('["sw"]', "sw"),
+        ('["uk", "ru"]', "en"),
+        (None, "en"),
+        ("not json", "en"),
+    ],
+)
+def test_language_choice_for_field_text(languages, expected):
+    from app.engine.dispatch_text import pick_language
+
+    assert pick_language(languages) == expected
+
+
+def test_dispatch_text_follows_the_persons_language(clock):
+    from app.engine.actions import dispatch, person_language
+    from app.engine.dispatch_text import render
+
+    dispatch(clock.store, _studio(clock).case_id, clock.now(), to_person="Sophie Wendt")
+    lang = person_language(clock.store, "Sophie Wendt", clock.now())
+    assert lang in {"de", "en"}
+    assert vonage.SENT[-1].text.splitlines()[-1] == render(lang, "", "", [], None).splitlines()[-1]
+
+
+def test_render_translates_labels_and_defaults_to_english():
+    from app.engine.dispatch_text import render
+
+    assert "Aufgabe: Batterie" in render("de", "T", "Batterie", ["x"], "22:00")
+    assert "Fällig: 22:00" in render("de", "T", "a", [], "22:00")
+    assert "Kazi: a" in render("sw", "T", "a", [], None)
+    assert render("xx", "T", "a", [], None).startswith("T\nTask: a")
