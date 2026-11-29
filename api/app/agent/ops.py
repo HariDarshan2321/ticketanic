@@ -224,8 +224,8 @@ def _summarise(result: dict[str, Any]) -> str:
             else ""
         )
         return (
-            f"{data['title']}{_mark(data)}. No active card matched, "
-            f"so there are no steps yet.{offer}"
+            f"{data['title']}{_mark(data)}. No active card matched"
+            f"{', so there are no steps yet' if not data['steps'] else ''}.{offer}"
             + "".join(_mark(e) for e in (data.get("evidence") or [])[:3])
         )
     if "steps" in data:

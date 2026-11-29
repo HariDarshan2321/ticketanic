@@ -376,11 +376,10 @@ class OpsTools:
 
     @staticmethod
     def _card_status(case: Case) -> dict[str, Any]:
-        if case.card_id and case.steps:
+        if case.card_id:
             return {}
         out: dict[str, Any] = {
-            "no_card": "No active playbook card matched this case, so it has no steps yet. "
-            "Tell the staff member this plainly."
+            "no_card": "No active playbook card matched this case. Say so plainly."
         }
         draft = ops_drafts.draft_for(f"{case.title} {case.guest_line or ''}")
         if draft:
