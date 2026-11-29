@@ -26,7 +26,6 @@ log = logging.getLogger(__name__)
 
 TIMEOUT_S = 10
 SOURCE_FILE = "vonage_whatsapp"
-FIELD_LANGUAGE = "de"
 ACCEPT_WORDS = {"1", "ja", "yes", "ok", "okay"}
 CANNOT_WORDS = {"2", "nein", "no"}
 
@@ -84,6 +83,7 @@ class SentMessage:
     mocked: bool
     case_id: str | None = None
     step_id: str | None = None
+    language: str | None = None
 
 
 SENT: list[SentMessage] = []
@@ -98,6 +98,7 @@ def send_whatsapp(
     *,
     case_id: str | None = None,
     step_id: str | None = None,
+    language: str | None = None,
     force_mock: bool = False,
 ) -> SentMessage:
     number = normalise_number(to)
@@ -113,7 +114,7 @@ def send_whatsapp(
         response = client(extra_settings().vonage_messages_host).messages.send(message)
         message_uuid = response.message_uuid
         mocked = False
-    sent = SentMessage(message_uuid, number, text, mocked, case_id, step_id)
+    sent = SentMessage(message_uuid, number, text, mocked, case_id, step_id, language)
     SENT.append(sent)
     LAST_TASK[number] = sent
     # Text may hold door or keybox codes, so only its length is logged.
@@ -245,8 +246,10 @@ async def download_audio(url: str) -> bytes:
 async def voice_note_event(msg: InboundMessage) -> Event:
     # Mock mode accepts unsigned webhooks, so never fetch a caller-supplied URL there.
     audio = b"" if messages_mocked() or not msg.audio_url else await download_audio(msg.audio_url)
-    transcript = await stt.transcribe(audio, FIELD_LANGUAGE)
-    return _event("field_voice", msg, transcript=transcript, language=FIELD_LANGUAGE)
+    task = LAST_TASK.get(normalise_number(msg.from_))
+    language = task.language if task else None
+    transcript = await stt.transcribe(audio, language)
+    return _event("field_voice", msg, transcript=transcript, language=language)
 
 
 def record_status(body: dict[str, Any]) -> None:
