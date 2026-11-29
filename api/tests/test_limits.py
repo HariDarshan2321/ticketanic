@@ -31,3 +31,13 @@ def test_oversized_form_is_413() -> None:
         "/health", content=body, headers={"content-type": "application/x-www-form-urlencoded"}
     )
     assert r.status_code == 413
+
+
+def test_guest_photo_sized_multipart_is_not_blocked() -> None:
+    from app.limits import RequestLimits
+
+    headers = [
+        (b"content-type", b"multipart/form-data; boundary=x"),
+        (b"content-length", str(2 * 1024 * 1024).encode()),
+    ]
+    assert RequestLimits._check({"headers": headers, "query_string": b""}) is None

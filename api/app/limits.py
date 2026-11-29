@@ -6,6 +6,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 MAX_QUERY_PARAMS = 50
 MAX_HEADERS = 100
 MAX_FORM_BYTES = 256 * 1024
+# Guest problem reports upload one photo of up to 5 MB.
+MAX_MULTIPART_BYTES = 6 * 1024 * 1024
 FORM_TYPES = (b"application/x-www-form-urlencoded", b"multipart/form-data")
 
 
@@ -32,8 +34,10 @@ class RequestLimits:
         if query and query.count(b"&") + 1 > MAX_QUERY_PARAMS:
             return PlainTextResponse("Too many query parameters", status_code=413)
         h = {k.lower(): v for k, v in headers}
-        is_form = h.get(b"content-type", b"").lower().startswith(FORM_TYPES)
+        ctype = h.get(b"content-type", b"").lower()
+        is_form = ctype.startswith(FORM_TYPES)
+        cap = MAX_MULTIPART_BYTES if ctype.startswith(b"multipart/form-data") else MAX_FORM_BYTES
         length = h.get(b"content-length", b"")
-        if is_form and (not length.isdigit() or int(length) > MAX_FORM_BYTES):
+        if is_form and (not length.isdigit() or int(length) > cap):
             return PlainTextResponse("Form body too large", status_code=413)
         return None
