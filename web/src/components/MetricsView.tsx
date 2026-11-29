@@ -1,4 +1,5 @@
 import type { CaseSummary, ClickHouseQuery, OpsMetrics } from "@/lib/api";
+import { teamLabel } from "@/lib/owner";
 import { EmptyState, SectionTitle } from "@/components/ui";
 
 const minutes = (value: number | null | undefined) => (value == null ? "–" : `${value} min`);
@@ -35,7 +36,6 @@ function QueryCard({ query }: { query: ClickHouseQuery }) {
   );
 }
 
-const teamName = (key: string) => key.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 
 function Headline({ metrics, open, now }: { metrics: OpsMetrics; open: CaseSummary[]; now: number }) {
   const { cases } = metrics;
@@ -70,7 +70,7 @@ function Headline({ metrics, open, now }: { metrics: OpsMetrics; open: CaseSumma
           <ul className="divide-y divide-line text-sm">
             {[...byTeam].map(([team, row]) => (
               <li key={team} className="flex items-baseline justify-between gap-4 py-2">
-                <span>{teamName(team)}</span>
+                <span>{teamLabel(team)}</span>
                 <span className="font-mono tabular-nums">
                   {row.open}
                   {row.late > 0 && <span className="ml-2 text-urgent">{row.late} late</span>}
