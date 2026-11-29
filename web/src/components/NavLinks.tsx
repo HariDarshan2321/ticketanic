@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { VOICE_ENABLED } from "@/lib/features";
+
 const NAV = [
   { href: "/radar", label: "Radar", match: ["/radar", "/cases"] },
   { href: "/replay", label: "Replay", match: ["/replay"] },
   { href: "/knowledge", label: "Knowledge", match: ["/knowledge"] },
   { href: "/ops/metrics", label: "Metrics", match: ["/ops/metrics"] },
-  { href: "/live", label: "Live call", match: ["/live"] },
+  ...(VOICE_ENABLED ? [{ href: "/live", label: "Live call", match: ["/live"] }] : []),
   { href: "/assistant", label: "Assistant", match: ["/assistant"] },
 ];
 
