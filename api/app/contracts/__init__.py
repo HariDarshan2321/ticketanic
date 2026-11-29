@@ -56,12 +56,18 @@ from app.contracts.metrics import (
     OpsMetrics,
 )
 from app.contracts.ops import (
+    MemoryItem,
+    MemoryList,
+    OpsEndRequest,
     OpsLiveClientMessage,
     OpsLiveServerMessage,
     OpsPending,
+    OpsSource,
     OpsToolCall,
     OpsTurnRequest,
     OpsTurnResponse,
+    Tone,
+    UiAction,
 )
 
 __all__ = [
@@ -107,11 +113,15 @@ __all__ = [
     "LoginRequest",
     "LoginResponse",
     "LogoutResponse",
+    "MemoryItem",
+    "MemoryList",
     "Message",
+    "OpsEndRequest",
     "OpsLiveClientMessage",
     "OpsLiveServerMessage",
     "OpsMetrics",
     "OpsPending",
+    "OpsSource",
     "OpsToolCall",
     "OpsTurnRequest",
     "OpsTurnResponse",
@@ -126,6 +136,8 @@ __all__ = [
     "SourceRecord",
     "Step",
     "StepState",
+    "Tone",
+    "UiAction",
     "VerifyRequest",
     "VerifyResponse",
     "VoiceToken",
