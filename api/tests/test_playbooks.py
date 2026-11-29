@@ -52,8 +52,9 @@ def test_all_a9_cards_exist():
         "noise_complaint",
         "pet_request",
         "mould_reported",
+        "move_guest_double_booking",
     }
-    assert {p.stem for p in DRAFTS} == {"move_guest_double_booking", "platform_dispute"}
+    assert {p.stem for p in DRAFTS} == {"platform_dispute"}
 
 
 @pytest.mark.parametrize("path", DRAFTS, ids=lambda p: p.stem)

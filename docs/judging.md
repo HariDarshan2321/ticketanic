@@ -10,7 +10,7 @@ Live API: https://ticketanic-api-955645405543.europe-west1.run.app/docs (real mo
 |---|---|---|
 | Solve simple problems with nobody involved | Guest agent answers from the stay's cases and approved KB: `api/app/agent/guest.py`; `POST /chat/{reservation_id}`; tests `api/tests/agent/test_guest.py`, `test_chat.py` | Live |
 | Help the person who takes over | Assist tips on `/live/{reservation_id}`: `api/app/agent/copilot.py`; handover summary; tests `test_copilot.py`, `test_live.py`; try `/voice/test` | Live (template tips) |
-| Right scope, one owner, changes on new facts | R1–R4, R8 and E9 SQL → case with owner, priority, `due_at`, evidence; cases close when the rule stops firing: `api/app/engine/cases.py`; tests `api/tests/engine/test_cases.py`, `api/tests/rules/`; re-plan/split and dispatch in `api/app/engine/replan.py`, `actions.py` | Live |
+| Right scope, one owner, changes on new facts | R1–R5, R8 and E9 SQL → case with owner, priority, `due_at`, evidence; cases close when the rule stops firing: `api/app/engine/cases.py`; tests `api/tests/engine/test_cases.py`, `api/tests/rules/`; re-plan/split and dispatch in `api/app/engine/replan.py`, `actions.py` | Live |
 | Rules that live in people's heads | 4 active + 8 draft YAML cards from HOW_WE_WORK: `api/playbooks/`; `api/tests/test_playbooks.py`. Rules on `main` reach all 4 active cards (R1, R3, R4, R8) | Built |
 | Guest told only what they need | `guest_line` per card (null = not told); guardrails block codes, money, promises, unknown times: `check_sentence` in `guest.py` | Live |
 | Learns from staff, not guests | Named approver required, `GuestClaimError` on guest evidence: `api/app/agent/learn.py`; `test_learn.py`, `test_kb_live.py` | Live (in-memory store) |
