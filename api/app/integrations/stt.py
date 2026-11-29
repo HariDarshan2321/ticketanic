@@ -7,16 +7,16 @@ from app.integrations import gradium
 
 log = logging.getLogger(__name__)
 
-Transcriber = Callable[[bytes, str], Awaitable[str]]
+Transcriber = Callable[[bytes, str | None], Awaitable[str]]
 
 MOCK_TRANSCRIPT = "Batteries done, keypad green, backup checked."
 
 
-async def mock_transcribe(audio: bytes, language: str) -> str:
+async def mock_transcribe(audio: bytes, language: str | None) -> str:
     return MOCK_TRANSCRIPT
 
 
-async def gradium_transcribe(audio: bytes, language: str) -> str:
+async def gradium_transcribe(audio: bytes, language: str | None) -> str:
     if not audio or not gradium.is_live():
         return await mock_transcribe(audio, language)
     try:
@@ -35,6 +35,6 @@ def set_backend(backend: Transcriber) -> None:
     _backend = backend
 
 
-async def transcribe(audio: bytes, language: str) -> str:
-    """Return the transcript of `audio` (Ogg/Opus voice note) in `language`."""
+async def transcribe(audio: bytes, language: str | None) -> str:
+    """Return the transcript of `audio` (Ogg/Opus) in `language`; None auto-detects."""
     return await _backend(audio, language)
