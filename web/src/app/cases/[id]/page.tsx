@@ -1,10 +1,10 @@
 import Link from "next/link";
 
 import { ApiError } from "@/components/ApiError";
-import { AssistantPanel } from "@/components/AssistantPanel";
 import { DueBadge, OwnerChip, PriorityBadge, ScopeTag } from "@/components/badges";
 import { CaseActions } from "@/components/CaseActions";
 import { EvidenceChip } from "@/components/EvidenceChip";
+import { FieldConversation } from "@/components/FieldConversation";
 import { GuestLinkQr } from "@/components/GuestLinkQr";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { unwrap } from "@/lib/api";
@@ -31,7 +31,6 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const reservationId = item.scope === "reservation" ? item.scope_ids[0] : undefined;
   return (
     <div className="space-y-10">
-      <AssistantPanel caseId={item.case_id} />
       <header className="space-y-4">
         <Link href="/radar" className="eyebrow inline-flex items-center gap-1 hover:text-ink">
           <span aria-hidden>←</span> Radar
@@ -49,7 +48,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <section className="rounded-card bg-brand p-5 text-brand-ink sm:p-6">
             <div className="font-mono text-xs tracking-wide uppercase">Next step</div>
             <p className="mt-2 font-display text-xl leading-snug font-medium sm:text-2xl">{item.next_step}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-brand-ink/15 pt-4">
+            <div data-hl="owner" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-brand-ink/15 pt-4">
               <OwnerChip owner={item.owner} />
               {item.escalate_at && (
                 <span className="font-mono text-xs">Escalates {berlinTime(item.escalate_at)}</span>
@@ -66,7 +65,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             ) : (
               <ol className="divide-y divide-line rounded-card border border-line">
                 {item.steps.map((s) => (
-                  <li key={s.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:gap-4">
+                  <li key={s.id} data-hl="steps" data-hl-ref={s.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:gap-4">
                     <span
                       className={`w-fit shrink-0 rounded-full px-2.5 py-1 font-mono text-[0.6875rem] leading-none uppercase ${STEP_CLASS[s.state ?? "todo"]}`}
                     >
@@ -80,6 +79,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             )}
           </section>
 
+          <FieldConversation history={item.history} />
+
           <section>
             <SectionTitle title="Evidence" count={item.evidence.length} hint="Open a source to see the raw record" />
             {item.evidence.length === 0 ? (
@@ -87,7 +88,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             ) : (
               <div className="flex flex-wrap gap-2">
                 {item.evidence.map((e) => (
-                  <EvidenceChip key={`${e.source_file}/${e.source_id}`} evidence={e} />
+                  <span key={`${e.source_file}/${e.source_id}`} data-hl="evidence" data-hl-ref={`${e.source_file}/${e.source_id}`} className="rounded-full">
+                    <EvidenceChip evidence={e} />
+                  </span>
                 ))}
               </div>
             )}
@@ -96,7 +99,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
         <aside className="space-y-8">
           {reservationId && <GuestLinkQr reservationId={reservationId} />}
-          <section className="card">
+          <section data-hl="guest_line" className="card">
             <div className="eyebrow">What the guest hears</div>
             <p className="mt-2">{item.guest_line ?? "Nothing yet. Fix it before they notice."}</p>
           </section>

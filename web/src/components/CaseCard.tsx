@@ -19,6 +19,7 @@ export function CaseCard({ item, now }: { item: CaseSummary; now?: number }) {
   return (
     <Link
       href={`/cases/${item.case_id}`}
+      data-case-card={item.case_id}
       className="group card block rounded-card transition-shadow duration-150 hover:shadow-[inset_0_0_0_9999px_var(--hover)]"
     >
       <div className="flex flex-wrap items-center gap-2">

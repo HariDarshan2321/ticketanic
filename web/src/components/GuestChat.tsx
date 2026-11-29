@@ -11,15 +11,21 @@ type Line = { from: "guest" | "agent"; text: string };
 export function GuestChat({ reservationId, guestToken }: { reservationId: string; guestToken: string }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [handover, setHandover] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function send(form: FormData) {
     const text = String(form.get("text") ?? "").trim();
     if (!text) return;
     setLines((l) => [...l, { from: "guest", text }]);
+    setBusy(true);
+    setFailed(false);
     const { data } = await browserApi.POST("/chat/{reservation_id}", {
       params: { path: { reservation_id: reservationId }, header: { "x-guest-token": guestToken } },
       body: { text },
     });
+    setBusy(false);
+    if (!data) setFailed(true);
     if (data) {
       setLines((l) => [...l, { from: "agent", text: data.reply }]);
       setHandover(data.handover);
@@ -35,11 +41,17 @@ export function GuestChat({ reservationId, guestToken }: { reservationId: string
             {line.text}
           </p>
         ))}
+        {busy && <p className="text-sm text-muted">…</p>}
+        {failed && (
+          <p role="alert" className="text-sm text-urgent">
+            That did not send. Please try again.
+          </p>
+        )}
         {handover && <p className="text-sm text-muted">A colleague joins now.</p>}
       </div>
       <form action={send} className="flex gap-2">
         <input name="text" aria-label="Message" placeholder="Write a message" className="field flex-1" />
-        <button className="btn btn-primary">Send</button>
+        <button className="btn btn-primary" disabled={busy}>Send</button>
       </form>
       <VoiceCall reservationId={reservationId} guestToken={guestToken} />
     </div>
