@@ -46,8 +46,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-10">
           <section className="rounded-card bg-brand p-5 text-brand-ink sm:p-6">
-            <div className="font-mono text-xs tracking-wide uppercase">Next step</div>
-            <p className="mt-2 font-display text-xl leading-snug font-medium sm:text-2xl">{item.next_step}</p>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tracking-wide uppercase">
+              <span>Next step</span>
+              {item.due_at && <span className="tabular-nums">Due {berlinTime(item.due_at)}</span>}
+            </div>
+            <p className="mt-2 font-display text-xl leading-snug font-medium sm:text-2xl">{item.next_step ?? "No next step yet"}</p>
             <div data-hl="owner" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-brand-ink/15 pt-4">
               <OwnerChip owner={item.owner} />
               {item.escalate_at && (
