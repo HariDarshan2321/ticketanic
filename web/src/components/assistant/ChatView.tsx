@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import { type OpsSource, MARKER } from "@/lib/assistant";
+import { TIC_VOICE_ENABLED } from "@/lib/features";
 
 import { type Line, useAssistant } from "./AssistantProvider";
 import { MemoryDrawer } from "./MemoryDrawer";
@@ -170,7 +171,7 @@ export function ChatView({ page = false }: { page?: boolean }) {
         </p>
       )}
 
-      <VoiceDock large={page} />
+      {TIC_VOICE_ENABLED && <VoiceDock large={page} />}
       <form
         onSubmit={(e) => {
           e.preventDefault();

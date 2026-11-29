@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { VOICE_ENABLED } from "@/lib/features";
+import { REPLAY_ENABLED, VOICE_ENABLED } from "@/lib/features";
 
 const NAV = [
   { href: "/radar", label: "Radar", match: ["/radar", "/cases"] },
-  { href: "/replay", label: "Replay", match: ["/replay"] },
+  ...(REPLAY_ENABLED ? [{ href: "/replay", label: "Replay", match: ["/replay"] }] : []),
   { href: "/knowledge", label: "Knowledge", match: ["/knowledge"] },
   { href: "/ops/metrics", label: "Metrics", match: ["/ops/metrics"] },
   ...(VOICE_ENABLED ? [{ href: "/live", label: "Live call", match: ["/live"] }] : []),
