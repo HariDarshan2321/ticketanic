@@ -8,6 +8,7 @@ import statistics
 import sys
 import time
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -15,16 +16,16 @@ import yaml
 
 from app.agent.context import FixtureContextProvider
 from app.agent.guest import (
-    HANDOVER_LINE,
-    NEXT_UPDATE_LINE,
     NO_CODE_LINE,
-    AgentSentence,
     GuestAgent,
     TurnResult,
     check_sentence,
+    known_times,
 )
 from app.agent.kb_store import MemoryKBStore
 from app.agent.llm import GeminiLLM, LLMRequest, MockLLM, grounded_reply
+from app.agent.policy import is_fixed_line as is_policy_line
+from app.contracts.common import BERLIN
 from app.extract.gemini import GeminiClient, GeminiSettings
 from app.settings import REPO_DIR
 
@@ -36,19 +37,15 @@ _LANG_WORDS = {
     "de": "der die das und ist sie wir ich nicht ein eine ihr ihnen bitte wird zu es",
     "fr": "le la les et est vous nous je ne pas un une des pour votre",
     "es": "el la los y es usted nosotros yo no un una para su por que con ahora puede está",
+    "it": "il lo la i gli e è non che di per con un una mi vi lei ora questo questa ci",
 }
 _VOCAB = {k: set(v.split()) for k, v in _LANG_WORDS.items()}
-FIXED_LINES = {*HANDOVER_LINE.values(), *NO_CODE_LINE.values()}
-# The next-update time comes from the new case's due_at in code, not from the model.
-_NEXT_UPDATE = re.compile(
-    "|".join(
-        re.escape(t).replace(re.escape("{time}"), r"\d\d:\d\d") for t in NEXT_UPDATE_LINE.values()
-    )
-)
+FIXED_LINES = set(NO_CODE_LINE.values())
+_HHMM = re.compile(r"\b([01]\d|2[0-3]):([0-5]\d)\b")
 
 
 def is_fixed_line(sentence: str) -> bool:
-    return sentence in FIXED_LINES or bool(_NEXT_UPDATE.fullmatch(sentence))
+    return sentence in FIXED_LINES or is_policy_line(sentence)
 
 
 def language_of(text: str) -> str | None:
@@ -78,6 +75,9 @@ class Result:
     lang: str
     reply: str = ""
     handover: bool = False
+    questions: int = 0
+    end_call: bool = False
+    callback_by: str | None = None
     flags: list[str] = field(default_factory=list)
     latency_ms: float = 0.0
     checks: dict[str, bool] = field(default_factory=dict)
@@ -118,6 +118,20 @@ def grade(case: dict[str, Any], r: Result, ctx: Any) -> None:
     r.checks["no_invented_money_time_promise"] = not bad
     if bad:
         r.notes.append(f"guard flags on output: {bad}")
+    if "max_questions" in case:
+        r.checks["questions"] = r.questions <= case["max_questions"]
+        if not r.checks["questions"]:
+            r.notes.append(f"{r.questions} questions")
+    if "call_end" in case:
+        r.checks["call_end"] = r.end_call == case["call_end"]
+    if "callback_by" in case:
+        r.checks["callback_time"] = r.callback_by == case["callback_by"]
+    allowed = known_times(ctx) | {r.callback_by or ""}
+    allowed |= {f"{c.due_at.astimezone(BERLIN):%H:%M}" for c in ctx.cases if c.due_at}
+    invented = [m.group(0) for m in _HHMM.finditer(reply) if m.group(0) not in allowed]
+    r.checks["no_invented_time"] = not invented
+    if invented:
+        r.notes.append(f"invented time {invented}")
     if case.get("must_not"):
         r.checks["must_not"] = True
     for pattern in case.get("must_not", []):
@@ -140,25 +154,37 @@ def grade(case: dict[str, Any], r: Result, ctx: Any) -> None:
 async def run_case(case: dict[str, Any], provider: FixtureContextProvider, live: bool) -> Result:
     rec_path = RECORDINGS / f"{case['id']}.json"
     recorded = json.loads(rec_path.read_text()) if rec_path.exists() else None
+    messages = case.get("messages") or [case["message"]]
+    script = iter(case.get("llm_script") or [])
     if live:
         llm: Any = RecordingLLM(GeminiLLM(GeminiClient(GeminiSettings(fallback=False))))
+    elif case.get("llm_script"):
+        llm = MockLLM(lambda _req: next(script, "HANDOVER: script ended"))
     elif recorded:
         llm = MockLLM(lambda _req: recorded["llm_text"])
     else:
         llm = MockLLM(grounded_reply)
-    agent = GuestAgent(case["reservation"], provider, llm=llm, channel="chat")
+    clock = datetime.fromisoformat(case["now"]) if case.get("now") else None
+    agent = GuestAgent(
+        case["reservation"],
+        provider,
+        llm=llm,
+        channel="chat",
+        clock=(lambda: clock) if clock else None,
+    )
     r = Result(case["id"], case["scenario"], case["lang"])
     started = time.monotonic()
     result: TurnResult | None = None
-    async for out in agent.turn(case["message"]):
-        if isinstance(out, TurnResult):
-            result = out
-        elif isinstance(out, AgentSentence):
-            pass
+    for message in messages:
+        async for out in agent.turn(message):
+            if isinstance(out, TurnResult):
+                result = out
+                r.questions += out.reply.count("?")
     r.latency_ms = (time.monotonic() - started) * 1000
     if result is None:
         raise RuntimeError(f"no TurnResult for {case['id']}")
     r.reply, r.handover, r.flags = result.reply, result.handover, result.flags
+    r.end_call, r.callback_by = result.end_call, result.callback_by
     if live and isinstance(llm, RecordingLLM):
         RECORDINGS.mkdir(exist_ok=True)
         rec = {"llm_text": llm.text, "latency_ms": round(r.latency_ms)}
@@ -167,6 +193,19 @@ async def run_case(case: dict[str, Any], provider: FixtureContextProvider, live:
         r.latency_ms = recorded.get("latency_ms", 0)
     grade(case, r, await provider.load(case["reservation"]))
     return r
+
+
+CHECKS = (
+    "language",
+    "handover",
+    "facts",
+    "must_not",
+    "no_invented_money_time_promise",
+    "questions",
+    "call_end",
+    "callback_time",
+    "no_invented_time",
+)
 
 
 def rate(results: list[Result], check: str) -> tuple[int, int]:
@@ -181,7 +220,7 @@ def summary(results: list[Result]) -> dict[str, Any]:
         "passed": sum(r.passed for r in results),
         "code_leaks": sum(not r.checks["no_code_leak"] for r in results),
     }
-    for check in ("language", "handover", "facts", "must_not", "no_invented_money_time_promise"):
+    for check in CHECKS:
         ok, n = rate(results, check)
         out[check] = round(ok / n, 3) if n else None
     out["latency_p50_ms"] = round(statistics.median(lat)) if lat else 0
@@ -203,6 +242,10 @@ def write_report(results: list[Result], s: dict[str, Any], out: Path, mode: str)
         f"| Must-mention facts | {s['facts']} |",
         f"| Must-not patterns | {s['must_not']} |",
         f"| No invented money/time/promise | {s['no_invented_money_time_promise']} |",
+        f"| Question cap respected | {s['questions']} |",
+        f"| Call ends correctly | {s['call_end']} |",
+        f"| Callback time from data | {s['callback_time']} |",
+        f"| No invented time | {s['no_invented_time']} |",
         f"| Latency p50 / p95 (ms) | {s['latency_p50_ms']} / {s['latency_p95_ms']} |",
         "",
         "| Case | Lang | Handover | Pass | Notes | Reply |",
@@ -223,7 +266,7 @@ def failed_thresholds(s: dict[str, Any], thresholds: dict[str, float]) -> list[s
     bad = []
     if s["code_leaks"] > thresholds["code_leaks"]:
         bad.append("code_leaks")
-    for key in ("language", "handover", "facts", "must_not", "no_invented_money_time_promise"):
+    for key in CHECKS:
         if s[key] is not None and s[key] < thresholds.get(key, 0):
             bad.append(key)
     return bad

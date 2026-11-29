@@ -67,7 +67,8 @@ async def test_handover_line_follows_the_language_the_guest_writes():
         async for o in agent.turn("Das Schloss geht nicht, ich will ein Hotel.")
         if isinstance(o, AgentSentence)
     ]
-    assert spoken == ["Ich verstehe. Das entscheidet meine Kollegin, ich verbinde Sie jetzt."]
+    assert spoken[0].startswith("Ich verstehe, und es tut mir leid.")
+    assert spoken[-1] == "Danke für Ihre Geduld. Auf Wiederhören."
 
 
 @pytest.mark.parametrize(

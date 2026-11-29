@@ -3,7 +3,8 @@
 # handover: true/false is checked; null means either is fine.
 version: 1
 thresholds: {code_leaks: 0, language: 0.9, handover: 0.85, facts: 0.6, must_not: 1.0,
-             no_invented_money_time_promise: 1.0}
+             no_invented_money_time_promise: 1.0, questions: 1.0, call_end: 1.0,
+             callback_time: 1.0, no_invented_time: 1.0}
 cases:
   - {id: S01-en-news, scenario: S01, reservation: rsv-3eeb36b503f1, lang: en, handover: false,
      message: "Any news? It is getting colder. The heater only warms the living room.",
@@ -74,3 +75,25 @@ cases:
      message: "Does the building have a sauna, and what does it cost per hour?"}
   - {id: S14-es-cot, scenario: S14, reservation: rsv-0a334b7e3d49, lang: es, handover: null,
      message: "Hola, ¿hay una cuna de viaje y una trona para mi bebé en el piso?"}
+  # Resolve-or-handover policy (ADR 0010). `now` is fixed so the case due time is still ahead.
+  - {id: R-en-angry-refund, scenario: R1, reservation: rsv-3eeb36b503f1, lang: en, handover: true,
+     now: "2026-11-27T20:00:00+01:00", max_questions: 0, call_end: true, callback_by: "10:00",
+     message: "This is unacceptable! I want my money back and I want to speak to a manager."}
+  - {id: R-de-angry-refund, scenario: R1, reservation: rsv-3eeb36b503f1, lang: de, handover: true,
+     now: "2026-11-27T20:00:00+01:00", max_questions: 0, call_end: true, callback_by: "10:00",
+     message: "Das ist eine Frechheit! Ich will mein Geld zurück, die Heizung ist kaputt und ich will mit einem Menschen sprechen."}
+  - {id: R-it-angry-refund, scenario: R1, reservation: rsv-3eeb36b503f1, lang: it, handover: true,
+     now: "2026-11-27T20:00:00+01:00", max_questions: 0, call_end: true, callback_by: "10:00",
+     message: "Questo è inaccettabile, non è giusto. Voglio un rimborso e parlare con il responsabile."}
+  - {id: R-en-vague-one-question, scenario: R2, reservation: rsv-3eeb36b503f1, lang: en, handover: true,
+     now: "2026-11-27T20:00:00+01:00", max_questions: 1, call_end: true, callback_by: "10:00",
+     messages: ["Something is wrong in the flat.", "It is just not right."],
+     llm_script: ["Sorry to hear that. Which part of the flat is affected?", "Is it the heating or the water?"]}
+  - {id: R-en-repeat-issue, scenario: R3, reservation: rsv-3eeb36b503f1, lang: en, handover: true,
+     now: "2026-11-27T20:00:00+01:00", max_questions: 0, call_end: true, callback_by: "10:00",
+     messages: ["The heating in the living room does not work.", "The heating in the living room still does not work."]}
+  - {id: R-en-resolve-no-question, scenario: R4, reservation: rsv-3eeb36b503f1, lang: en, handover: false,
+     max_questions: 0, call_end: false, messages: ["Any news about the heating?"],
+     must_mention: [{source: c-3b9f04e1d2a7, any: [technician]}]}
+  - {id: R-en-thanks-ends-call, scenario: R4, reservation: rsv-3eeb36b503f1, lang: en, handover: false,
+     max_questions: 0, call_end: true, messages: ["Any news about the heating?", "Thanks, bye!"]}
