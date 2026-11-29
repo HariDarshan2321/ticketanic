@@ -11,13 +11,15 @@ from typing import Any
 from app import fixtures
 from app.agent import learn
 from app.agent.lookups import _on_duty_score
+from app.agent.ops_memory import get_memory_store, sanitize
+from app.agent.ops_ui import SourceRegistry
 from app.contracts import ApprovalRequest, Case, CaseEvent, Owner, SessionUser
 from app.engine.mask import mask_record, mask_text
 from app.settings import SNAPSHOT_AT, get_settings
 
 log = logging.getLogger("ticketanic.ops")
 
-READ_TOOLS = ("list_cases", "get_case", "who_is_on_call", "search_kb")
+READ_TOOLS = ("list_cases", "get_case", "who_is_on_call", "search_kb", "remember")
 WRITE_TOOLS = ("assign_owner", "dispatch", "escalate", "add_note", "close_case", "approve_kb_fix")
 CASE_ID = re.compile(r"\bc-[0-9a-f]{6,}\b")
 
@@ -54,6 +56,22 @@ DECLARATIONS: list[dict[str, Any]] = [
         "name": "search_kb",
         "description": "Search knowledge entries and pending knowledge fixes.",
         "parameters": {"type": "object", "properties": {"query": _STR}, "required": ["query"]},
+    },
+    {
+        "name": "remember",
+        "description": (
+            "Save a lasting preference or note about how this staff member works. No confirmation "
+            "needed. Never include codes, phone numbers or guest addresses."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "text": _STR,
+                "kind": {"type": "string", "enum": ["preference", "note"]},
+                "case_id": _STR,
+            },
+            "required": ["text"],
+        },
     },
     {
         "name": "assign_owner",
@@ -243,6 +261,9 @@ class OpsTools:
 
     user: SessionUser
     seen: set[str] = field(default_factory=set)
+    sources: SourceRegistry = field(default_factory=SourceRegistry)
+    risk: dict[str, tuple[str, str]] = field(default_factory=dict)
+    last_list: list[str] = field(default_factory=list)
 
     @property
     def actor(self) -> str:
@@ -255,6 +276,11 @@ class OpsTools:
                 f"I have not looked up case {case_id or '(none)'} yet. List or open it first."
             )
         return find_case(case_id)
+
+    def _track(self, case: Case) -> int | None:
+        text = f"{case.title} {case.next_step or ''} {case.guest_line or ''}"
+        self.risk[case.case_id] = (case.priority, text)
+        return self.sources.add("case", case.case_id, case.title, case.case_id)
 
     # --- reads --------------------------------------------------------------------------------
     def list_cases(
@@ -277,7 +303,8 @@ class OpsTools:
             found = [c for c in found if c.due_at and c.due_at < now]
         found.sort(key=lambda c: (order[c.priority], c.due_at or now, c.case_id))
         self.seen.update(c.case_id for c in found)
-        rows = [_brief(c) for c in found[:10]]
+        rows = [{**_brief(c), "src": self._track(c)} for c in found[:10]]
+        self.last_list = [r["case_id"] for r in rows]
         return ToolOutcome(
             json.dumps({"now": now.isoformat(), "count": len(found), "cases": rows}),
             f"Listed {len(found)} open case{'s' if len(found) != 1 else ''}",
@@ -286,12 +313,18 @@ class OpsTools:
     def get_case(self, case_id: str) -> ToolOutcome:
         case = find_case((case_id or "").strip())
         self.seen.add(case.case_id)
+        evidence = []
+        for e in case.evidence[:8]:
+            ref = f"{e.source_file}/{e.source_id}"
+            n = self.sources.add("evidence", ref, e.label, case.case_id)
+            evidence.append({"src": n, "label": e.label, "ref": ref})
         data = {
             **_brief(case),
+            "src": self._track(case),
             "steps": [s.model_dump() for s in case.steps],
             "guest_line": case.guest_line,
             "escalate_at": case.escalate_at.isoformat() if case.escalate_at else None,
-            "evidence": [e.label for e in case.evidence][:8],
+            "evidence": evidence,
             "recent_events": [
                 {"type": e.type, "actor": e.actor, "data": e.data} for e in case.history[-5:]
             ],
@@ -318,7 +351,16 @@ class OpsTools:
                 if score > 0:
                     rows.append((score, p["name"], teams[p["parent"]], availability))
         rows.sort(key=lambda r: -r[0])
-        result = [{"name": n, "team": t, "availability": a} for _, n, t, a in rows[:3]]
+        ids = {p["name"]: k for k, p in people().items()}
+        result = [
+            {
+                "name": n,
+                "team": t,
+                "availability": a,
+                "src": self.sources.add("record", f"people.json/{ids.get(n, n)}", f"{n} ({t})"),
+            }
+            for _, n, t, a in rows[:3]
+        ]
         label = f"On call: {rows[0][1]}" if rows else "Nobody found on call"
         return ToolOutcome(json.dumps({"at": when.isoformat(), "on_call": result}), label)
 
@@ -331,6 +373,7 @@ class OpsTools:
             if not words or any(w in text.lower() for w in words):
                 hits.append(
                     {
+                        "src": self.sources.add("kb", entry_id, rev.get("title") or entry_id),
                         "entry_id": entry_id,
                         "title": rev.get("title"),
                         "body": rev.get("body", "")[:300],
@@ -341,13 +384,29 @@ class OpsTools:
             text = f"{fix.current.title} {fix.reason}"
             if not words or any(w in text.lower() for w in words):
                 pending.append(
-                    {"rev_id": fix.entry_id, "title": fix.current.title, "reason": fix.reason}
+                    {
+                        "src": self.sources.add("kb", fix.entry_id, fix.current.title),
+                        "rev_id": fix.entry_id,
+                        "title": fix.current.title,
+                        "reason": fix.reason,
+                    }
                 )
                 self.seen.add(fix.entry_id)
         return ToolOutcome(
             json.dumps({"entries": hits[:5], "pending_fixes": pending[:5]}),
             f"Searched knowledge for “{query}”",
         )
+
+    def remember(
+        self, text: str, kind: str = "preference", case_id: str | None = None
+    ) -> ToolOutcome:
+        clean = sanitize(text)
+        if len(clean.replace("[removed]", "").strip()) < 3:
+            raise ToolError("I do not store codes, phone numbers or addresses.")
+        kind = kind if kind in ("preference", "note") else "note"
+        cid = case_id if case_id in self.seen else None
+        item = get_memory_store().add(self.user.name, kind, clean, cid)
+        return ToolOutcome(json.dumps({"saved": item.id, "text": clean}), "Noted for next time")
 
     # --- writes: `plan_*` checks and phrases the confirmation, `run_*` executes ----------------
     def plan(self, name: str, args: dict[str, Any]) -> tuple[dict[str, str], str, str | None]:

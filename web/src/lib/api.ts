@@ -37,7 +37,7 @@ export type OpsLiveClientMessage = Schemas["OpsLiveClientMessage"];
 /** The browser goes through the /api rewrite so the session cookie stays first-party. */
 export const browserApi = createClient<paths>({ baseUrl: "/api", credentials: "same-origin" });
 
-const AUTH_PATHS = ["/api/auth/login", "/api/auth/verify"];
+const AUTH_PATHS = ["/api/auth/login", "/api/auth/verify", "/api/auth/me"];
 
 browserApi.use({
   onResponse({ response, request }) {

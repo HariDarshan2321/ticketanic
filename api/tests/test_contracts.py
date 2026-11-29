@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from app import fixtures
 from app.contracts import Card, Case, Event
-from app.db.client import TABLES, schema_statements
+from app.db.client import SIDE_TABLES, TABLES, schema_statements
 from app.settings import get_settings
 
 FOUR_DIGIT_CODE = re.compile(r"(?i)(?<!zip)(code|pin)\D{0,25}\d{4}")
@@ -16,7 +16,7 @@ FOUR_DIGIT_CODE = re.compile(r"(?i)(?<!zip)(code|pin)\D{0,25}\d{4}")
 def test_schema_creates_every_table():
     statements = schema_statements()
     created = [re.search(r"CREATE TABLE IF NOT EXISTS (\w+)", s).group(1) for s in statements]
-    assert created == list(TABLES)
+    assert created == [*TABLES, *SIDE_TABLES]
 
 
 @pytest.mark.parametrize("path", sorted(get_settings().playbooks_dir.glob("*.yaml")), ids=str)

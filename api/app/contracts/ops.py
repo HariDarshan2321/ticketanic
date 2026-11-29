@@ -17,7 +17,55 @@ OpsTool = Literal[
     "add_note",
     "close_case",
     "approve_kb_fix",
+    "remember",
 ]
+
+Tone = Literal["light", "serious"]
+UiActionType = Literal["filter_radar", "focus_case", "highlight", "open_case"]
+HighlightTarget = Literal["steps", "evidence", "owner", "guest_line", "card"]
+SourceKind = Literal["case", "evidence", "kb", "record"]
+MemoryKind = Literal["preference", "note", "summary"]
+
+
+class UiAction(Contract):
+    """A UI instruction derived from a tool call and its result, never from model text."""
+
+    type: UiActionType
+    case_id: str | None = None
+    target: HighlightTarget | None = None
+    ref: str | None = Field(default=None, description="Step id or evidence 'file/id' to point at.")
+    lane: Literal["above", "below"] | None = None
+    priority: Literal["urgent", "high", "medium", "low"] | None = None
+    team: str | None = None
+    owner: str | None = None
+    overdue: bool | None = None
+    query: str | None = None
+
+
+class OpsSource(Contract):
+    """A record a tool returned; the reply cites it as [n]."""
+
+    n: int
+    kind: SourceKind
+    ref: str
+    label: str
+    case_id: str | None = None
+
+
+class MemoryItem(Contract):
+    id: int
+    kind: MemoryKind
+    text: str
+    source_case_id: str | None = None
+    ts: str
+
+
+class MemoryList(Contract):
+    items: list[MemoryItem]
+
+
+class OpsEndRequest(Contract):
+    conversation_id: str = Field(max_length=64)
 
 
 class OpsToolCall(Contract):
@@ -52,6 +100,9 @@ class OpsTurnResponse(Contract):
     tool_calls: list[OpsToolCall]
     pending: OpsPending | None = None
     case_ids: list[str] = Field(default_factory=list)
+    ui_actions: list[UiAction] = Field(default_factory=list)
+    sources: list[OpsSource] = Field(default_factory=list)
+    tone: Tone = "light"
     latency_ms: int
 
 
@@ -62,8 +113,12 @@ class OpsLiveClientMessage(Contract):
 
 
 class OpsLiveServerMessage(Contract):
-    type: Literal["ready", "transcript_partial", "transcript", "turn", "audio", "error"]
+    type: Literal[
+        "ready", "transcript_partial", "transcript", "turn", "audio", "error", "ui_action", "tool"
+    ]
     text: str | None = None
+    ui_action: UiAction | None = None
+    tool: OpsToolCall | None = None
     turn: OpsTurnResponse | None = None
     audio: str | None = Field(default=None, description="Base64 PCM16 mono.")
     sample_rate: int | None = None

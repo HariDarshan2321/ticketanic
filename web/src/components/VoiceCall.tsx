@@ -4,10 +4,33 @@ import { useEffect, useRef, useState } from "react";
 
 import { liveSocketUrl, type LiveServerMessage } from "@/lib/api";
 
-type Status = "idle" | "connecting" | "live" | "ended" | "error";
+type Status = "idle" | "mic" | "connecting" | "live" | "reconnecting" | "ended" | "error";
 type Turn = { from: "guest" | "agent"; text: string };
 
-// 16 kHz mono PCM16 in 80 ms frames (1280 samples), the format Gradium STT expects.
+const MAX_RETRIES = 3;
+const BARGE_IN_WORDS = 3;
+const REFUSED_CLOSE_CODES = [1008, 1013];
+
+const STATUS_LABEL: Record<Status, string> = {
+  idle: "",
+  mic: "Allow microphone",
+  connecting: "Connecting…",
+  live: "On call",
+  reconnecting: "Reconnecting…",
+  ended: "Call ended",
+  error: "Call ended",
+};
+
+function micErrorText(err: unknown): string {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    return "Voice needs a secure (https) page. Please write to us instead.";
+  }
+  const name = err instanceof DOMException ? err.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") return "Allow the microphone in your browser settings, then call again.";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone found. Plug one in or write to us instead.";
+  if (name === "NotReadableError") return "Your microphone is busy in another app. Close it and call again.";
+  return "Voice could not start in this browser. Please write to us instead.";
+}
 
 export function VoiceCall({ reservationId, guestToken }: { reservationId: string; guestToken: string }) {
   const [status, setStatus] = useState<Status>("idle");
@@ -21,13 +44,17 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
   const mic = useRef<AudioContext | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const out = useRef<AudioContext | null>(null);
+  const playing = useRef(new Set<AudioBufferSourceNode>());
   const playAt = useRef(0);
   const replyOpen = useRef(false);
+  const generation = useRef(0);
+  const retries = useRef(0);
 
   useEffect(() => () => hangUp(), []);
 
   function play(b64: string, rate: number) {
     const ctx = (out.current ??= new AudioContext());
+    if (ctx.state === "suspended") void ctx.resume();
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const pcm = new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
     const buf = ctx.createBuffer(1, pcm.length, rate);
@@ -35,15 +62,31 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(ctx.destination);
+    playing.current.add(src);
+    src.onended = () => playing.current.delete(src);
     playAt.current = Math.max(playAt.current, ctx.currentTime);
     src.start(playAt.current);
     playAt.current += buf.duration;
+  }
+
+  function stopPlayback() {
+    playing.current.forEach((s) => {
+      try {
+        s.stop();
+      } catch {
+        // already ended
+      }
+    });
+    playing.current.clear();
+    playAt.current = 0;
   }
 
   function onMessage(m: LiveServerMessage) {
     switch (m.type) {
       case "transcript_partial":
         setPartial(m.text ?? "");
+        // The server cancels its reply after the same word count; drop audio already queued here.
+        if ((m.text ?? "").trim().split(/\s+/).length >= BARGE_IN_WORDS) stopPlayback();
         break;
       case "transcript":
         setPartial("");
@@ -82,81 +125,104 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
     }
   }
 
-  async function startMic(socket: WebSocket) {
-    const ctx = new AudioContext({ sampleRate: 16000 });
-    mic.current = ctx;
+  async function startMic(ctx: AudioContext, media: MediaStream, id: number) {
     await ctx.audioWorklet.addModule("/pcm16-worklet.js");
-    const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    stream.current = media;
+    if (generation.current !== id) return;
     const node = new AudioWorkletNode(ctx, "pcm16");
-    node.port.onmessage = (e) => ws.current === socket && socket.readyState === WebSocket.OPEN && socket.send(e.data);
+    node.port.onmessage = (e) => {
+      const socket = ws.current;
+      if (socket?.readyState === WebSocket.OPEN) socket.send(e.data);
+    };
     ctx.createMediaStreamSource(media).connect(node);
   }
 
+  function openSocket(id: number) {
+    const socket = new WebSocket(liveSocketUrl(reservationId, undefined, { mode: "auto", lang: "en", token: guestToken }));
+    ws.current = socket;
+    socket.onopen = () => {
+      if (generation.current !== id) return socket.close();
+      retries.current = 0;
+      setStatus("live");
+    };
+    socket.onmessage = (e) => ws.current === socket && onMessage(JSON.parse(e.data));
+    socket.onclose = (e) => {
+      if (ws.current !== socket) return;
+      ws.current = null;
+      if (REFUSED_CLOSE_CODES.includes(e.code)) return finish(e.code === 1013 ? "Too many calls just now. Try again in a few minutes." : "This call link is not valid.");
+      if (retries.current >= MAX_RETRIES) return finish("The connection was lost. Please call again.");
+      retries.current += 1;
+      setStatus("reconnecting");
+      setTimeout(() => generation.current === id && openSocket(id), 1000 * 2 ** (retries.current - 1));
+    };
+  }
+
   async function call() {
-    if (ws.current) return; // one socket per call: a double click must not open a second session
-    setStatus("connecting");
+    if (generation.current > 0 && (ws.current || stream.current || mic.current)) return; // a double click must not open a second session
+    const id = ++generation.current;
+    retries.current = 0;
     replyOpen.current = false;
-    out.current ??= new AudioContext();
     setError(null);
     setHandover(null);
     setTurns([]);
+    setStatus("mic");
+    // Created inside the click so Safari/iOS lets them run; resumed again after the permission prompt.
+    const speaker = (out.current ??= new AudioContext());
+    const listener = (mic.current = new AudioContext());
+    void speaker.resume();
+    void listener.resume();
     try {
-      const socket = new WebSocket(liveSocketUrl(reservationId, undefined, { mode: "auto", lang: "en", token: guestToken }));
-      ws.current = socket;
-      socket.onmessage = (e) => ws.current === socket && onMessage(JSON.parse(e.data));
-      socket.onclose = () => {
-        if (ws.current !== socket) return;
-        ws.current = null;
-        setStatus((s) => (s === "error" ? s : "ended"));
-      };
-      socket.onerror = () => {
-        if (ws.current !== socket) return;
-        setError("The call could not connect.");
-        setStatus("error");
-      };
-      socket.onopen = async () => {
-        if (ws.current !== socket) return socket.close();
-        try {
-          setStatus("live");
-          await startMic(socket);
-        } catch (err) {
-          const denied = err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError");
-          setError(denied ? "Allow the microphone to talk to us." : "Voice could not start in this browser. Please write to us instead.");
-          setStatus("error");
-          socket.close();
-        }
-      };
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "The call could not connect.");
-      setStatus("error");
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("no mediaDevices");
+      const media = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      if (generation.current !== id) return media.getTracks().forEach((t) => t.stop());
+      stream.current = media;
+      void listener.resume();
+      setStatus("connecting");
+      await startMic(listener, media, id);
+      if (generation.current === id) openSocket(id);
+    } catch (err) {
+      if (generation.current !== id) return;
+      finish(micErrorText(err), true);
     }
   }
 
-  function hangUp() {
+  function release() {
     ws.current?.close();
     ws.current = null;
+    stopPlayback();
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
     void mic.current?.close();
     mic.current = null;
     void out.current?.close();
     out.current = null;
-    playAt.current = 0;
+  }
+
+  function finish(message: string, failed = false) {
+    generation.current += 1;
+    release();
+    setError(message);
+    setStatus(failed ? "error" : "ended");
+  }
+
+  function hangUp() {
+    generation.current += 1;
+    release();
     setStatus((s) => (s === "idle" ? s : "ended"));
   }
 
-  const active = status === "connecting" || status === "live";
+  const active = status === "mic" || status === "connecting" || status === "live" || status === "reconnecting";
 
   return (
     <div className="space-y-3">
       {active ? (
         <button onClick={hangUp} className="btn h-14 w-full rounded-full bg-urgent text-base text-white">
-          Hang up
+          End call
         </button>
       ) : (
         <button onClick={call} className="btn btn-primary h-14 w-full rounded-full text-base">
-          {status === "ended" ? "Call again" : "Call us"}
+          {status === "ended" || status === "error" ? "Call again" : "Call us"}
         </button>
       )}
       {(active || turns.length > 0 || error) && (
@@ -166,7 +232,7 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
               aria-hidden
               className={`size-2 rounded-full ${status === "live" ? "animate-pulse bg-ok" : "bg-muted"}`}
             />
-            <span>{status === "connecting" ? "Connecting…" : status === "live" ? "On call" : "Call ended"}</span>
+            <span>{STATUS_LABEL[status]}</span>
             <span className={`ml-auto rounded-full px-2 py-0.5 ${mode === "auto" ? "bg-brand text-brand-ink" : "bg-medium-soft text-medium"}`}>
               {mode === "auto" ? "Auto" : "Assist"}
             </span>

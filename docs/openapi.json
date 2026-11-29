@@ -1583,6 +1583,180 @@
         }
       }
     },
+    "/ops/assistant/end": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Assistant End",
+        "operationId": "assistant_end_ops_assistant_end_post",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsEndRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MemoryItem"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Assistant End Ops Assistant End Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/memory": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Memory List",
+        "operationId": "memory_list_ops_memory_get",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ops/memory/{item_id}/forget": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Memory Forget",
+        "operationId": "memory_forget_ops_memory__item_id__forget_post",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/webhooks/vonage/inbound": {
       "post": {
         "tags": [
@@ -3548,6 +3722,68 @@
         ],
         "title": "LogoutResponse"
       },
+      "MemoryItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "preference",
+              "note",
+              "summary"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source_case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Case Id"
+          },
+          "ts": {
+            "type": "string",
+            "title": "Ts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "ts"
+        ],
+        "title": "MemoryItem"
+      },
+      "MemoryList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MemoryList"
+      },
       "Message": {
         "properties": {
           "conversation_id": {
@@ -3654,6 +3890,21 @@
         ],
         "title": "NightBrief"
       },
+      "OpsEndRequest": {
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Conversation Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "conversation_id"
+        ],
+        "title": "OpsEndRequest"
+      },
       "OpsMetrics": {
         "properties": {
           "cases": {
@@ -3686,7 +3937,8 @@
               "escalate",
               "add_note",
               "close_case",
-              "approve_kb_fix"
+              "approve_kb_fix",
+              "remember"
             ],
             "title": "Tool",
             "type": "string"
@@ -3723,6 +3975,54 @@
         "title": "OpsPending",
         "type": "object"
       },
+      "OpsSource": {
+        "additionalProperties": false,
+        "description": "A record a tool returned; the reply cites it as [n].",
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "case",
+              "evidence",
+              "kb",
+              "record"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Case Id"
+          }
+        },
+        "required": [
+          "n",
+          "kind",
+          "ref",
+          "label"
+        ],
+        "title": "OpsSource",
+        "type": "object"
+      },
       "OpsToolCall": {
         "additionalProperties": false,
         "properties": {
@@ -3737,7 +4037,8 @@
               "escalate",
               "add_note",
               "close_case",
-              "approve_kb_fix"
+              "approve_kb_fix",
+              "remember"
             ],
             "title": "Name",
             "type": "string"
@@ -3861,6 +4162,29 @@
             },
             "title": "Case Ids",
             "type": "array"
+          },
+          "ui_actions": {
+            "items": {
+              "$ref": "#/components/schemas/UiAction"
+            },
+            "title": "Ui Actions",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/OpsSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "tone": {
+            "default": "light",
+            "enum": [
+              "light",
+              "serious"
+            ],
+            "title": "Tone",
+            "type": "string"
           },
           "latency_ms": {
             "title": "Latency Ms",
@@ -4309,6 +4633,153 @@
         ],
         "title": "TruthMeter"
       },
+      "UiAction": {
+        "additionalProperties": false,
+        "description": "A UI instruction derived from a tool call and its result, never from model text.",
+        "properties": {
+          "type": {
+            "enum": [
+              "filter_radar",
+              "focus_case",
+              "highlight",
+              "open_case"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Case Id"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "enum": [
+                  "steps",
+                  "evidence",
+                  "owner",
+                  "guest_line",
+                  "card"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Step id or evidence 'file/id' to point at.",
+            "title": "Ref"
+          },
+          "lane": {
+            "anyOf": [
+              {
+                "enum": [
+                  "above",
+                  "below"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lane"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "urgent",
+                  "high",
+                  "medium",
+                  "low"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Priority"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Team"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Owner"
+          },
+          "overdue": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Overdue"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Query"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "UiAction",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -4694,7 +5165,9 @@
               "transcript",
               "turn",
               "audio",
-              "error"
+              "error",
+              "ui_action",
+              "tool"
             ],
             "title": "Type",
             "type": "string"
@@ -4710,6 +5183,28 @@
             ],
             "default": null,
             "title": "Text"
+          },
+          "ui_action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UiAction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "tool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpsToolCall"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "turn": {
             "anyOf": [
