@@ -15,17 +15,6 @@ import {
 type Line = { from: "you" | "assistant"; text: string; calls?: OpsToolCall[]; caseIds?: string[] };
 
 // 16 kHz mono PCM16 in 80 ms frames, same framing as the /live call.
-const WORKLET = `
-class Pcm16 extends AudioWorkletProcessor {
-  constructor() { super(); this.buf = []; }
-  process(inputs) {
-    const ch = inputs[0][0];
-    if (ch) for (const s of ch) this.buf.push(Math.max(-1, Math.min(1, s)) * 0x7fff);
-    while (this.buf.length >= 1280) this.port.postMessage(Int16Array.from(this.buf.splice(0, 1280)).buffer);
-    return true;
-  }
-}
-registerProcessor("pcm16", Pcm16);`;
 
 export function AssistantPanel({ caseId }: { caseId?: string }) {
   const [open, setOpen] = useState(false);
@@ -138,8 +127,7 @@ export function AssistantPanel({ caseId }: { caseId?: string }) {
       if (!sock) return setError("Login expired. Reload the page.");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
       const ctx = new AudioContext({ sampleRate: 16000 });
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
-      await ctx.audioWorklet.addModule(url);
+      await ctx.audioWorklet.addModule("/pcm16-worklet.js");
       const node = new AudioWorkletNode(ctx, "pcm16");
       node.port.onmessage = (e) => sock.readyState === WebSocket.OPEN && sock.send(e.data as ArrayBuffer);
       ctx.createMediaStreamSource(stream).connect(node);

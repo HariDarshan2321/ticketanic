@@ -90,45 +90,48 @@ def fold(events: list[CaseEvent]) -> Case | None:
         history=events,
     )
     for e in events:
-        if e.type == "assigned":
-            case.owner = Owner(team=e.data["team"], person=e.data.get("person"))
-        elif e.type == "prioritised":
-            case.priority = e.data["priority"]
-            due = e.data.get("due_at")
-            case.due_at = datetime.fromisoformat(due) if due else None
-        elif e.type == "evidence_added":
-            known = {(x.source_file, x.source_id, x.label) for x in case.evidence}
-            for raw in e.data.get("evidence", []):
-                item = Evidence(**raw)
-                if (item.source_file, item.source_id, item.label) not in known:
-                    case.evidence.append(item)
-        elif e.type == "dispatched":
-            for step in case.steps:
-                if step.id == e.data.get("step_id"):
-                    step.state, step.owner = "sent", e.data.get("to") or step.owner
-            case.escalate_at = _ts(e.data.get("escalate_at"))
-        elif e.type == "accepted":
-            person = e.data.get("person")
-            case.owner = Owner(team=e.data.get("team") or case.owner.team, person=person)
-            for step in case.steps:
-                if step.state != "done" and (
-                    step.id == e.data.get("step_id") or step.owner == person
-                ):
-                    step.state, step.owner = "accepted", person or step.owner
-            case.escalate_at = None
-        elif e.type == "step_done":
-            for step in case.steps:
-                if step.id in e.data.get("step_ids", []):
-                    step.state = "done"
-        elif e.type == "escalated":
-            case.owner = Owner(team=e.data["team"], person=e.data.get("person"))
-            case.escalate_at = None
-        elif e.type == "split":
-            case.child_ids = [*case.child_ids, *e.data.get("child_ids", [])]
-        elif e.type == "closed":
-            case.status = e.data.get("close_as", "closed")
+        apply_event(case, e)
     case.next_step = next((s.text for s in case.steps if s.state != "done"), None)
     return case
+
+
+def apply_event(case: Case, e: CaseEvent) -> None:
+    """Fold one event into a case in place; the caller refreshes next_step."""
+    if e.type == "assigned":
+        case.owner = Owner(team=e.data["team"], person=e.data.get("person"))
+    elif e.type == "prioritised":
+        case.priority = e.data["priority"]
+        due = e.data.get("due_at")
+        case.due_at = datetime.fromisoformat(due) if due else None
+    elif e.type == "evidence_added":
+        known = {(x.source_file, x.source_id, x.label) for x in case.evidence}
+        for raw in e.data.get("evidence", []):
+            item = Evidence(**raw)
+            if (item.source_file, item.source_id, item.label) not in known:
+                case.evidence.append(item)
+    elif e.type == "dispatched":
+        for step in case.steps:
+            if step.id == e.data.get("step_id"):
+                step.state, step.owner = "sent", e.data.get("to") or step.owner
+        case.escalate_at = _ts(e.data.get("escalate_at"))
+    elif e.type == "accepted":
+        person = e.data.get("person")
+        case.owner = Owner(team=e.data.get("team") or case.owner.team, person=person)
+        for step in case.steps:
+            if step.state != "done" and (step.id == e.data.get("step_id") or step.owner == person):
+                step.state, step.owner = "accepted", person or step.owner
+        case.escalate_at = None
+    elif e.type == "step_done":
+        for step in case.steps:
+            if step.id in e.data.get("step_ids", []):
+                step.state = "done"
+    elif e.type == "escalated":
+        case.owner = Owner(team=e.data.get("team") or case.owner.team, person=e.data.get("person"))
+        case.escalate_at = None
+    elif e.type == "split":
+        case.child_ids = [*case.child_ids, *e.data.get("child_ids", [])]
+    elif e.type == "closed":
+        case.status = e.data.get("close_as", "closed")
 
 
 def cases_at(store: Store, t: datetime) -> list[Case]:

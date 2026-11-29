@@ -4,7 +4,7 @@ import itertools
 import re
 from datetime import datetime
 from functools import cache
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from pydantic import BaseModel, Field
 
@@ -12,6 +12,9 @@ from app import fixtures
 from app.agent.kb_store import KBStore, latest_approved
 from app.contracts import Case, CaseEvent, CaseEventType, Event
 from app.contracts.common import BERLIN
+
+if TYPE_CHECKING:
+    from app.engine.fixture_state import FixtureState
 
 MASK = "••••"
 
@@ -93,7 +96,9 @@ class FixtureContextProvider:
         kb_store: KBStore | None = None,
         sources: dict[str, dict[str, dict[str, Any]]] | None = None,
         cases: list[Case] | None = None,
+        state: "FixtureState | None" = None,
     ) -> None:
+        self._state = state
         self._kb_store = kb_store
         self._sources = sources
         self._cases = cases
@@ -106,7 +111,7 @@ class FixtureContextProvider:
 
     async def load(self, reservation_id: str) -> AgentContext:
         src = self._sources if self._sources is not None else fixtures.sources()
-        all_cases = self._cases if self._cases is not None else fixtures.cases()
+        all_cases = self._all_cases()
         rsv = src.get("reservations.json", {}).get(reservation_id, {})
         guest = rsv.get("guest", {})
         unit_id = rsv.get("unitResourceId")
@@ -151,6 +156,11 @@ class FixtureContextProvider:
             city=city,
         )
 
+    def _all_cases(self) -> list[Case]:
+        if self._cases is not None:
+            return self._cases
+        return self._state.cases() if self._state is not None else fixtures.cases()
+
     def _store(self) -> KBStore:
         if self._kb_store is None:
             from app.agent.learn import get_kb_store  # learn imports the Gemini client
@@ -170,6 +180,8 @@ class FixtureContextProvider:
             actor=actor,
         )
         self.case_events.append(event)
+        if self._state is not None:
+            self._state.record(event)
         return event
 
     async def log_event(self, event: Event) -> None:
@@ -244,4 +256,6 @@ def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
 @cache
 def get_context_provider() -> ContextProvider:
     """FastAPI dependency; the swap point for a ClickHouse-backed provider."""
-    return FixtureContextProvider()
+    from app.engine.fixture_state import get_fixture_state
+
+    return FixtureContextProvider(state=get_fixture_state())

@@ -8,17 +8,6 @@ type Status = "idle" | "connecting" | "live" | "ended" | "error";
 type Turn = { from: "guest" | "agent"; text: string };
 
 // 16 kHz mono PCM16 in 80 ms frames (1280 samples), the format Gradium STT expects.
-const WORKLET = `
-class Pcm16 extends AudioWorkletProcessor {
-  constructor() { super(); this.buf = []; }
-  process(inputs) {
-    const ch = inputs[0][0];
-    if (ch) for (const s of ch) this.buf.push(Math.max(-1, Math.min(1, s)) * 0x7fff);
-    while (this.buf.length >= 1280) this.port.postMessage(Int16Array.from(this.buf.splice(0, 1280)).buffer);
-    return true;
-  }
-}
-registerProcessor("pcm16", Pcm16);`;
 
 export function VoiceCall({ reservationId, guestToken }: { reservationId: string; guestToken: string }) {
   const [status, setStatus] = useState<Status>("idle");
@@ -96,7 +85,7 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
   async function startMic(socket: WebSocket) {
     const ctx = new AudioContext({ sampleRate: 16000 });
     mic.current = ctx;
-    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
+    await ctx.audioWorklet.addModule("/pcm16-worklet.js");
     const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     stream.current = media;
     const node = new AudioWorkletNode(ctx, "pcm16");
@@ -131,8 +120,9 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
         try {
           setStatus("live");
           await startMic(socket);
-        } catch {
-          setError("Allow the microphone to talk to us.");
+        } catch (err) {
+          const denied = err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "SecurityError");
+          setError(denied ? "Allow the microphone to talk to us." : "Voice could not start in this browser. Please write to us instead.");
           setStatus("error");
           socket.close();
         }
