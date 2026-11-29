@@ -39,8 +39,11 @@ While `USE_FIXTURES=true` (local default) routes serve data from `api/app/fixtur
 | GET | `/briefs/night` | creative | `NightBrief` | spoken night handover brief |
 | GET | `/metrics/truth` | creative | `TruthMeter` | bot answers vs data |
 | GET | `/ops/metrics` | E12 | `OpsMetrics` | case flow numbers and a read-only ClickHouse panel |
-| POST | `/webhooks/vonage/inbound` | A4 | `WebhookAck` | WhatsApp replies ("1", "2", voice notes) |
+| POST | `/webhooks/vonage/inbound` | A4 | `WebhookAck` | WhatsApp replies ("1", "2", voice notes) from a number with a pending task; any other sender gets a handover case "Unknown sender via WhatsApp", no reply |
+| POST | `/channels/inbound` | A4 | `ChannelReply` | guest message from a platform relay, HMAC-signed (`X-Ticketanic-Signature: sha256=<hex>` over the raw body, key `CHANNEL_WEBHOOK_SECRET`; unsigned or no secret: `401`) |
 | POST | `/webhooks/vonage/status` | A4 | `WebhookAck` | delivery status |
+
+`/channels/inbound` body: `{channel, external_thread_id, reservation_id?, guest_name?, text, sent_at?}`. `reservation_id` is our id or the platform booking reference (`channelReservationId` / `externalId` in the data pack, same platform); a thread seen before needs no reference. A match runs the guest agent (same guardrails and resolve-or-handover) and returns `{reply_text, handover, case_id}` for the relay to post back; no match opens one "Unknown sender" case and returns a generic request for the booking reference. The case shows the channel ("Airbnb", "Booking.com") on each guest message. Airbnb/Booking connect via their messaging APIs or a relay (e.g. channel manager) to this endpoint — not connected in the demo.
 
 WebSocket message schemas (`LiveClientMessage`, `LiveServerMessage`, `LiveTip`) are published under `components.schemas` in the OpenAPI document so the web types include them.
 

@@ -3,8 +3,10 @@
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Body, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Request, status
 
+from app.agent import guest_channels
+from app.agent.context import ContextProvider, get_context_provider
 from app.contracts import WebhookAck
 from app.integrations import vonage
 
@@ -31,13 +33,29 @@ async def _voice_note(msg: vonage.InboundMessage) -> None:
         log.exception("voice note failed uuid=%s", msg.message_uuid)
 
 
+async def _unknown_sender(provider: ContextProvider, msg: vonage.InboundMessage) -> None:
+    """No guest replies over WhatsApp: a human gets a case with the text (never echoed back)."""
+    number = vonage.normalise_number(msg.from_)
+    text = msg.text if msg.message_type == "text" and msg.text else f"({msg.message_type} message)"
+    try:
+        await guest_channels.open_unknown_case(provider, "whatsapp", number, text)
+    except Exception:
+        log.exception("unknown sender case failed uuid=%s", msg.message_uuid)
+
+
 @router.post("/inbound", response_model=WebhookAck)
 async def vonage_inbound(
-    body: Annotated[dict[str, Any], Body()], request: Request, background: BackgroundTasks
+    body: Annotated[dict[str, Any], Body()],
+    request: Request,
+    background: BackgroundTasks,
+    provider: Annotated[ContextProvider, Depends(get_context_provider)],
 ):
     await _verified(request)
     msg = vonage.InboundMessage.parse(body)
-    if msg.message_type == "text":
+    # A pending field task wins: a staff reply is never read as a guest message.
+    if vonage.normalise_number(msg.from_) not in vonage.LAST_TASK:
+        await _unknown_sender(provider, msg)
+    elif msg.message_type == "text":
         vonage.text_reply_event(msg)
     elif msg.message_type == "audio":
         # Download + STT is slow; Vonage retries if we do not answer quickly.

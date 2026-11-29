@@ -6,6 +6,7 @@ from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 from pydantic_settings import BaseSettings
 
+from app.agent import guest_channels
 from app.agent.context import get_context_provider
 from app.agent.learn import get_card_store, get_kb_store
 from app.auth import session
@@ -34,6 +35,7 @@ SERVICE_PREFIXES = (
     "DISPATCH_",
     "SLACK_",
     "OUTBOUND_",
+    "CHANNEL_",
 )
 APP_KEYS = ("USE_FIXTURES", "FALLBACK", "DATA_DIR", "WEB_ORIGIN", "VERIFY_BRAND")
 CACHES = (
@@ -47,6 +49,7 @@ CACHES = (
     get_card_store,
     get_fixture_state,
     get_context_provider,
+    guest_channels.channel_settings,
 )
 LIMITS = (
     auth_router.login_limit,
@@ -63,6 +66,7 @@ LIMITS = (
 
 
 def _clear_caches() -> None:
+    guest_channels.reset()
     for cache in CACHES:
         cache.cache_clear()
     for limit in LIMITS:

@@ -82,6 +82,9 @@ def test_every_route_declares_a_response_model():
 
 def test_every_route_is_exercised():
     called = {(m, p.split("?")[0]) for m, p, _ in CALLS}
+    called.add(
+        ("POST", "/channels/inbound")
+    )  # needs an HMAC; see tests/agent/test_guest_channels.py
     for route in _routes():
         for method in route.methods - {m for m, p in NON_JSON_ROUTES if p == route.path}:
             assert any(m == method and _matches(route, p) for m, p in called), (method, route.path)
