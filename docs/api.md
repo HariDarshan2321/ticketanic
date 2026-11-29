@@ -2,9 +2,9 @@
 
 Run `make dev` and open **http://localhost:8000/docs** for the live OpenAPI UI. The schema is also committed at [`docs/openapi.json`](openapi.json) (regenerate with `make openapi`; a test fails if it drifts). Request/response models: [`api/app/contracts/api.py`](../api/app/contracts/api.py).
 
-**Auth:** every route except `/health`, `/chat/*`, `/auth/login|verify|logout`, `/webhooks/vonage/*` (signed) and guest `/live` needs the staff session cookie, else `401`. See [security.md](security.md).
+**Auth:** every route except `/health`, `/chat/*`, `/auth/login|verify|logout`, `/webhooks/vonage/*` (signed), `/g/{token}/*` (signed link) and guest `/live` needs the staff session cookie, else `401`. See [security.md](security.md).
 
-While `USE_FIXTURES=true` every route serves data from `api/app/fixtures/` (copied from the Arbio pack, codes masked). With `USE_FIXTURES=false` a route that is not implemented yet answers `501`.
+While `USE_FIXTURES=true` (local default) routes serve data from `api/app/fixtures/` (copied from the Arbio pack, codes masked). The deployed API runs `USE_FIXTURES=false`.
 
 | Method | Path | Area | Response | Purpose |
 |---|---|---|---|---|
@@ -31,6 +31,14 @@ While `USE_FIXTURES=true` every route serves data from `api/app/fixtures/` (copi
 | WS | `/live/{reservation_id}` | A7/A8 | `LiveServerMessage` | transcript in (`LiveClientMessage`), Auto replies / Assist `LiveTip`s out |
 | POST | `/ops/assistant` | ops | `OpsTurnResponse` | staff text turn with the ops assistant: reply, tool calls, pending write |
 | WS | `/ops/assistant/live?ticket=&conversation_id=` | ops | `OpsLiveServerMessage` | same assistant by voice: PCM frames as `/live` in, `turn` + Gradium `audio` out; `OpsLiveClientMessage` `text`/`confirm`/`cancel` |
+| POST | `/guest-links/{reservation_id}` | guest | `GuestLink` | staff: mint a signed guest link |
+| GET | `/g/{token}` | guest | `GuestStay` | guest stay view |
+| POST | `/g/{token}/report` | guest | `GuestReportResponse` | guest problem report, optional photo (multipart) |
+| GET | `/g/{token}/cases/{case_id}` | guest | `GuestCaseStatus` | status of a case from the report |
+| GET | `/guest-photos/{photo_id}` | guest | image | staff: photo from a report |
+| GET | `/briefs/night` | creative | `NightBrief` | spoken night handover brief |
+| GET | `/metrics/truth` | creative | `TruthMeter` | bot answers vs data |
+| GET | `/ops/metrics` | E12 | `OpsMetrics` | case flow numbers and a read-only ClickHouse panel |
 | POST | `/webhooks/vonage/inbound` | A4 | `WebhookAck` | WhatsApp replies ("1", "2", voice notes) |
 | POST | `/webhooks/vonage/status` | A4 | `WebhookAck` | delivery status |
 
