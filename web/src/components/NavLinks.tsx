@@ -7,6 +7,7 @@ const NAV = [
   { href: "/radar", label: "Radar", match: ["/radar", "/cases"] },
   { href: "/replay", label: "Replay", match: ["/replay"] },
   { href: "/knowledge", label: "Knowledge", match: ["/knowledge"] },
+  { href: "/ops/metrics", label: "Metrics", match: ["/ops/metrics"] },
   { href: "/live", label: "Live call", match: ["/live"] },
 ];
 
