@@ -8,7 +8,7 @@ import time
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
 from app.agent.ops import OpsAssistant, conversation, get_ops_assistant
@@ -53,8 +53,7 @@ async def memory_list(user: Staff):
 @router.post("/memory/{item_id}/forget", response_model=MemoryList)
 async def memory_forget(item_id: int, user: Staff):
     store = get_memory_store()
-    if not store.forget(user.name, item_id):
-        raise HTTPException(status_code=404, detail="No such memory.")
+    store.forget(user.name, item_id)
     return MemoryList(items=store.list(user.name))
 
 

@@ -156,10 +156,11 @@ def test_memory_endpoints_and_forget(client):
     other = store.add("someone else", "note", "private", None)
     listed = client.get("/ops/memory").json()["items"]
     assert [i["id"] for i in listed] == [item.id]
-    assert client.post(f"/ops/memory/{other.id}/forget").status_code == 404
+    assert client.post(f"/ops/memory/{other.id}/forget").status_code == 200
+    assert [i.id for i in store.list("someone else")] == [other.id]
     done = client.post(f"/ops/memory/{item.id}/forget")
     assert done.status_code == 200 and done.json()["items"] == []
-    assert client.post(f"/ops/memory/{item.id}/forget").status_code == 404
+    assert client.post(f"/ops/memory/{item.id}/forget").json()["items"] == []
 
 
 def test_forget_hides_item_in_store():
