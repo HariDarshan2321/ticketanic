@@ -340,7 +340,6 @@ class GuestAgent:
         lang = self.language or self._spoken_language or ctx.language
         return lang if lang in HANDOVER_LINE else "en"
 
-    # Tools the agent (and later Gemini function calling) may use.
     async def get_case(self, case_id: str) -> Case | None:
         return (await self.context()).case(case_id)
 

@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui";
 import { browserApi, type LiveClientMessage, type LiveServerMessage, type LiveTip, liveSocketUrl } from "@/lib/api";
 
-// TODO(W8): transcript comes from Gradium STT, not a text box; tips update while the guest talks.
 export function StaffConsole({ reservationId }: { reservationId: string }) {
   const socket = useRef<WebSocket | null>(null);
   const [mode, setMode] = useState<"auto" | "assist">("assist");

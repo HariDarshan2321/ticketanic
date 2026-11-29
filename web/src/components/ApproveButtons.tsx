@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { browserApi } from "@/lib/api";
 
-// TODO(W6): Edit opens an editor.
 export function ApproveButtons({ kind, id }: { kind: "kb" | "card"; id: string }) {
   const [result, setResult] = useState<string | null>(null);
 
