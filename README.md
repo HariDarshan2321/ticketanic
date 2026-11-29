@@ -19,7 +19,7 @@ Status: **Live** = in `main` and on the public demo (real mode). **Built** = in 
 
 | Part | What it does | Status |
 |---|---|---|
-| Iceberg Radar | Open cases at time T: above water (a guest wrote) and below water (predicted). On the data pack at 10:00 it shows 13 above and 5 below. | Live |
+| Iceberg Radar | Open cases at time T: above water (a guest wrote) and below water (predicted). On the data pack at 10:00 it shows 13 above and 6 below. | Live |
 | Case engine | Rules as SQL at time T: R1 lock battery vs arrival, R2 two sources disagree, R3 ops email changes a fact, R4 bot claim vs data, R5 double booking (two paid stays overlap on one flat), R8 repeat fault, E9 unread chat. Hits become cases with owner, priority, deadline, evidence. Re-plan splits a delayed case. Every change is a `case_events` row. | Live (R1–R5, R8, E9, split); R6–R7 Planned |
 | Dispatch and escalation | `POST /cases/{id}/dispatch` sends a WhatsApp task; reply "1" accepts, a voice note marks steps done; the escalation timer moves a case to the card's team. | Live; fixture mode keeps case state in memory |
 | Live input | `POST /input`: staff add a guest message, device value, booking or note; the engine re-plans. | Built |
