@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { browserApi } from "@/lib/api";
+import { dispatchedTo } from "@/lib/caseView";
 import { ownerName } from "@/lib/owner";
 
 const POLL_MS = 3000;
 const POLL_FOR_MS = 2 * 60 * 1000;
 
-export function CaseActions({ caseId }: { caseId: string }) {
+export function CaseActions({ caseId, finished = false }: { caseId: string; finished?: boolean }) {
   const router = useRouter();
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,7 +41,7 @@ export function CaseActions({ caseId }: { caseId: string }) {
     const { data, error } = await browserApi.POST("/cases/{case_id}/dispatch", { ...path, body: {} });
     if (!data) return String(error);
     setPendingUntil(Date.now() + POLL_FOR_MS);
-    return `Sent to ${ownerName(data.case.owner)}${data.mocked ? " (mock)" : ""}. Waiting for the reply…`;
+    return `Sent to ${dispatchedTo(data.case.history, data.case.owner)}${data.mocked ? " (mock)" : ""}. Waiting for the reply…`;
   }
   async function escalate() {
     const { data } = await browserApi.POST("/cases/{case_id}/escalate", { ...path, body: { reason: "does not answer" } });
@@ -52,6 +53,7 @@ export function CaseActions({ caseId }: { caseId: string }) {
     return data ? `Closed as ${data.status}` : "Close failed";
   }
 
+  if (finished) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button onClick={() => run(dispatch)} disabled={busy} className="btn btn-primary">

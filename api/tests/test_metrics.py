@@ -125,3 +125,14 @@ def test_real_mode_against_loaded_pack(client, loaded_store, no_fixtures, monkey
     assert counts["events"] == admin.command("SELECT count() FROM events") > 0
     assert counts["facts"] == admin.command("SELECT count() FROM facts")
     assert all(q["elapsed_ms"] is not None and q["rows"] > 0 for q in panel["queries"])
+
+
+def test_same_day_pct_counts_prevented_in_denominator():
+    from app.routers.metrics import CaseTimes, summarise
+
+    at = datetime.fromisoformat("2026-11-28T12:00:00+00:00")
+    prevented = CaseTimes(None, at, None, None, None, "prevented")
+    closed = CaseTimes(None, at, None, at, None, "closed")
+    flow = summarise([prevented, closed], at)
+    assert (flow.closed, flow.prevented, flow.fixed_same_day) == (1, 1, 1)
+    assert flow.fixed_same_day_pct == 50.0
