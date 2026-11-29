@@ -125,6 +125,7 @@ async def guest_report(
         photo_ids = (photo_store.put(kind, cleaned).photo_id,)
     agent = GuestAgent(claim.reservation_id, provider, channel="chat")
     reason = "guest reports danger" if danger else "guest report form"
+    await agent.log_report(ctx, text)
     case_id = await agent.open_guest_case(ctx, text, reason, danger=danger, photo_ids=photo_ids)
     case = fold(await provider.case_history(case_id))
     if case is None:
