@@ -48,6 +48,8 @@ class SpyLLM(ScriptedOpsLLM):
 def fresh(monkeypatch):
     ops_tools.reset_fixture_state()
     ops.reset_conversations()
+    # Pin to the bundled fixtures: a real data pack on disk must not change these results.
+    monkeypatch.setattr(ops_names, "_pack", lambda: {})
     real = ops_names.records
 
     def records():
