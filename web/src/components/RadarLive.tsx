@@ -7,7 +7,10 @@ import { browserApi, type CaseSummary, type Schemas } from "@/lib/api";
 import { filterCases, filterLabel, filtersFromParams, hasFilters } from "@/lib/assistant";
 import { berlinTime } from "@/lib/format";
 
+import { applyView, SOON_MS, viewFromParams } from "@/lib/radarView";
+
 import { CaseCard } from "./CaseCard";
+import { RadarFilterBar } from "./RadarFilterBar";
 import { EmptyState, SectionTitle } from "./ui";
 
 type Radar = Schemas["RadarResponse"];
@@ -38,26 +41,38 @@ export function RadarLive({ initial }: { initial: Radar }) {
 
   // Radar time is replay time; advance it by wall time between polls so countdowns tick.
   const now = Date.parse(radar.t) + Math.max(0, wall - fetchedAt);
-  const above = filters.lane === "below" ? [] : filterCases(radar.above, filters, now);
-  const below = filters.lane === "above" ? [] : filterCases(radar.below, filters, now);
+  const view = viewFromParams(new URLSearchParams(params.toString()));
+  const all = [...radar.above, ...radar.below];
+  const cities = [...new Set(all.flatMap((c) => (c.city ? [c.city] : [])))].sort();
+  const dueMs = (c: CaseSummary) => (c.due_at ? Date.parse(c.due_at) : Infinity);
+  const counts = {
+    overdue: all.filter((c) => dueMs(c) < now).length,
+    soon: all.filter((c) => dueMs(c) - now < SOON_MS).length,
+    unassigned: all.filter((c) => !c.owner.person).length,
+  };
+  const pick = (list: CaseSummary[]) => applyView(filterCases(list, filters, now), view, now);
+  const above = filters.lane === "below" ? [] : pick(radar.above);
+  const below = filters.lane === "above" ? [] : pick(radar.below);
+  const filtered = params.size > 0;
 
   return (
     <>
       <p className="mb-6 font-mono text-xs text-muted">Radar time {berlinTime(new Date(now).toISOString())} · updates every 4 s{hasFilters(filters) && ` · Filter: ${filterLabel(filters)}`}</p>
+      <RadarFilterBar cities={cities} counts={counts} />
       <div className="grid gap-8 md:grid-cols-2">
-        <Lane title="Above water" hint="A guest wrote" empty="No guest is waiting for an answer." cases={above} now={now} />
-        <Lane title="Below water" hint="No guest has written yet" empty="Nothing found in the data right now." cases={below} now={now} />
+        <Lane title="Above water" hint="A guest wrote" empty="No guest is waiting for an answer." cases={above} now={now} filtered={filtered} />
+        <Lane title="Below water" hint="No guest has written yet" empty="Nothing found in the data right now." cases={below} now={now} filtered={filtered} />
       </div>
     </>
   );
 }
 
-function Lane({ title, hint, empty, cases, now }: { title: string; hint: string; empty: string; cases: CaseSummary[]; now: number }) {
+function Lane({ title, hint, empty, cases, now, filtered }: { title: string; hint: string; empty: string; cases: CaseSummary[]; now: number; filtered: boolean }) {
   return (
     <section aria-label={title}>
       <SectionTitle title={title} count={cases.length} hint={hint} />
       {cases.length === 0 ? (
-        <EmptyState title="All clear">{empty}</EmptyState>
+        <EmptyState title={filtered ? "No case matches" : "All clear"}>{filtered ? "Clear a filter to see more." : empty}</EmptyState>
       ) : (
         <ul className="space-y-3">
           {cases.map((item) => (
