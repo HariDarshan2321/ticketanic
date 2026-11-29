@@ -54,6 +54,16 @@ class JsonLogFormatter(logging.Formatter):
         return json.dumps(entry, ensure_ascii=False)
 
 
+class _DropQuery(logging.Filter):
+    """Access logs keep the path only; webhook URLs carry a token in the query."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            record.args = (*args[:2], args[2].split("?", 1)[0], *args[3:])
+        return True
+
+
 def configure_logging() -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(JsonLogFormatter())
@@ -62,6 +72,7 @@ def configure_logging() -> None:
     root.setLevel(logging.INFO)
     # Request URLs can carry tickets; httpx logs every outbound URL at INFO.
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("uvicorn.access").addFilter(_DropQuery())
 
 
 configure_logging()
