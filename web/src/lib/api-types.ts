@@ -1760,7 +1760,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "transcript" | "transcript_partial" | "agent_text" | "agent_audio" | "agent_reply" | "tip" | "handover" | "mode" | "error";
+            type: "transcript" | "transcript_partial" | "agent_text" | "agent_audio" | "agent_reply" | "tip" | "handover" | "call_end" | "mode" | "error";
             /**
              * Text
              * @default null
@@ -1790,6 +1790,12 @@ export interface components {
              * @default null
              */
             latency_ms?: number | null;
+            /**
+             * Callback By
+             * @description HH:MM Berlin time staff call back (call_end after a handover)
+             * @default null
+             */
+            callback_by?: string | null;
         };
         /**
          * LiveTip
