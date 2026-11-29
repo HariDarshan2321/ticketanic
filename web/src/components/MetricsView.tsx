@@ -48,6 +48,14 @@ export function MetricsView({ metrics }: { metrics: OpsMetrics }) {
           <Tile label="Guest told" value={cases.guest_told} />
           <Tile label="Signal to owner" value={minutes(cases.median_minutes_to_owner)} />
           <Tile label="Signal to fixed" value={minutes(cases.median_minutes_to_fixed)} />
+          <Tile
+            label="Fixed same day"
+            value={
+              cases.fixed_same_day_pct === null
+                ? "–"
+                : `${cases.fixed_same_day} (${cases.fixed_same_day_pct}%)`
+            }
+          />
         </div>
         <p className="mt-2 font-mono text-xs text-muted">Medians, in replay time.</p>
         {cases.by_card.length > 0 && (
