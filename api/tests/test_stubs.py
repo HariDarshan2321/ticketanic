@@ -48,6 +48,8 @@ CALLS = [
     ),
     ("POST", "/chat/rsv-3eeb36b503f1", {"text": "Any news?"}),
     ("GET", "/voice/token", None),
+    ("GET", "/briefs/night?at=22:00", None),
+    ("GET", "/metrics/truth", None),
     ("POST", f"/guest-links/{ANNA}", None),
     ("GET", f"/g/{GUEST}", None),
     ("GET", f"/g/{GUEST}/cases/c-3b9f04e1d2a7", None),

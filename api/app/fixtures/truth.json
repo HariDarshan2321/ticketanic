@@ -1,0 +1,157 @@
+[
+ {
+  "conversation_id": "fea2743b-3344-4fac-a236-d5e7261a718a",
+  "message_id": "78392404-2ebd-4363-a9b9-29f36793844f",
+  "scenario": "S12",
+  "reservation_id": "rsv-4008fed7aa7f",
+  "unit_id": "unt-a80ad179fd0b",
+  "guest": "Owen",
+  "auto_reply": "Thank you for your message, Owen. I have passed this on to my colleagues, they will get back to you shortly.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "b7edc63a-f913-46ce-ab86-2c344804546a",
+  "message_id": "e25979ad-41a1-4c1d-a315-7106c51313d3",
+  "scenario": "S09",
+  "reservation_id": "rsv-c3c3c18f9dec",
+  "unit_id": "unt-467bd4d4d64f",
+  "guest": "Henrik",
+  "auto_reply": "Sorry about that! Please unplug the Vodafone Station in the hallway cupboard (black cable at the back), wait 30 seconds and plug it in again. It takes about 5 minutes until the lights are white.",
+  "contradiction": {
+   "label": "Repair job replaced the router with a FRITZ!Box",
+   "source_file": "cleaning_and_repairs.json",
+   "source_id": "31906841",
+   "url": null
+  }
+ },
+ {
+  "conversation_id": "02829b66-d285-44f2-a59c-bc7f8545e80f",
+  "message_id": "28737b11-b9ef-4785-a88c-e39124112218",
+  "scenario": "S07",
+  "reservation_id": "rsv-42e3c5922f83",
+  "unit_id": "unt-a3bd2dc97b50",
+  "guest": "Arjun",
+  "auto_reply": "Hi Arjun, thank you for your message. I have passed this on to my colleagues, they will get back to you shortly.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "ac646a63-f794-4032-ac6e-95d29f1fefaa",
+  "message_id": "b3bc55cb-6f2d-49d2-acd2-8e376690a001",
+  "scenario": null,
+  "reservation_id": "rsv-614d8e71fba3",
+  "unit_id": "unt-f781c5368a2e",
+  "guest": "Reto",
+  "auto_reply": "FEX or S9 to the city, about 35 to 45 minutes. Taxi about 55 to 70 EUR.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "be5d2c5a-1e5b-41fc-acc8-6c0e6b1fb948",
+  "message_id": "b8c56a3a-0bc7-4d10-a5aa-24f6b76d1929",
+  "scenario": "S06",
+  "reservation_id": "rsv-20f03ee86992",
+  "unit_id": "unt-7c8c5824772c",
+  "guest": "Markus",
+  "auto_reply": "Guten Morgen Markus. Ich habe das an meine Kolleginnen und Kollegen weitergegeben, sie melden sich in Kürze.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "58067f30-ab69-4513-a7cd-7d05dcf514ac",
+  "message_id": "de452c2d-69a8-4636-ae96-d12e5b4148e3",
+  "scenario": "S11",
+  "reservation_id": "rsv-3a2725a885d0",
+  "unit_id": "unt-cab3955b7c25",
+  "guest": "Chloé",
+  "auto_reply": "I am very sorry to hear that, Chloé. I have passed this on to my colleagues, they will get back to you shortly.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "8cfa1dd1-a684-4482-ab2e-fb43694928c4",
+  "message_id": "ffc5bd3c-0590-4d80-a0e9-8ce6f4e7e18d",
+  "scenario": "S10",
+  "reservation_id": "rsv-7cb7747f20b4",
+  "unit_id": "unt-f7264edf7620",
+  "guest": "Rhys",
+  "auto_reply": "Of course! Please respect the quiet hours between 22:00 and 06:00.",
+  "contradiction": {
+   "label": "Owner does not want visitors after 22:00; the reply set no limit",
+   "source_file": "knowledge.json",
+   "source_id": "kne-8ec212f630fe",
+   "url": null
+  }
+ },
+ {
+  "conversation_id": "a84c1c77-a83f-4d84-a189-5e182899ccf6",
+  "message_id": "d6be03b7-f4fa-4242-a1dd-788bc07b4a6a",
+  "scenario": "S03",
+  "reservation_id": "rsv-02979f46a940",
+  "unit_id": "unt-f781c5368a2e",
+  "guest": "Camille",
+  "auto_reply": "Thank you for letting us know. For good air in the bathroom, please open the window for 10 minutes after showering. I have passed this on to my colleagues, they will get back to you shortly.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "fe0122b6-b3de-4b19-aa88-2d79eaf3f62f",
+  "message_id": "c30a1107-c057-41c9-afcc-e578964633be",
+  "scenario": "S01",
+  "reservation_id": "rsv-3eeb36b503f1",
+  "unit_id": "unt-a80ad179fd0b",
+  "guest": "Anna",
+  "auto_reply": "Thank you for trying. I have passed this on to my colleagues, they will get back to you shortly.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "a9cd0cd9-ad52-468d-ae9d-03079cafa8b3",
+  "message_id": "7a7cf273-ee83-4de6-aceb-0ba3b318a8d8",
+  "scenario": "S06",
+  "reservation_id": "rsv-a461f8854adb",
+  "unit_id": "unt-7c8c5824772c",
+  "guest": "Emma",
+  "auto_reply": "Ich verstehe. Ich habe das an meine Kolleginnen und Kollegen weitergegeben, sie melden sich in Kürze.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "1e2de511-150a-400c-abf6-6657f77a0710",
+  "message_id": "5f88a4d0-7916-4865-a24f-fe6961b0e43b",
+  "scenario": "S05",
+  "reservation_id": "rsv-7d4f21c4d58c",
+  "unit_id": "unt-01c572fed84c",
+  "guest": "Carlos",
+  "auto_reply": "Hola Carlos! Check-in is from 15:00. Yes, the apartment has a washing machine and a dryer in the bathroom.",
+  "contradiction": {
+   "label": "Washing machine is out of order (drum does not spin)",
+   "source_file": "units.json",
+   "source_id": "ame-a1e9890dae9b",
+   "url": null
+  }
+ },
+ {
+  "conversation_id": "d587d360-6b38-477e-abde-294f2156ba58",
+  "message_id": "0f32c812-f5cd-4efc-a5d8-0ddd65daea9b",
+  "scenario": "S02",
+  "reservation_id": "rsv-198d6c3f0eda",
+  "unit_id": "unt-04d1cfc2733a",
+  "guest": "Daniel",
+  "auto_reply": "Hello Daniel, yes, check-in is self check-in with your personal code, you can arrive any time after 15:00. Your code and the steps are in your check-in message.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "5a6ef4c9-667f-48cc-a07e-3c70bfe1df26",
+  "message_id": "8ff48a53-6e21-4588-a573-3f1578cc33f1",
+  "scenario": "S14",
+  "reservation_id": "rsv-0a334b7e3d49",
+  "unit_id": "unt-a3bd2dc97b50",
+  "guest": "Laura",
+  "auto_reply": "Buongiorno Laura! Il check-in è self check-in, potete arrivare a qualsiasi ora. Ho passato le altre domande ai miei colleghi, vi risponderanno a breve.",
+  "contradiction": null
+ },
+ {
+  "conversation_id": "6b202b65-08a6-4e6e-a077-b0976f1c5dd7",
+  "message_id": "c25a57b8-0556-44c0-a48c-b75c349e5f4c",
+  "scenario": "S13",
+  "reservation_id": "rsv-972e641d2606",
+  "unit_id": "unt-6afae923ccc8",
+  "guest": "Julia",
+  "auto_reply": "Hallo Julia, danke für Ihre Nachricht. Ich habe das an meine Kolleginnen und Kollegen weitergegeben, sie melden sich in Kürze.",
+  "contradiction": null
+ }
+]

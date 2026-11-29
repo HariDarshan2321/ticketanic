@@ -1669,6 +1669,122 @@
         }
       }
     },
+    "/briefs/night": {
+      "get": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Night Brief",
+        "operationId": "night_brief_briefs_night_get",
+        "parameters": [
+          {
+            "name": "at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "HH:MM on the demo day or ISO time.",
+              "title": "At"
+            },
+            "description": "HH:MM on the demo day or ISO time."
+          },
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NightBrief"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics/truth": {
+      "get": {
+        "tags": [
+          "engine"
+        ],
+        "summary": "Truth Meter",
+        "operationId": "truth_meter_metrics_truth_get",
+        "parameters": [
+          {
+            "name": "ticketanic_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ticketanic Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TruthMeter"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -3447,6 +3563,49 @@
         ],
         "title": "Message"
       },
+      "NightBrief": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "Spoken brief; never contains door or keybox codes."
+          },
+          "sentences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "dropped": {
+            "type": "integer",
+            "title": "Dropped",
+            "description": "Sentences the guard removed."
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at",
+          "text",
+          "sentences",
+          "dropped",
+          "evidence"
+        ],
+        "title": "NightBrief"
+      },
       "OpsMetrics": {
         "properties": {
           "cases": {
@@ -3959,6 +4118,148 @@
           "text"
         ],
         "title": "Step"
+      },
+      "TruthChat": {
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "title": "Conversation Id"
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario"
+          },
+          "guest": {
+            "type": "string",
+            "title": "Guest"
+          },
+          "auto_reply": {
+            "type": "string",
+            "title": "Auto Reply"
+          },
+          "arbio_wrong": {
+            "type": "boolean",
+            "title": "Arbio Wrong"
+          },
+          "contradiction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eval_cases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Eval Cases"
+          },
+          "ticketanic_wrong": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticketanic Wrong",
+            "description": "null when no recorded eval covers this chat."
+          },
+          "kb_fix_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kb Fix Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "conversation_id",
+          "scenario",
+          "guest",
+          "auto_reply",
+          "arbio_wrong",
+          "contradiction",
+          "eval_cases",
+          "ticketanic_wrong",
+          "kb_fix_id"
+        ],
+        "title": "TruthChat"
+      },
+      "TruthMeter": {
+        "properties": {
+          "chats": {
+            "type": "integer",
+            "title": "Chats"
+          },
+          "arbio_wrong": {
+            "type": "integer",
+            "title": "Arbio Wrong"
+          },
+          "ticketanic_graded": {
+            "type": "integer",
+            "title": "Ticketanic Graded"
+          },
+          "ticketanic_wrong": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticketanic Wrong"
+          },
+          "flipped_after_kb_fix": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flipped After Kb Fix",
+            "description": "null when no linked KB fix is approved."
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TruthChat"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "chats",
+          "arbio_wrong",
+          "ticketanic_graded",
+          "ticketanic_wrong",
+          "flipped_after_kb_fix",
+          "rows"
+        ],
+        "title": "TruthMeter"
       },
       "ValidationError": {
         "properties": {

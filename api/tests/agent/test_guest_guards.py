@@ -33,6 +33,11 @@ def test_pending_step_said_as_arranging_passes():
     assert check_sentence(sentence, _anna()).flags == ()
 
 
+def test_negated_claim_of_an_open_step_passes():
+    sentence = "The second electric heater for the bedroom is not brought yet."
+    assert check_sentence(sentence, _anna()).flags == ()
+
+
 def test_prompt_marks_open_steps_pending_and_says_how_to_speak_them():
     prompt = system_prompt(_anna())
     assert '"status": "pending"' in prompt

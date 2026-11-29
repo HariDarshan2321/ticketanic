@@ -487,6 +487,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/briefs/night": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Night Brief */
+        get: operations["night_brief_briefs_night_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/metrics/truth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Truth Meter */
+        get: operations["truth_meter_metrics_truth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1171,6 +1205,28 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** NightBrief */
+        NightBrief: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Text
+             * @description Spoken brief; never contains door or keybox codes.
+             */
+            text: string;
+            /** Sentences */
+            sentences: string[];
+            /**
+             * Dropped
+             * @description Sentences the guard removed.
+             */
+            dropped: number;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+        };
         /** OpsMetrics */
         OpsMetrics: {
             cases: components["schemas"]["CaseFlowMetrics"];
@@ -1384,6 +1440,47 @@ export interface components {
              * @enum {string}
              */
             state?: "todo" | "sent" | "accepted" | "done";
+        };
+        /** TruthChat */
+        TruthChat: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** Scenario */
+            scenario: string | null;
+            /** Guest */
+            guest: string;
+            /** Auto Reply */
+            auto_reply: string;
+            /** Arbio Wrong */
+            arbio_wrong: boolean;
+            contradiction: components["schemas"]["Evidence"] | null;
+            /** Eval Cases */
+            eval_cases: string[];
+            /**
+             * Ticketanic Wrong
+             * @description null when no recorded eval covers this chat.
+             */
+            ticketanic_wrong: boolean | null;
+            /** Kb Fix Id */
+            kb_fix_id: string | null;
+        };
+        /** TruthMeter */
+        TruthMeter: {
+            /** Chats */
+            chats: number;
+            /** Arbio Wrong */
+            arbio_wrong: number;
+            /** Ticketanic Graded */
+            ticketanic_graded: number;
+            /** Ticketanic Wrong */
+            ticketanic_wrong: number | null;
+            /**
+             * Flipped After Kb Fix
+             * @description null when no linked KB fix is approved.
+             */
+            flipped_after_kb_fix: number | null;
+            /** Rows */
+            rows: components["schemas"]["TruthChat"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -2543,6 +2640,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WebhookAck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    night_brief_briefs_night_get: {
+        parameters: {
+            query?: {
+                /** @description HH:MM on the demo day or ISO time. */
+                at?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NightBrief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    truth_meter_metrics_truth_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TruthMeter"];
                 };
             };
             /** @description Validation Error */
