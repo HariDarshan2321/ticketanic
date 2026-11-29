@@ -11,6 +11,7 @@ __pycache__/
 next-env.d.ts
 *.tsbuildinfo
 coverage/
-data/arbio/
+data/arbio
 *.pem
 *.key
+api/datapack/
