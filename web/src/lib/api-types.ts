@@ -1584,7 +1584,7 @@ export interface components {
         };
         /**
          * StepSpec
-         * @description A card step with an explicit owner: a team key, `guest`, `on_call`, `cleaner_on_site` or `field`.
+         * @description A step with an owner: team key, `guest`, `on_call`, `cleaner_on_site` or `field`.
          */
         StepSpec: {
             /** Text */
