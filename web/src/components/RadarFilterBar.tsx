@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
 
 const PRIORITIES = ["urgent", "high", "medium", "low"];
 const SCOPES = [
@@ -12,7 +13,7 @@ const FILTER_PARAMS = ["lane", "priority", "team", "owner", "overdue", "query", 
 
 export type Counts = { overdue: number; soon: number; unassigned: number };
 
-export function RadarFilterBar({ cities, counts }: { cities: string[]; counts: Counts }) {
+export function RadarFilterBar({ cities, counts, brief }: { cities: string[]; counts: Counts; brief: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -27,11 +28,7 @@ export function RadarFilterBar({ cities, counts }: { cities: string[]; counts: C
   const on = (key: string) => params.get(key) === "true";
   const active = FILTER_PARAMS.some((k) => params.has(k));
 
-  const chip = (selected: boolean) =>
-    `inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs uppercase transition-shadow hover:shadow-[inset_0_0_0_9999px_var(--hover)] ${
-      selected ? "bg-ink text-bg" : "bg-surface-strong text-ink"
-    }`;
-  const field = "h-9 rounded-lg bg-surface-strong px-2 text-sm";
+  const field = "h-11 max-w-full rounded-lg bg-surface-strong px-3 text-sm";
   const toggles: [string, string, number][] = [
     ["overdue", "Overdue", counts.overdue],
     ["soon", "Due in 30 min", counts.soon],
@@ -39,27 +36,25 @@ export function RadarFilterBar({ cities, counts }: { cities: string[]; counts: C
   ];
 
   return (
-    <div className="mb-6 space-y-3" role="search" aria-label="Filter cases">
-      <div className="flex flex-wrap items-center gap-2">
+    <>
+      <div className="radar-counts grid grid-cols-3 gap-2 sm:gap-3" role="group" aria-label="Case status filters">
         {toggles.map(([key, label, n]) => (
-          <button key={key} type="button" className={chip(on(key))} aria-pressed={on(key)} onClick={() => set(key, "true")}>
-            {label} <span className="tabular-nums">{n}</span>
+          <button key={key} type="button" className="radar-count" data-overdue={key === "overdue" && n > 0 || undefined}
+            aria-label={`${label} ${n}`} aria-pressed={on(key)} onClick={() => set(key, "true")}>
+            <span className="font-display text-2xl leading-none font-semibold tabular-nums sm:text-3xl">{n}</span>
+            <span className="text-xs leading-snug sm:text-sm">{label}</span>
           </button>
         ))}
-        {active && (
-          <button type="button" className="h-9 px-2 font-mono text-xs text-muted uppercase underline" onClick={() => router.replace(path, { scroll: false })}>
-            Clear
-          </button>
-        )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      {brief}
+      <div className="radar-filters flex min-w-0 flex-wrap items-center gap-2.5" role="search" aria-label="Filter cases">
         <input
           type="search"
           aria-label="Search cases"
           placeholder="Search title or next step"
           defaultValue={params.get("query") ?? ""}
           onChange={(e) => set("query", e.target.value.trim() || null)}
-          className={`${field} min-w-0 flex-1 sm:max-w-xs`}
+          className={`${field} min-w-0 basis-full sm:basis-64 sm:flex-1 sm:max-w-md`}
         />
         <select aria-label="Priority" value={params.get("priority") ?? ""} onChange={(e) => set("priority", e.target.value)} className={`${field} capitalize`}>
           <option value="">Any priority</option>
@@ -87,7 +82,12 @@ export function RadarFilterBar({ cities, counts }: { cities: string[]; counts: C
             ))}
           </select>
         )}
+        {active && (
+          <button type="button" className="h-11 px-2 font-mono text-xs text-muted uppercase underline" onClick={() => router.replace(path, { scroll: false })}>
+            Clear
+          </button>
+        )}
       </div>
-    </div>
+    </>
   );
 }
