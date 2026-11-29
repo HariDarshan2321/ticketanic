@@ -10,6 +10,7 @@ from app.agent import learn
 from app.agent.kb_clickhouse import ClickHouseCardStore, ClickHouseKBStore
 from app.agent.kb_store import CardStore, KBStore
 from app.contracts import Case, Fact, KBFix
+from app.engine.learning_cases import suggest_from_solved_cases
 from app.engine.store import Store
 from app.extract.gemini import GeminiClient
 from app.rules.runner import Hit
@@ -94,6 +95,10 @@ def draft_kb_fixes(
             fixes.append(_sync(learn.draft_kb_fix(stale, kb, gemini=gemini)))
         except Exception:
             log.exception("kb fix draft failed for %s", stale.entry_id)  # never block the engine
+    try:
+        fixes += _sync(suggest_from_solved_cases(store, kb, gemini=gemini))
+    except Exception:
+        log.exception("kb add suggestions failed")
     return fixes
 
 
