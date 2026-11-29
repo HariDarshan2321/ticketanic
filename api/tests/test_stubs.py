@@ -13,6 +13,8 @@ GUEST = "{guest}"
 
 def _guest_token() -> str:
     return guest_link.sign(ANNA, 4_102_444_800)
+
+
 # Multipart upload and binary photo routes; covered in tests/agent/test_guest_link.py.
 NON_JSON_ROUTES = {("POST", "/g/{token}/report"), ("GET", "/guest-photos/{photo_id}")}
 
