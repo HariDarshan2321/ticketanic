@@ -126,7 +126,7 @@ _DONE_CLAIM = re.compile(
     r"on (its|the|their) way|already|brought|sent|booked)\b"
 )
 _PENDING_WORDS = re.compile(
-    r"(?i)\b(arrang\w*|pending|will|plan\w*|scheduled|organi[sz]\w*|going to)\b"
+    r"(?i)\b(arrang\w*|pending|will|plan\w*|scheduled|organi[sz]\w*|going to|not|yet)\b|n't\b"
 )
 _STEP_STOP = {"with", "from", "that", "this", "guest", "their", "there", "under", "about"}
 

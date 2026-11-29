@@ -1,5 +1,6 @@
 import { ApiError } from "@/components/ApiError";
 import { ApproveButtons } from "@/components/ApproveButtons";
+import { TruthCard } from "@/components/TruthCard";
 import { EmptyState, PageHeader, SectionTitle } from "@/components/ui";
 import { unwrap } from "@/lib/api";
 import { serverApi } from "@/lib/server-api";
@@ -7,11 +8,12 @@ import { serverApi } from "@/lib/server-api";
 export const dynamic = "force-dynamic";
 
 export default async function KnowledgePage() {
-  let fixes, cards;
+  let fixes, cards, truth;
   try {
-    [fixes, cards] = await Promise.all([
+    [fixes, cards, truth] = await Promise.all([
       unwrap(serverApi.GET("/kb", { params: { query: { status: "pending" } } })),
       unwrap(serverApi.GET("/cards")),
+      unwrap(serverApi.GET("/metrics/truth")),
     ]);
   } catch (error) {
     return <ApiError error={error} />;
@@ -23,6 +25,7 @@ export default async function KnowledgePage() {
         Fixes and playbooks learned from closed cases. Nothing goes live without a named approver.
       </PageHeader>
       <div className="space-y-12">
+        <TruthCard meter={truth} />
         <section>
           <SectionTitle title="Pending knowledge fixes" count={fixes.length} />
           {fixes.length === 0 ? (
