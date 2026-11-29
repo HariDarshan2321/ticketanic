@@ -6,7 +6,14 @@
 **Finds guest problems in an apartment operator's data before the guest does, gives each one an owner and a next step, and closes it only when a person verifies the fix.** Built at BIG BERLIN HACK 2026, Arbio track "From Guest Problem to Fixed", on Arbio's invented data pack.
 
 ## Demo video
-Video (2 min): _link added on submission_ · Screen walkthrough: [docs/demo-script.md](docs/demo-script.md) · Guest page: [before / after](docs/screenshots/)
+Video (2 min): _link added on submission_ · Runbook: [docs/demo-script.md](docs/demo-script.md) · Guest page: [before / after](docs/screenshots/)
+
+## Judge it in 4 minutes
+1. Open https://ticketanic-web-tjuf7he3ma-ew.a.run.app/login and click **Jury login (no password, no SMS)**.
+2. **Radar**: above water (a guest wrote) and below water (found in the data first).
+3. Open "23:30 today: Daniel Okafor may be locked out…": evidence, playbook steps with owners, **Dispatch** (WhatsApp), **Verify fix**.
+4. **Assistant** (Tic, the ops agent): "Which urgent cases are open?" or "The entry door of Lindenhof front building is broken, tell all guests in that building to use the back gate."
+5. **Knowledge**: the bot truth meter and knowledge fixes that wait for a named approver.
 
 ## The problem (Arbio)
 From the organizer interview and the data pack at Sat 10:00 ([docs/BUILD_PLAN.md](docs/BUILD_PLAN.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md)):
@@ -24,29 +31,31 @@ Status: **Live** = in `main` and on the public demo (real mode). **Built** = in 
 | Dispatch and escalation | `POST /cases/{id}/dispatch` sends a WhatsApp task; reply "1" accepts, a voice note marks steps done; the escalation timer moves a case to the card's team. | Live; fixture mode keeps case state in memory |
 | Live input | `POST /input`: staff add a guest message, device value, booking or note; the engine re-plans. | Built |
 | Playbook cards | 4 active YAML cards (R1 lock battery, R3 building emergency, R4 wifi, R8 own boiler) + 8 drafts in `api/playbooks/drafts/` set team, steps, escalation and guest line. Drafts need approval; some wait for R6–R7. AI never decides. | Built |
-| Guest agent, Auto mode | Answers by chat or voice from the stay's cases and approved knowledge. Guardrails in code: no codes, no money, no unknown times; money, move or hotel hands over. | Live (`/chat`, `/live`) |
-| Copilot, Assist mode | Same live stream; tips for the human on the call (facts, matching case, warnings, candidate hotels from Tavily, next sentence). | Live |
+| Guest agent, Auto mode | Answers by chat or voice from the stay's cases and approved knowledge. Guardrails in code: no codes, no money, no unknown times, no claims of actions that did not happen, no unsafe advice; money, move or hotel hands over. | Live (`/chat`); voice built, hidden in the UI for judging (`VOICE_ENABLED` in `web/src/lib/features.ts`) |
+| Copilot, Assist mode | Same live stream; tips for the human on the call (facts, matching case, warnings, candidate hotels from Tavily, next sentence). | Built (voice UI hidden for judging) |
 | Learning loop | KB fixes and card drafts go live only after a named approver; the agent reads an approved fix on its next turn. Guest claims are rejected as evidence. A stale-KB rule hit drafts a KB fix; a case closed without a card drafts a card. | Live (in-memory store) |
-| Ops assistant | Staff ask about cases and command actions by text or voice (`/ops/assistant`); a write runs only after the staff member confirms. | Live |
-| Guest page | Signed link `/g/[token]` in the layout of Arbio's own guest reservation page: stay dates, then a Support section with report a problem (photo, danger flag), chat and call; case status after a report. | Live |
+| Ops assistant (Tic) | Staff ask about cases and command actions by text or voice (`/ops/assistant`): dispatch, escalate, note, close, approve a KB fix, and **message every guest staying in a building** (for example a broken entry door). Each write runs only after the staff member confirms. | Live |
+| Incoming channels | `POST /channels/inbound` takes guest messages from any booking channel or PMS; Vonage webhooks take WhatsApp replies; the guest link takes chat and reports. Case changes can go out to Slack or a signed webhook (`api/app/integrations/notify.py`, off until configured). | Live |
+| Guest page | Signed link `/g/[token]` in the layout of Arbio's own guest reservation page: stay dates, then a Support section with report a problem (photo, danger flag) and chat; case status after a report. | Live |
 | Night brief, truth meter, ops metrics | `GET /briefs/night` spoken handover brief; `GET /metrics/truth` how often the bot was wrong vs data; `GET /ops/metrics` case flow numbers (web `/ops/metrics`). | Live |
 | Replay clock | Plays the pack's timed events through the same pipeline; rewind needs no deletes. | Live |
-| 2FA login | bcrypt password + Vonage Verify v2 SMS code + signed session. | Live |
+| Login | bcrypt password + Vonage Verify v2 SMS code + signed session. For judging, a **Jury login** button skips both while `JURY_LOGIN_OPEN=true`. | Live |
 | Evals | `make eval`: 42-case golden set on recorded Gemini output, runs in CI. Last result: 42/42 pass, 0 code leaks, p50 1.5 s ([docs/evals/results.md](docs/evals/results.md)). | Built |
 
-How a case closes: when the field person reports all steps done (WhatsApp or voice note), the case shows "Fix reported — verify". A staff member clicks **Verify fix** (and ticks "Guest informed" when the guest was told); the case then closes with the card's `close_as` (for example `prevented`). Known limitation: for guest-reported cases the API does not yet require "guest informed" before closing, and staff can still close a case by hand.
+How a case closes: when the field person reports all steps done (WhatsApp or voice note), the case shows "Fix reported — verify". A staff member clicks **Verify fix** (and ticks "Guest informed" when the guest was told); the case then closes with the card's `close_as` (for example `prevented`). Staff can also close a case by hand.
 
 ## Live demo
-- Web: https://ticketanic-web-tjuf7he3ma-ew.a.run.app — staff login needs a password and an SMS code; ask the team for the demo account.
+- Web: https://ticketanic-web-tjuf7he3ma-ew.a.run.app — click **Jury login** on the login page (staff normally log in with a password and an SMS code).
 - API: https://ticketanic-api-955645405543.europe-west1.run.app/docs (`/health` is public; staff routes return 401 without a session).
-- Live call test page: https://ticketanic-api-955645405543.europe-west1.run.app/voice/test
 - Check it: `make smoke` (read-only checks against the live API).
 
 **The public demo runs real mode** (`/health` shows `use_fixtures:false`): the data pack ships inside the image at deploy and the engine warms at boot. Fixture mode (`USE_FIXTURES=true`, snapshot in `api/app/fixtures/`) is the local default. For real mode locally set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then `make demo`.
 
 ## Known limitations
 - Rules R6–R7 are not built, so the drafts that depend on them cannot fire.
-- No outbound message to the guest: the guest line on a card is shown to staff, not sent.
+- Booking.com and Airbnb have no outbound API here: Tic's building message is stored per guest and marked `delivery: mocked`; guests do not see past messages on their page yet.
+- The **Jury login** button is public on purpose for judging; set `JURY_LOGIN_OPEN=false` after.
+- For guest-reported cases the API does not yet require "guest informed" before closing.
 - Standalone: no write-back to Arbio's systems (knowledge base, chat tool, ticket hub). It can integrate later through the API.
 - One API worker only: the replay clock and event `seq` are per process; learning-loop approvals are kept in memory.
 
