@@ -3,6 +3,7 @@
 import asyncio
 import itertools
 import re
+from collections.abc import Callable
 from datetime import datetime
 from functools import cache
 from typing import TYPE_CHECKING, Any, Protocol
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app import fixtures
 from app.agent.kb_store import KBStore, latest_approved
+from app.agent.property_memory import PropertyMemory, build_memory
 from app.contracts import Case, CaseEvent, CaseEventType, Event
 from app.contracts.common import BERLIN
 from app.settings import get_settings
@@ -40,6 +42,7 @@ class AgentContext(BaseModel):
     unit_facts: dict[str, str] = Field(default_factory=dict)
     address: str | None = None
     city: str | None = None
+    memory: PropertyMemory | None = None
     secrets: list[str] = Field(
         default_factory=list, description="Door/keybox code values; never sent or spoken."
     )
@@ -100,7 +103,9 @@ class FixtureContextProvider:
         sources: dict[str, dict[str, dict[str, Any]]] | None = None,
         cases: list[Case] | None = None,
         state: "FixtureState | None" = None,
+        now: Callable[[], datetime] | None = None,
     ) -> None:
+        self.now = now
         self._state = state
         self._kb_store = kb_store
         self._sources = sources
@@ -145,6 +150,13 @@ class FixtureContextProvider:
         facts = _unit_facts(unit, rsv)
         secrets = extract_secrets([*(k.body for k in kb), *facts.values()])
         address, city = _address(src.get("properties.json", {}), unit.get("parent"))
+        memory = build_memory(
+            self._job_sources(src),
+            all_cases,
+            unit_id,
+            building_id,
+            self.now() if self.now else datetime.now(BERLIN),
+        )
         return AgentContext(
             reservation_id=reservation_id,
             guest_name=guest.get("firstName"),
@@ -157,7 +169,16 @@ class FixtureContextProvider:
             secrets=secrets,
             address=address,
             city=city,
+            memory=memory,
         )
+
+    def _job_sources(self, src: dict[str, dict[str, dict[str, Any]]]) -> dict[str, dict[str, Any]]:
+        if self._sources is not None:
+            return src
+        from app.agent import ops_names
+
+        recs = ops_names.records()
+        return {**src, "cleaning_and_repairs.json": recs["cleaning_and_repairs.json"]}
 
     def _all_cases(self) -> list[Case]:
         if self._cases is not None:
@@ -282,9 +303,9 @@ class EngineContextProvider:
 
     async def load(self, reservation_id: str) -> AgentContext:
         cases = await asyncio.to_thread(self._cases)
-        return await FixtureContextProvider(kb_store=self._kb_store, cases=cases).load(
-            reservation_id
-        )
+        return await FixtureContextProvider(
+            kb_store=self._kb_store, cases=cases, now=lambda: self.clock.t
+        ).load(reservation_id)
 
     def _cases(self) -> list[Case]:
         from app.engine.cases import cases_at

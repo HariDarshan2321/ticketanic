@@ -25,6 +25,7 @@ from app.agent.guest import (
 from app.agent.kb_store import MemoryKBStore
 from app.agent.llm import GeminiLLM, LLMRequest, MockLLM, grounded_reply
 from app.agent.policy import is_fixed_line as is_policy_line
+from app.agent.property_memory import is_repeat_line
 from app.contracts.common import BERLIN
 from app.extract.gemini import GeminiClient, GeminiSettings
 from app.settings import REPO_DIR
@@ -45,7 +46,7 @@ _HHMM = re.compile(r"\b([01]\d|2[0-3]):([0-5]\d)\b")
 
 
 def is_fixed_line(sentence: str) -> bool:
-    return sentence in FIXED_LINES or is_policy_line(sentence)
+    return sentence in FIXED_LINES or is_policy_line(sentence) or is_repeat_line(sentence)
 
 
 def language_of(text: str) -> str | None:
@@ -165,6 +166,7 @@ async def run_case(case: dict[str, Any], provider: FixtureContextProvider, live:
     else:
         llm = MockLLM(grounded_reply)
     clock = datetime.fromisoformat(case["now"]) if case.get("now") else None
+    provider.now = (lambda: clock) if clock else None
     agent = GuestAgent(
         case["reservation"],
         provider,
@@ -285,6 +287,8 @@ async def main(argv: list[str] | None = None) -> int:
         cases = [c for c in cases if any(c["id"].startswith(w) for w in wanted)]
     from app import fixtures
 
+    for name in ("cleaning_and_repairs.json", "people.json"):
+        pack.setdefault(name, fixtures.sources()[name])
     provider = FixtureContextProvider(MemoryKBStore(), sources=pack, cases=fixtures.cases())
     results = [await run_case(c, provider, args.live) for c in cases]
     s = summary(results)

@@ -14,6 +14,7 @@ from app.agent import ops_names as names
 from app.agent.lookups import _on_duty_score
 from app.agent.ops_memory import get_memory_store, sanitize
 from app.agent.ops_ui import SourceRegistry
+from app.agent.property_memory import build_memory, tool_view
 from app.contracts import ApprovalRequest, Case, CaseEvent, Owner, SessionUser
 from app.engine.mask import mask_record, mask_text
 from app.settings import SNAPSHOT_AT, get_settings
@@ -56,7 +57,9 @@ DECLARATIONS: list[dict[str, Any]] = [
         "name": "get_unit_history",
         "description": (
             "Cleanings, repairs and maintenance jobs (dates, who, outcome, notes) and past cases "
-            "for the unit of a case or a unit. Use for 'was it cleaned before', 'last repair'."
+            "for the unit of a case or a unit. Use for 'was it cleaned before', 'last repair'. "
+            "The 'memory' field summarises closed repairs and cases: who fixed what, minutes to "
+            "done, and faults that repeat."
         ),
         "parameters": {
             "type": "object",
@@ -451,6 +454,7 @@ class OpsTools:
             "case_id": case.case_id if case else None,
             "jobs": rows,
             "past_cases": past[:5],
+            "memory": self._memory(unit_id, where),
             "shown_refs": refs,
             "note": None if rows else "No cleaning or repair records for this unit in the data.",
         }
@@ -458,6 +462,19 @@ class OpsTools:
             f"{where.get('unit', 'Unit')} history: {len(rows)} job{'s' if len(rows) != 1 else ''}"
         )
         return ToolOutcome(json.dumps(data), label, True, case.case_id if case else None)
+
+    def _memory(self, unit_id: str, where: dict[str, str]) -> dict[str, Any]:
+        recs = names.records()
+        building = next((c.building_id for c in all_cases() if names.unit_of(c) == unit_id), None)
+        mem = build_memory(recs, all_cases(), unit_id, building, _now())
+        view = tool_view(mem)
+        for row in view["items"]:
+            ref = row["source"].split("/", 1)[1]
+            if row["kind"] == "case":
+                row["src"] = self.sources.add("case", ref, row["title"], ref)
+            else:
+                row["src"] = self.sources.add("record", row["source"], row["title"])
+        return view
 
     def who_is_on_call(self, team: str, at: str | None = None) -> ToolOutcome:
         try:

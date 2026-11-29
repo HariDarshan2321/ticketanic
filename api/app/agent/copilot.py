@@ -11,6 +11,7 @@ from app.agent import lookups
 from app.agent.context import AgentContext, ContextProvider, mask_secrets
 from app.agent.guest import check_sentence, guest_asks_for_human_decision
 from app.agent.llm import LLMRequest, LLMStream, Turn
+from app.agent.property_memory import staff_tip_text
 from app.contracts import Case, Evidence, LiveTip
 from app.contracts.common import BERLIN
 
@@ -125,6 +126,7 @@ class Copilot:
             *_warnings(topics, transcript, now),
             *([_card_tip(case, now)] if case else []),
             *_lookups(ctx, case, topics, now),
+            *_history(ctx, topics, now),
             *[t for t in (on_call, hotel) if t],
             await self._next_sentence(ctx, transcript, topics, lang, now),
         ]
@@ -236,6 +238,22 @@ def _card_tip(case: Case, now: datetime) -> LiveTip:
     card = case.card_id or "no card yet"
     text = f"{case.title} [{card}] - next: {case.next_step or 'see steps'}"
     return LiveTip(kind="card", text=text, evidence=case.evidence[:2], ts=now)
+
+
+HISTORY_CATEGORY = {"heating": "heating", "access": "access", "wifi": "wifi"}
+
+
+def _history(ctx: AgentContext, topics: list[str], now: datetime) -> list[LiveTip]:
+    tips: list[LiveTip] = []
+    for topic in topics:
+        category = HISTORY_CATEGORY.get(topic)
+        last = ctx.memory.last_fixed(category) if ctx.memory and category else None
+        text = staff_tip_text(ctx.memory, category) if ctx.memory and category else None
+        if last is None or text is None:
+            continue
+        ref = Evidence(label=last.title, source_file=last.source_file, source_id=last.source_id)
+        tips.append(LiveTip(kind="lookup", text=f"History: {text}", evidence=[ref], ts=now))
+    return tips
 
 
 def _lookups(
