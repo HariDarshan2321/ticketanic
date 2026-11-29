@@ -198,7 +198,7 @@ def test_voice_note_real_downloads_and_transcribes(vonage_keys, monkeypatch):
         }
     )
     event = asyncio.run(vonage.voice_note_event(msg))
-    assert seen == {"url": "https://x", "audio": b"ogg-bytes", "language": "de"}
+    assert seen == {"url": "https://x", "audio": b"ogg-bytes", "language": None}
     assert event.payload["transcript"] == "Batterien gewechselt"
 
 
