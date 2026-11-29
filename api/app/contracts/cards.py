@@ -15,6 +15,13 @@ class EscalateWhen(Contract):
     to: str
 
 
+class StepSpec(Contract):
+    """A step with an owner: team key, `guest`, `on_call`, `cleaner_on_site` or `field`."""
+
+    text: str = Field(min_length=1)
+    owner: str | None = None
+
+
 class Card(Contract):
     """A playbook card, as written in api/playbooks/*.yaml."""
 
@@ -26,7 +33,7 @@ class Card(Contract):
     owner_team: str
     pick_person: Literal["on_call", "cleaner_on_site", "named"]
     priority: Priority
-    steps: list[str] = Field(min_length=1)
+    steps: list[str | StepSpec] = Field(min_length=1)
     guest_line: str | None = None
     escalate_when: EscalateWhen | None = None
     update_guest_every_minutes: int | None = None

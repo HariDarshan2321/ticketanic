@@ -8,14 +8,21 @@ pick_person: cleaner_on_site
 priority: high
 steps:
   - cleaner on site checks and sends a photo
-  - "guest resets the boiler once (reset button with flame symbol, 3 seconds, wait 2 minutes); log what was tried"
-  - "same fault code back within the hour: create a repair job with type, short description, photos, priority and due date"
-  - call the boiler technician named in the unit notes; on weekends only the emergency service with surcharge
-  - repair over the owner's call threshold (Lindenhof 300 EUR) or any change to the flat needs the owner's consent first
-  - announce the technician visit to the guest; nobody enters if the guest says no
-  - Property Management checks the work, closes the job and tells Guest Communication
+  - owner: guest
+    text: guest resets the boiler once (reset button with flame symbol, 3 seconds, wait 2 minutes); log what was tried
+  - owner: property_management_de
+    text: 'same fault code back within the hour: create a repair job with type, short description, photos, priority and due date'
+  - owner: property_management_de
+    text: call the boiler technician named in the unit notes; on weekends only the emergency service with surcharge
+  - owner: property_management_de
+    text: repair over the owner's call threshold (Lindenhof 300 EUR) or any change to the flat needs the owner's consent first
+  - owner: property_management_de
+    text: announce the technician visit to the guest; nobody enters if the guest says no
+  - owner: property_management_de
+    text: Property Management checks the work, closes the job and tells Guest Communication
   # TODO(mentor): interim heating or move while the guest waits for a part; Guest Communication compensation limits
-  - Guest Communication offers compensation within its limits; above them Guest Experience approves
+  - owner: guest_comm_de_at
+    text: Guest Communication offers compensation within its limits; above them Guest Experience approves
 guest_line: "We are sorry about the heating. We are organising a technician and will tell you the time as soon as it is confirmed."
 escalate_when: {not_accepted_minutes: 120, to: property_management_lead}
 update_guest_every_minutes: null

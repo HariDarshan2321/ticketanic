@@ -8,11 +8,16 @@ pick_person: cleaner_on_site
 priority: high
 steps:
   - cleaner on site checks and sends a photo
-  - apologise and ask the guest for photos; ask whether anyone has a health problem
-  - hand the unit to Property Management; owners talk only to Property Management
-  - book a cleaning or repair job for the mould and agree a time with the guest
-  - a move to another flat needs approval from Guest Experience; do not promise it before then
-  - tell the guest by the time they asked for, also when there is no news yet
+  - owner: guest_comm_de_at
+    text: apologise and ask the guest for photos; ask whether anyone has a health problem
+  - owner: guest_comm_de_at
+    text: hand the unit to Property Management; owners talk only to Property Management
+  - owner: property_management_de
+    text: book a cleaning or repair job for the mould and agree a time with the guest
+  - owner: guest_comm_de_at
+    text: a move to another flat needs approval from Guest Experience; do not promise it before then
+  - owner: guest_comm_de_at
+    text: tell the guest by the time they asked for, also when there is no news yet
 guest_line: "We are very sorry. Please send us photos; we are checking what we can do and will update you today."
 escalate_when: {not_accepted_minutes: 60, to: guest_experience}
 update_guest_every_minutes: null

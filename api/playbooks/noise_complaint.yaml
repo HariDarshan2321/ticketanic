@@ -8,9 +8,11 @@ pick_person: on_call
 priority: high
 steps:
   - remind the guests the same day of the quiet hours (22:00 to 06:00) and the guest limit and visitor rules of the flat
-  - Property Management answers the building management and the owner; owners talk only to Property Management
+  - owner: property_management_de
+    text: Property Management answers the building management and the owner; owners talk only to Property Management
   - "record the complaint: at Hofgarten the owner gets a letter after repeated complaints and a formal warning is possible after the third in a year"
-  - check the flat after checkout and report damage to Property Management; a deposit or damage claim needs approval from Guest Experience
+  - owner: cleaner_on_site
+    text: check the flat after checkout and report damage to Property Management; a deposit or damage claim needs approval from Guest Experience
 guest_line: "We received a noise complaint from the building. Please keep the quiet hours from 22:00 to 06:00 and the guest limit of the flat."
 escalate_when: {not_accepted_minutes: 60, to: guest_experience}
 update_guest_every_minutes: null

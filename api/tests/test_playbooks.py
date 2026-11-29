@@ -85,6 +85,15 @@ def test_scenario_hit_maps_to_exactly_one_card(rule: str, facts: dict[str, str],
     assert _matching(rule, facts) == [expected]
 
 
+STEP_OWNERS = TEAMS | {"guest", "on_call", "cleaner_on_site", "field"}
+
+
+@pytest.mark.parametrize("path", ACTIVE + DRAFTS, ids=lambda p: p.stem)
+def test_step_owners_are_known_teams_or_roles(path: Path):
+    for step in _load(path).steps:
+        assert isinstance(step, str) or step.owner in STEP_OWNERS
+
+
 def test_active_cards_on_one_rule_do_not_overlap():
     cards = list(map(_load, ACTIVE))
     for a in cards:

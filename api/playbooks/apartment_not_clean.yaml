@@ -8,13 +8,20 @@ pick_person: cleaner_on_site
 priority: high
 steps:
   - cleaner on site checks and sends a photo
-  - apologise and ask the guest for photos
-  - tell the cleaning partner and open a case
-  - "cleaning partner decides which case it is: quick clean, move possible, or neither"
-  - quick clean - give the guest a time when the flat is ready, let them leave the luggage, send a café tip
-  - move possible - offer the closest flat, same building first; needs approval from Guest Experience before any refund or cancellation is offered
-  - neither - hand the case to Guest Experience; a cancellation or refund needs their approval
-  - never ask the guest to wait without saying until when
+  - owner: guest_comm_de_at
+    text: apologise and ask the guest for photos
+  - owner: guest_comm_de_at
+    text: tell the cleaning partner and open a case
+  - owner: cleaner_on_site
+    text: 'cleaning partner decides which case it is: quick clean, move possible, or neither'
+  - owner: guest_comm_de_at
+    text: "quick clean - give the guest a time when the flat is ready, let them leave the luggage, send a café tip"
+  - owner: guest_comm_de_at
+    text: move possible - offer the closest flat, same building first; needs approval from Guest Experience before any refund or cancellation is offered
+  - owner: guest_experience
+    text: neither - hand the case to Guest Experience; a cancellation or refund needs their approval
+  - owner: guest_comm_de_at
+    text: never ask the guest to wait without saying until when
 guest_line: "We are very sorry the flat is not clean. Please send us photos; we will tell you when it is ready."
 escalate_when: {not_accepted_minutes: 60, to: guest_experience}
 update_guest_every_minutes: null
