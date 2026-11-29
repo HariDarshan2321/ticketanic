@@ -1843,6 +1843,27 @@
         }
       }
     },
+    "/channels/inbound": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Channel Inbound",
+        "operationId": "channel_inbound_channels_inbound_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/briefs/night": {
       "get": {
         "tags": [
@@ -2790,6 +2811,37 @@
         ],
         "title": "CaseSummary",
         "description": "One card on the radar."
+      },
+      "ChannelReply": {
+        "properties": {
+          "reply_text": {
+            "type": "string",
+            "title": "Reply Text",
+            "description": "Post this back on the platform thread."
+          },
+          "handover": {
+            "type": "boolean",
+            "title": "Handover"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reply_text",
+          "handover"
+        ],
+        "title": "ChannelReply"
       },
       "ChatRequest": {
         "properties": {

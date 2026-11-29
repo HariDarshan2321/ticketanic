@@ -153,6 +153,23 @@ class WebhookAck(Contract):
     ok: bool
 
 
+class ChannelInbound(Contract):
+    """One guest message relayed from Airbnb, Booking or email (signed relay)."""
+
+    channel: str = Field(pattern=r"^[a-z][a-z0-9_-]{1,30}$", description="airbnb, booking, email")
+    external_thread_id: str = Field(min_length=1, max_length=200)
+    reservation_id: str | None = Field(default=None, max_length=100)
+    guest_name: str | None = Field(default=None, max_length=200)
+    text: str = Field(min_length=1, max_length=2000)
+    sent_at: Ts | None = None
+
+
+class ChannelReply(Contract):
+    reply_text: str = Field(description="Post this back on the platform thread.")
+    handover: bool
+    case_id: str | None = None
+
+
 class GuestLink(Contract):
     token: str = Field(description="HMAC-signed reservation id + expiry; opaque to clients.")
     path: str = Field(description="Web path of the guest page: /g/<token>.")
