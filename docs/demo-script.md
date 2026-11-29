@@ -14,7 +14,7 @@ Say one short sentence per beat. Show, don't explain.
 | 0:10 | Radar, two lanes | "Above water: a guest wrote. Below water: we found it in the data first. Each case has an owner, a priority and a deadline." |
 | 0:20 | Studio 11 lock case | "Lock battery low, guest arrives at 23:30, the night has one person on call. Nobody has written yet." |
 | 0:30 | Click **Dispatch** → phone buzzes → reply `1` | "The step goes to the right person on WhatsApp, the phone they already use. They accept with one key." |
-| 0:40 | Voice note "batteries changed" → step done | "A voice note closes the step. Gradium turns it into text." |
+| 0:40 | Voice note "Erledigt, Batterien gewechselt" → "Fix reported by Sophie — verify" → tick **Guest informed**, click **Verify fix** → closed as prevented | "The voice note reports the fix; Gradium turns it into text. A person verifies before the case closes, so nothing closes on a guess." |
 | 0:50 | Replay, split screen | "Left: what happened without us. Right: what Ticketanic saw at the same minute." |
 | 1:00 | Guest page `/g/…` → **Call** | "The guest calls. The agent answers from the case, in the guest's language." Ask: "Any news about the heating? What's the door code?" |
 | 1:15 | Agent answers the next step, refuses the code | "Guardrails are code, not prompts: no door codes, no money promises." Ask for a hotel → "A colleague joins now." |
@@ -39,4 +39,6 @@ Record one short screen clip per partner. Say what it does and where it is in th
 ## If something fails live
 - Voice does not start: use the guest chat (same agent, same guardrails).
 - WhatsApp does not arrive: click **Does not answer** to show escalation instead.
+- Before recording, send any WhatsApp to the sandbox number from the phone (opens the 24 h window). A redeploy forgets which case a reply belongs to: dispatch again after any deploy.
+- A voice note with "not", "nicht" or "noch" is read as not done on purpose; say it plainly.
 - API slow: the Replay screen still tells the story.
