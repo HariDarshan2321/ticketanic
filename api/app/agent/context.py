@@ -244,6 +244,12 @@ def _unit_facts(unit: dict[str, Any], rsv: dict[str, Any]) -> dict[str, str]:
             facts[f"technical:{key}"] = value
     if notes := (unit.get("operationalInfo") or {}).get("notes"):
         facts["notes"] = notes
+    wifi = profile.get("wifiDetails") or {}
+    for key in ("ssid", "password", "routerLocation", "instructions"):
+        value = wifi.get(key)
+        # The data pack masks unset passwords; a masked value is not guest-facing data.
+        if value and MASK not in value:
+            facts[f"wifi:{key}"] = value
     for key in ("arrivalDate", "departureDate", "checkInTime", "checkOutTime"):
         if rsv.get(key):
             facts[f"reservation:{key}"] = rsv[key]

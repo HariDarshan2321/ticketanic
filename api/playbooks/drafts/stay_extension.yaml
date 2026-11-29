@@ -16,4 +16,4 @@ escalate_when: null
 update_guest_every_minutes: null
 done_when: [extension_answered, departure_cleaning_removed, guest_told]
 close_as: closed
-source: "HOW_WE_WORK §3; unt-a3bd2dc97b50 notes"
+source: "draft, needs rule R5; HOW_WE_WORK §3; unt-a3bd2dc97b50 notes"

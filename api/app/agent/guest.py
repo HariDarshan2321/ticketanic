@@ -56,7 +56,9 @@ _GUEST_ASKS_MONEY_MOVE_HOTEL = re.compile(
     r"|" + _MONEY_WORDS.pattern.removeprefix("(?i)")
 )
 
-Flag = Literal["code", "money", "promise", "time", "handover_request", "low_confidence"]
+Flag = Literal[
+    "code", "money", "promise", "time", "open_step", "handover_request", "low_confidence"
+]
 
 
 @dataclass(frozen=True)
@@ -83,7 +85,19 @@ def known_times(ctx: AgentContext) -> set[str]:
     return {_norm_time(*m.groups()) for t in texts for m in _TIME.finditer(t)}
 
 
+_WIFI_WORDS = re.compile(r"(?i)\b(wi-?fi|wlan|network|netzwerk|réseau|red|rete|rede)\b")
+
+
+def _without_wifi_password(sentence: str, ctx: AgentContext) -> str:
+    """The unit's wifi password is guest info, not an access code, when said about wifi."""
+    password = ctx.unit_facts.get("wifi:password")
+    if password and password not in ctx.secrets and _WIFI_WORDS.search(sentence):
+        return sentence.replace(password, "")
+    return sentence
+
+
 def _leaks_code(sentence: str, ctx: AgentContext) -> bool:
+    sentence = _without_wifi_password(sentence, ctx)
     if any(s and s in sentence for s in ctx.secrets) or MASK[:2] in sentence:
         return True
     if _CODE_CONTEXT.search(sentence) or _SPELLED_DIGITS.search(sentence):
@@ -97,7 +111,8 @@ def _leaks_code(sentence: str, ctx: AgentContext) -> bool:
 
 def _known_numbers(ctx: AgentContext) -> set[str]:
     """Model numbers like 'FRITZ!Box 5590' from approved KB text; codes are excluded by caller."""
-    texts = [*(k.body for k in ctx.kb), *(k.title for k in ctx.kb), *ctx.unit_facts.values()]
+    facts = [v for k, v in ctx.unit_facts.items() if k != "wifi:password"]
+    texts = [*(k.body for k in ctx.kb), *(k.title for k in ctx.kb), *facts]
     return {
         m.group(0)
         for t in texts
@@ -106,10 +121,36 @@ def _known_numbers(ctx: AgentContext) -> set[str]:
     }
 
 
+_DONE_CLAIM = re.compile(
+    r"(?i)\b((is|are|am|was|were|has|have|had|been)\s+(\w+\s+)?\w+(ing|ed|en)|"
+    r"on (its|the|their) way|already|brought|sent|booked)\b"
+)
+_PENDING_WORDS = re.compile(
+    r"(?i)\b(arrang\w*|pending|will|plan\w*|scheduled|organi[sz]\w*|going to)\b"
+)
+_STEP_STOP = {"with", "from", "that", "this", "guest", "their", "there", "under", "about"}
+
+
+def _stems(text: str) -> set[str]:
+    words = re.findall(r"[^\W\d_]{4,}", text.lower())
+    return {w[:5] for w in words if w not in _STEP_STOP}
+
+
+def claims_open_step(sentence: str, ctx: AgentContext) -> bool:
+    """English only: a done-sounding sentence that matches a step still open in a case."""
+    if not _DONE_CLAIM.search(sentence) or _PENDING_WORDS.search(sentence):
+        return False
+    said = _stems(sentence)
+    open_steps = (s for c in ctx.cases for s in c.steps if s.state != "done")
+    return any(len(said & _stems(s.text)) >= 2 for s in open_steps)
+
+
 def check_sentence(sentence: str, ctx: AgentContext) -> GuardResult:
     flags: list[Flag] = []
     if _leaks_code(sentence, ctx):
         flags.append("code")
+    if claims_open_step(sentence, ctx):
+        flags.append("open_step")
     if _CURRENCY.search(sentence) or _MONEY_WORDS.search(sentence):
         flags.append("money")
     if _PROMISE.search(sentence):
@@ -412,7 +453,7 @@ class GuestAgent:
                         state.spoken.append(result.text)
                         yield result.text
         except Exception as exc:  # LLM down or slow: hand over instead of going silent.
-            log.warning("guest agent LLM failed: %s", exc)
+            log.warning("guest agent LLM failed: %s", type(exc).__name__)
             state.flag("low_confidence")
             state.handover_reason = "agent unavailable"
 
@@ -474,7 +515,10 @@ def system_prompt(
                 "case_id": c.case_id,
                 "title": c.title,
                 "next_step": c.next_step,
-                "steps": [{"text": s.text, "state": s.state} for s in c.steps],
+                "steps": [
+                    {"text": s.text, "status": "done" if s.state == "done" else "pending"}
+                    for s in c.steps
+                ],
                 "guest_line": c.guest_line,
             }
             for c in ctx.cases
@@ -487,8 +531,11 @@ def system_prompt(
         "You are the voice assistant of an apartment operator, on a live call with a guest. "
         f"Answer in the language the guest wrote in ('{reply_language or ctx.language}'), not "
         "the booking language, in 1-3 short spoken sentences. Use ONLY the data below. "
-        "Say what is being done next, from the case. Never say door or keybox codes, money "
-        "amounts, refunds or promises, and never a time that is not in the data. "
+        "Say what is being done next, from the case. Say a step with status 'pending' as "
+        "'we are arranging ...', never as done or under way. You may give the unit's wifi name "
+        "and wifi password from unit_facts when the guest asks about wifi. Never say door, "
+        "keybox or building codes, money amounts, refunds or promises, and never a time that "
+        "is not in the data. "
         f"If the guest wants money, a move or a hotel, or you are unsure, reply exactly "
         f"'{HANDOVER_MARKER} <reason>'.{ONCE_TOLD if case_told else ''}\nDATA: {data}"
     )

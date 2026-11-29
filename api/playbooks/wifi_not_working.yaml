@@ -14,7 +14,7 @@ steps:
   - raise to high when the guest works from the flat and stays three nights or more
   # TODO(mentor): compensation limits for a lost working day
   - offer compensation within Guest Communication limits
-guest_line: "Sorry that the internet is not working. Here are the wifi name and password again, and how to restart the router."
+guest_line: "Sorry that the internet is not working. We are arranging to send you the wifi name and password again; here is how to restart the router."
 escalate_when: null
 update_guest_every_minutes: null
 done_when: [internet_confirmed, guest_told]

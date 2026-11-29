@@ -924,8 +924,8 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** Health */
-        Health: {
+        /** HealthReport */
+        HealthReport: {
             /**
              * Status
              * @constant
@@ -935,6 +935,13 @@ export interface components {
             use_fixtures: boolean;
             /** Version */
             version: string;
+            /**
+             * Checks
+             * @description Dependency name -> present/missing/ok/down/mocked.
+             */
+            checks?: {
+                [key: string]: string;
+            };
         };
         /** InputRequest */
         InputRequest: {
@@ -2433,7 +2440,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Health"];
+                    "application/json": components["schemas"]["HealthReport"];
                 };
             };
         };

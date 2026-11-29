@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from app.agent.context import ContextProvider, get_context_provider
 from app.agent.copilot import Copilot
 from app.agent.guest import AgentSentence, GuestAgent, TurnResult
+from app.agent.llm import default_llm
 from app.auth import guest_link
 from app.auth import session as staff_session
 from app.auth.ratelimit import RateLimit
@@ -50,7 +51,9 @@ class LiveSession:
         self.language = language
         self.server_tts = server_tts
         self.agent = GuestAgent(reservation_id, provider, channel="voice", language=language)
-        self.copilot = Copilot(reservation_id, provider, agent_language=agent_language)
+        self.copilot = Copilot(
+            reservation_id, provider, agent_language=agent_language, llm=default_llm()
+        )
         self.transcript: list[str] = []
         self.partial = ""
         self.last_word_at: float | None = None
@@ -164,7 +167,7 @@ class LiveSession:
                     latency_ms=latency,
                 )
         except Exception as exc:  # voice fails soft: the client still has agent_text to show/speak
-            log.warning("TTS failed: %s", exc)
+            log.warning("TTS failed: %s", type(exc).__name__)
             await self.send(type="error", text="tts unavailable; speak agent_text locally")
 
     def _schedule_tips(self, delay: float) -> None:
@@ -228,7 +231,7 @@ class AudioBridge:
                     elif isinstance(action, gradium.TurnEnd):
                         await self.session.on_final(action.text)
         except Exception as exc:
-            log.warning("STT stream ended: %s", exc)
+            log.warning("STT stream ended: %s", type(exc).__name__)
             await self.session.send(type="error", text="stt stream ended")
 
     async def close(self) -> None:

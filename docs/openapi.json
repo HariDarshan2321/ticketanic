@@ -1633,7 +1633,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Health"
+                  "$ref": "#/components/schemas/HealthReport"
                 }
               }
             }
@@ -2819,7 +2819,7 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "Health": {
+      "HealthReport": {
         "properties": {
           "status": {
             "type": "string",
@@ -2833,6 +2833,14 @@
           "version": {
             "type": "string",
             "title": "Version"
+          },
+          "checks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Checks",
+            "description": "Dependency name -> present/missing/ok/down/mocked."
           }
         },
         "additionalProperties": false,
@@ -2842,7 +2850,7 @@
           "use_fixtures",
           "version"
         ],
-        "title": "Health"
+        "title": "HealthReport"
       },
       "InputRequest": {
         "properties": {
