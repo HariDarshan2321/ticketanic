@@ -29,3 +29,8 @@ CREATE TABLE IF NOT EXISTS messages (
   conversation_id String, reservation_id String, ts DateTime64(3, 'Europe/Berlin'), seq UInt64,
   sender LowCardinality(String), channel LowCardinality(String), text String
 ) ENGINE = MergeTree ORDER BY (conversation_id, ts, seq);
+
+CREATE TABLE IF NOT EXISTS assistant_memory (
+  user_id String, ts DateTime64(3, 'Europe/Berlin'), seq UInt64,
+  kind LowCardinality(String), text String, source_case_id String, deleted UInt8
+) ENGINE = MergeTree ORDER BY (user_id, seq, ts);

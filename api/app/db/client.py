@@ -10,6 +10,8 @@ from app.settings import Settings, get_settings
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 TABLES = ("events", "facts", "case_events", "cards", "kb_revisions", "messages")
+# Own seq space (epoch ms); kept out of TABLES so it never feeds the global sequence.
+SIDE_TABLES = ("assistant_memory",)
 
 # Current value of every fact at time T; (ts, seq) keeps ties stable.
 FACTS_AT_SQL = """

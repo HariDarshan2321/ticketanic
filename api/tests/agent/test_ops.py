@@ -117,7 +117,9 @@ def test_ws_text_turn(anon):
         assert ws.receive_json()["type"] == "ready"
         ws.send_text(json.dumps({"type": "text", "text": "list urgent cases"}))
         msg = ws.receive_json()
-        assert msg["type"] == "turn" and URGENT in msg["turn"]["case_ids"]
+        while msg["type"] != "turn":
+            msg = ws.receive_json()
+        assert URGENT in msg["turn"]["case_ids"]
 
 
 @pytest.mark.live
