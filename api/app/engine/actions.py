@@ -15,6 +15,7 @@ from pydantic_settings import BaseSettings
 from app.contracts import Case, CaseEvent, Event, Fact
 from app.engine.cards import approved_cards
 from app.engine.cases import ENGINE, fold, history, opened_data
+from app.engine.dispatch_text import pick_language, render
 from app.engine.extraction import run_extractor
 from app.engine.learning import card_store_for, draft_card_for
 from app.engine.mask import mask_text
@@ -41,6 +42,16 @@ class ActionError(ValueError):
 
 
 # --- helpers ----------------------------------------------------------------------------------
+def notify_case(case: Case, kind: str, reason: str | None = None) -> None:
+    """Fan a case event out to Slack / webhook; never lets a channel break the case flow."""
+    from app.integrations import notify as hub
+
+    try:
+        hub.notify(hub.build_event(case, kind, reason))  # type: ignore[arg-type]
+    except Exception as exc:
+        log.warning("notify %s failed: %s", kind, type(exc).__name__)
+
+
 def case_at(store: Store, case_id: str, t: datetime) -> Case:
     case = fold(history(store, t, case_id).get(case_id, []))
     if case is None:
@@ -79,6 +90,11 @@ def phone_for(store: Store, person: str, t: datetime) -> str | None:
     return allowed_phone(person) or next(
         (p.get("phone") for p in _people(store, t).values() if p.get("name") == person), None
     )
+
+
+def person_language(store: Store, person: str, t: datetime) -> str:
+    known = next((p for p in _people(store, t).values() if p.get("name") == person), {})
+    return pick_language(known.get("languages"))
 
 
 def suggested_person(case: Case) -> str | None:
@@ -131,11 +147,8 @@ def dispatch(
     if force_mock and not vonage.messages_mocked():
         log.warning("dispatch: %s not in DISPATCH_PHONES, send mocked", person)
     others = [s.text for s in open_steps if s.id != step.id]
-    lines = [case.title, f"Task: {step.text}", *(f"Also: {x}" for x in others)]
-    if case.due_at:
-        lines.append(f"Due: {case.due_at:%H:%M}")
-    lines.append("Reply 1 = I do it, 2 = I can't. Send a voice note when done.")
-    text = mask_text("\n".join(lines))
+    due = f"{case.due_at:%H:%M}" if case.due_at else None
+    text = mask_text(render(person_language(store, person, t), case.title, step.text, others, due))
     sent = vonage.send_whatsapp(
         phone,
         text,
@@ -183,7 +196,9 @@ def escalate(store: Store, case_id: str, t: datetime, reason: str, actor: str = 
         {"from": previous, "team": team, "person": person, "reason": reason},
         actor,
     )
-    return case_at(store, case_id, t)
+    escalated = case_at(store, case_id, t)
+    notify_case(escalated, "escalated", reason)
+    return escalated
 
 
 def close(store: Store, case_id: str, t: datetime, reason: str, close_as: str, actor: str) -> Case:
@@ -195,6 +210,7 @@ def close(store: Store, case_id: str, t: datetime, reason: str, close_as: str, a
     )
     closed = case_at(store, case_id, t)
     draft_card_for(closed, card_store_for(store))
+    notify_case(closed, "closed", reason)
     return closed
 
 
@@ -339,6 +355,7 @@ def apply_field_event(store: Store, event: Event, t: datetime) -> str | None:
             {"reason": "field confirmed all steps done", "close_as": close_as, "by": actor},
             actor,
         )
+        notify_case(case_at(store, case.case_id, t), "closed", "field confirmed all steps done")
     return case.case_id
 
 

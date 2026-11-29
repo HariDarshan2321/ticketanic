@@ -755,6 +755,7 @@ export interface components {
             steps: components["schemas"]["Step"][];
             /** Guest Line */
             guest_line?: string | null;
+            guest_message?: components["schemas"]["GuestMessage"] | null;
             /** Escalate At */
             escalate_at?: string | null;
             /** Evidence */
@@ -1066,6 +1067,21 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /** GuestMessage */
+        GuestMessage: {
+            /** Text */
+            text: string;
+            /**
+             * Language
+             * @description Source language, when translated.
+             */
+            language?: string | null;
+            /**
+             * Translation
+             * @description English text; null if English.
+             */
+            translation?: string | null;
         };
         /** GuestReportResponse */
         GuestReportResponse: {

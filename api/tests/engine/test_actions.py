@@ -179,6 +179,96 @@ def test_hermetic_env_clears_dispatch_phones():
     assert engine_settings().dispatch_phones == ""
 
 
+def test_escalate_and_close_notify_once_each(clock, monkeypatch):
+    from app.engine import actions
+    from app.integrations import notify as hub
+
+    sent = []
+    monkeypatch.setattr(hub, "notify", lambda e: sent.append(e.kind))
+    case_id = _studio(clock).case_id
+    actions.escalate(clock.store, case_id, clock.now(), "test")
+    actions.close(clock.store, case_id, clock.now(), "done", "closed", "staff")
+    assert sent == ["escalated", "closed"]
+
+
+def test_urgent_open_cases_are_announced_once(clock, monkeypatch):
+    from app.engine.pipeline import announce_opened
+    from app.integrations import notify as hub
+
+    sent = []
+    monkeypatch.setattr(hub, "notify", lambda e: sent.append(e.case_id))
+    clock.store.memo.pop("announced", None)
+    cases = [c for c in cases_at(clock.store, clock.now()) if c.status == "open"]
+    ids = [c.case_id for c in cases]
+    announce_opened(clock.store, clock.now(), ids)
+    announce_opened(clock.store, clock.now(), ids)
+    expected = {c.case_id for c in cases if c.priority in ("urgent", "high")}
+    assert expected and sorted(sent) == sorted(expected)
+
+
+@pytest.mark.parametrize(
+    ("languages", "expected"),
+    [
+        ('["de", "en"]', "de"),
+        ('["uk", "ru", "en"]', "en"),
+        ('["sw"]', "sw"),
+        ('["uk", "ru"]', "en"),
+        (None, "en"),
+        ("not json", "en"),
+    ],
+)
+def test_language_choice_for_field_text(languages, expected):
+    from app.engine.dispatch_text import pick_language
+
+    assert pick_language(languages) == expected
+
+
+def test_dispatch_text_follows_the_persons_language(clock):
+    from app.engine.actions import dispatch, person_language
+    from app.engine.dispatch_text import render
+
+    dispatch(clock.store, _studio(clock).case_id, clock.now(), to_person="Sophie Wendt")
+    lang = person_language(clock.store, "Sophie Wendt", clock.now())
+    assert lang in {"de", "en"}
+    assert vonage.SENT[-1].text.splitlines()[-1] == render(lang, "", "", [], None).splitlines()[-1]
+
+
+def test_render_translates_labels_and_defaults_to_english():
+    from app.engine.dispatch_text import render
+
+    assert "Aufgabe: Batterie" in render("de", "T", "Batterie", ["x"], "22:00")
+    assert "Fällig: 22:00" in render("de", "T", "a", [], "22:00")
+    assert "Kazi: a" in render("sw", "T", "a", [], None)
+    assert render("xx", "T", "a", [], None).startswith("T\nTask: a")
+
+
+def test_case_carries_the_latest_guest_message_with_translation(clock, monkeypatch):
+    from app.contracts import Event
+    from app.engine import guest_message
+    from app.extract.translate import Translation
+
+    case = _studio(clock)
+    event = Event(
+        ts=clock.now(),
+        seq=clock.store.next_seq(),
+        kind="guest_msg",
+        entity_ids=case.scope_ids,
+        payload={"text": "Die Heizung ist kaputt, Code 4711"},
+        source_file="t",
+        source_id="gm-1",
+        actor="guest",
+    )
+    clock.store.insert_events([event])
+    monkeypatch.setattr(
+        guest_message,
+        "translate_to_english",
+        lambda text, sid: Translation(language="German", english="Heating broken, code 4711"),
+    )
+    got = guest_message.with_guest_message(clock.store, case, clock.now()).guest_message
+    assert got and got.language == "German"
+    assert "4711" not in got.text and "4711" not in (got.translation or "")
+
+
 def test_field_conversation_is_in_case_history(clock):
     from app.engine.actions import dispatch
     from app.integrations import stt

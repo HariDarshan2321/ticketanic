@@ -104,6 +104,20 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             <p className="mt-2">{item.guest_line ?? "Nothing yet. Fix it before they notice."}</p>
           </section>
 
+          {item.guest_message && (
+            <section className="card">
+              <div className="eyebrow">Guest wrote</div>
+              <p className="mt-2">{item.guest_message.text}</p>
+              {item.guest_message.translation && (
+                <p className="mt-2 border-t border-line pt-2 text-sm">
+                  <span className="eyebrow">Translated from {item.guest_message.language ?? "another language"}</span>
+                  <br />
+                  {item.guest_message.translation}
+                </p>
+              )}
+            </section>
+          )}
+
           <section>
             <SectionTitle title="Timeline" />
             {item.history.length === 0 ? (

@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     vonage_whatsapp_sandbox_number: str = ""
     vonage_mock: bool = True
     tavily_api_key: SecretStr = SecretStr("")
+    slack_webhook_url: SecretStr = SecretStr("")
+    outbound_webhook_url: SecretStr = SecretStr("")
+    outbound_webhook_secret: SecretStr = SecretStr("")
 
     @property
     def web_origins(self) -> list[str]:
