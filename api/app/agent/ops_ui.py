@@ -51,6 +51,26 @@ def guard_markers(text: str, allowed: set[int]) -> str:
     return re.sub(r"[ \t]{2,}", " ", MARKER.sub(keep, text)).strip()
 
 
+def compact_citations(text: str, sources: list[OpsSource]) -> tuple[str, list[OpsSource]]:
+    """Keep only cited sources, renumbered in citation order; groups become adjacent [n][m]."""
+    by_n = {s.n: s for s in sources}
+    order: list[int] = []
+
+    def renumber(m: re.Match[str]) -> str:
+        out = []
+        for raw in m.group(1).split(","):
+            n = int(raw)
+            if n not in by_n:
+                continue
+            if n not in order:
+                order.append(n)
+            out.append(f"[{order.index(n) + 1}]")
+        return "".join(out)
+
+    text = MARKER.sub(renumber, text)
+    return text, [by_n[n].model_copy(update={"n": i + 1}) for i, n in enumerate(order)]
+
+
 def cited(text: str) -> set[int]:
     return {int(n) for m in MARKER.findall(text) for n in re.split(r"\s*,\s*", m)}
 
@@ -84,6 +104,12 @@ def derive(name: str, args: dict[str, Any], result: str, write: bool = False) ->
             for r in rows[:HIGHLIGHT_CARDS]
         ]
         return out
+    if name == "get_unit_history":
+        cid = data.get("case_id")
+        return [
+            UiAction(type="highlight", case_id=cid, target="evidence", ref=ref)
+            for ref in data.get("shown_refs") or []
+        ]
     if name == "get_case" and data.get("case_id"):
         cid = data["case_id"]
         out = [UiAction(type="open_case", case_id=cid)]

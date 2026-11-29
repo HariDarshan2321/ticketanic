@@ -50,7 +50,7 @@ export function TicLauncher() {
 
   if (hidden) return null;
 
-  const state: TicState = a.talking ? "listening" : a.speaking ? "speaking" : a.busy ? "thinking" : "idle";
+  const state: TicState = a.voice;
   const bubble = a.step ?? (a.look ? `Looking at: ${a.look}` : a.open ? null : nudge);
 
   function down() {

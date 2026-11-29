@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { browserApi, type CaseSummary, type ReplayState, type Schemas } from "@/lib/api";
 import { berlinTime } from "@/lib/format";
+import { ownerName } from "@/lib/owner";
 
 type Radar = Schemas["RadarResponse"];
 type ReplayEvent = ReplayState["events"][number];
@@ -150,7 +151,7 @@ function CaseState({ item, prevented }: { item: CaseSummary; prevented: ReplayEv
       </div>
       <p className="mt-1 font-display text-xl leading-snug font-medium">{item.title}</p>
       {item.next_step && <p className="mt-1 text-lg">{item.next_step}</p>}
-      <p className="mt-2 text-sm opacity-80">Owner: {item.owner.person ?? item.owner.team}</p>
+      <p className="mt-2 text-sm opacity-80">Owner: {ownerName(item.owner)}</p>
       {guestLine && (
         <div className="mt-3 border-t border-brand-ink/15 pt-3">
           <div className="font-display text-2xl font-semibold">Prevented</div>

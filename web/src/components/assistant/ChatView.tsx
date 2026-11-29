@@ -6,6 +6,7 @@ import { type OpsSource, MARKER } from "@/lib/assistant";
 
 import { type Line, useAssistant } from "./AssistantProvider";
 import { MemoryDrawer } from "./MemoryDrawer";
+import { VoiceDock } from "./VoiceDock";
 
 const SUGGESTIONS = ["What's open?", "Which urgent cases are open?", "Who's on call for heating?", "Look at the first one"];
 const TYPE_MS = 18;
@@ -43,7 +44,7 @@ function Marked({ text, sources, onOpen }: { text: string; sources: OpsSource[];
                   onClick={() => onOpen(src)}
                   title={src.label}
                   aria-label={`Source ${n}: ${src.label}`}
-                  className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 align-baseline font-mono text-[0.6875rem] leading-none text-brand-ink hover:bg-ink hover:text-ink-inverse"
+                  className="mx-[3px] inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 align-baseline font-mono text-[0.6875rem] leading-none text-brand-ink hover:bg-ink hover:text-ink-inverse"
                 >
                   {n}
                 </button>
@@ -64,7 +65,7 @@ function Bubble({ line }: { line: Line }) {
   return (
     <div className={line.from === "you" ? "ml-8 text-right" : "mr-4"}>
       <p
-        className={`inline-block rounded-2xl px-3 py-2 text-left text-sm ${line.from === "you" ? "bg-surface-strong" : "bg-surface"}`}
+        className={`inline-block rounded-2xl px-3 py-2 text-left text-sm ${line.from === "you" ? "bg-surface-strong" : "bg-surface"} ${line.interrupted ? "text-muted italic" : ""}`}
       >
         <Marked text={shown} sources={sources} onOpen={openSource} />
       </p>
@@ -79,6 +80,12 @@ function Bubble({ line }: { line: Line }) {
             </li>
           ))}
         </ul>
+      )}
+      {done && !!line.searched && line.searched > sources.length && (
+        <details className="mt-1.5 text-xs text-muted">
+          <summary className="cursor-pointer">Searched {line.searched} cases</summary>
+          <p className="mt-1">Only the sources cited above are shown.</p>
+        </details>
       )}
       {done && sources.length > 0 && (
         <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Sources">
@@ -115,13 +122,6 @@ export function ChatView({ page = false }: { page?: boolean }) {
     el.reset();
   }
 
-  function pttKey(e: React.KeyboardEvent, down: boolean) {
-    if (e.key !== " " && e.key !== "Enter") return;
-    e.preventDefault();
-    if (down) void a.startTalk();
-    else a.stopTalk();
-  }
-
   return (
     <div data-assistant className="relative flex h-full min-h-0 flex-col">
       <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">
@@ -142,8 +142,7 @@ export function ChatView({ page = false }: { page?: boolean }) {
         {a.lines.map((line, i) => (
           <Bubble key={i} line={line} />
         ))}
-        {a.partial && <p className="ml-8 text-right text-sm text-muted">{a.partial}…</p>}
-        {a.busy && (
+                {a.busy && (
           <p className="text-sm text-muted" role="status">
             {a.step ?? "Thinking…"}
           </p>
@@ -171,6 +170,7 @@ export function ChatView({ page = false }: { page?: boolean }) {
         </p>
       )}
 
+      <VoiceDock large={page} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -178,18 +178,6 @@ export function ChatView({ page = false }: { page?: boolean }) {
         }}
         className="flex gap-2 border-t border-line px-5 py-4"
       >
-        <button
-          type="button"
-          aria-pressed={a.talking}
-          onPointerDown={() => void a.startTalk()}
-          onPointerUp={a.stopTalk}
-          onPointerLeave={() => a.talking && a.stopTalk()}
-          onKeyDown={(e) => pttKey(e, true)}
-          onKeyUp={(e) => pttKey(e, false)}
-          className={`btn btn-sm ${a.talking ? "btn-primary" : "btn-ghost"}`}
-        >
-          {a.talking ? "Listening…" : "Hold to talk"}
-        </button>
         <input name="text" aria-label="Ask Tic" placeholder="Type a question or command" className="field flex-1" autoComplete="off" />
         <button className="btn btn-primary btn-sm" disabled={a.busy}>
           Send
