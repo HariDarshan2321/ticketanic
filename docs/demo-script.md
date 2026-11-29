@@ -4,38 +4,47 @@ Live web: https://ticketanic-web-tjuf7he3ma-ew.a.run.app · API docs: https://ti
 
 Before recording: log in (password + SMS), open the Radar at replay time Sat 10:00, put one phone with WhatsApp next to the laptop (its number must be in `DISPATCH_PHONES`), close other tabs, turn off notifications, use a headset for the voice part.
 
-## 2:30 video (Loom): four cases
+## 1:30 video: four cases (runbook for a person or an agent)
 
-Record in Loom with the screen and a small face bubble; share as public. Five short takes, trim the waits.
-Step-by-step guide with what you will see and what happens in the backend: ask Darshan for the "Ticketanic Recording Guide" page.
+Goal: a 1:30 screen recording (Loom, public link) with voiceover, on the live app. Four cases: proactive fix, guest with a person needed, guest answered without a person, and one message to a whole building.
 
-**Before you record**
-- Ask for a prod data reset (Sat 10:00, every case fresh). Each case works once.
-- Log in with **Jury login** on the login page (no password, no SMS).
-- Open 4 tabs: Radar · Anna's guest page and Henrik's guest page (case page → **Show guest link + QR**) · Assistant.
-- The dispatch goes to Darshan's WhatsApp: record case 1 with him. Send "hi" to the Vonage sandbox first.
-
-| Time | Click | Say |
+### 0. Setup (before recording)
+| # | Do | Check |
 |---|---|---|
-| 0:00 | Radar | "The Titanic did not sink because nobody saw the iceberg. The warning never reached the bridge. At Arbio, a person reads every chat, writes the tickets and chases the teams, while the guest waits." |
-| 0:12 | Radar, point at the lanes | "Ticketanic is the lookout. Incoming events from every channel, bookings, smart locks, emails, WhatsApp, guest chats, land in one place. Rules run as SQL on ClickHouse. Above water: a guest wrote. Below water: six icebergs no guest has seen yet." |
-| 0:28 | Daniel's lock case (below water) | "Daniel lands at 23:30 and his lock battery is at 9 percent. The AI does not decide what to do. Playbook cards do: steps, team, escalation, and what the guest hears." |
-| 0:40 | **Dispatch** → phone: reply `1`, then a **voice note** "Erledigt, Batterien gewechselt, Backup-Code getestet" → reload | "One click sends Sophie the task on WhatsApp, in German. She replies 1, and when she is done, a voice note. Gradium transcribes it, Gemini checks it really says done." |
-| 1:00 | Tick **Guest informed** → **Verify fix** (about 15 s) → Prevented | "Nothing closes by itself. A person verifies. Prevented, before Daniel ever noticed." |
-| 1:08 | Anna's guest page → **Write**: "The heater is still not working and the bedroom is very cold. When will someone come?" | "When a guest does write, it is on Arbio's own guest page. Anna's heating broke again. The agent knows the last repair and the plan, and never promises a time, money or a door code. That is code, not a prompt." |
-| 1:25 | Anna's case, scroll the steps | "Staff get the playbook, team by team." |
-| 1:30 | Henrik's guest page → **Write**: "Hi! What is the wifi name in my apartment, and where is the router?" | "Henrik asks for the wifi. Arbio's old bot sent guests to a router that no longer exists. Ticketanic answers from the newest facts. No person needed." |
-| 1:45 | Assistant → "The entry door of Lindenhof front building is broken, tell all guests in that building to use the back gate." | "Now a whole building. The entry door is broken. One sentence to Tic, our ops agent. It finds every guest staying in that building, and the channel each one booked through." |
-| 2:00 | Type **yes** | "I confirm, and they are all told. Tic can also tell me what is urgent, or dispatch and escalate, always after a person confirms." |
-| 2:12 | Knowledge page (bot truth meter) | "And it learns: closed cases draft new playbooks, stale knowledge gets a fix, and nothing goes live without a named approver." |
-| 2:22 | Radar | "Found before the guest, verified by a person, a whole building told in one click. No more icebergs. You could use it on Monday." |
+| 0.1 | Ask for a prod data reset (owner runs `make demo` against prod ClickHouse and restarts the API). Each case works once per reset. | Radar shows "Sat 10:00", Above water 13, Below water 6. |
+| 0.2 | Open `https://ticketanic-web-tjuf7he3ma-ew.a.run.app/login` → click **Jury login (no password, no SMS)**. | You land on `/radar`, top right says "Jury (demo)". |
+| 0.3 | Radar → open "Anna Zielińska: fault is back…" → **Show guest link + QR** → open the link in a new tab. Repeat for "Henrik Lund: There is no Vodafone Station…". | Guest pages show "Your trip", Report a problem, Write. |
+| 0.4 | Open `/assistant` in a fourth tab. | Tic panel with a text box. |
+| 0.5 | The WhatsApp dispatch goes to the owner's phone (`DISPATCH_PHONES`). That person sends "hi" to the Vonage sandbox and stays next to you for case 1. | — |
 
-What to expect, and traps:
-- Case 1: a typed "Done" does not mark steps done; only a voice note does. Avoid "nicht", "noch", "not" in the note.
-- Case 3: ask it as a question, once. "The internet is broken" goes to a person on purpose; the same question twice counts as a conflict. The answer is logged on the case ("Guest Told · guest_agent"); the case stays open, so do not say it closes itself.
-- Case 4: say "front building"; plain "Lindenhof" matches two buildings and Tic asks which. Tic answers "Send this to 2 guests in Lindenhof front building (1 Airbnb, 1 Booking.com) … Say yes to confirm", then "Done. Sent to 2 guests …". Booking.com and Airbnb delivery is mocked and labelled as mocked; each message is stored in ClickHouse. Guests do not see past messages on their page yet, so stay on Tic.
+### 1. Script (about 180 words; trim every wait in the editor)
+| Time | Do (exact) | Expect on screen | Say |
+|---|---|---|---|
+| 0:00 | Radar tab. Point at **Below water**. | Two lanes, 13 above, 6 below. | "The Titanic did not sink because nobody saw the iceberg. The warning never reached the bridge. Ticketanic is Arbio's lookout: incoming events from every channel land in one place. Below water: six problems no guest has seen yet." |
+| 0:15 | Click "23:30 today: Daniel Okafor may be locked out of Lindenhof Studio 11" → **Dispatch**. | "Sent to Sophie Wendt. Waiting for the reply…"; German task in Field conversation. | "Daniel lands at 23:30 and his lock battery is at 9 percent. Playbook cards, not the AI, decide the steps. One click sends Sophie the task on WhatsApp." |
+| 0:30 | Phone: reply `1`, then a voice note "Erledigt, Batterien gewechselt, Backup-Code getestet". Reload. Tick **Guest informed** → **Verify fix**; wait ~15 s. | "Fix reported by Sophie Wendt — verify", then "Prevented — fixed before the guest noticed". | "She replies 1, then a voice note. Gradium transcribes it, Gemini checks it says done. A person verifies: prevented, before Daniel noticed." |
+| 0:45 | Anna's tab → **Write** → "The heater is still not working and the bedroom is very cold. When will someone come?" → Enter. | Reply in ~5–10 s: sorry, cleaner checks with a photo, technician organised, time told when confirmed, mentions the fix on 12 November. No time promised. | "When a guest writes, the agent knows the last repair and never promises a time, money or a door code. That rule is code." |
+| 0:55 | Henrik's tab → **Write** → "Hi! What is the wifi name in my apartment, and where is the router?" → Enter. | "…KB12-5G, and the router is located in the hallway cupboard on the top shelf." | "Henrik asks for the wifi: the right answer from the newest facts. No person needed." |
+| 1:05 | Assistant tab → type "The entry door of Lindenhof front building is broken, tell all guests in that building to use the back gate." → Send → type `yes` → Send. | "Send this to 2 guests in Lindenhof front building (1 Airbnb, 1 Booking.com) … Say yes to confirm." then "Done. Sent to 2 guests in Lindenhof front building." | "The entry door is broken. One sentence to Tic, our ops agent: it finds every guest in that building and their channel, and sends after I confirm." |
+| 1:20 | Radar tab. | — | "Found before the guest, verified by a person, a whole building told in one click. No more icebergs. Ready for Monday." |
+
+Over 1:30: drop the Henrik row first.
+
+### 2. If the screen does not match
+- Case 1, steps stay ACCEPTED: a typed "Done" does not count; send a voice note. Do not use "nicht", "noch" or "not" in it. No WhatsApp arrives: the sandbox 24 h window is closed; send "hi" from the phone, then **Dispatch** again.
+- Verify shows "Sending…": wait up to 20 s (closing drafts a playbook card with Gemini).
+- Case 2 reply is "I am passing this to Guest Communication…": that is the safety handover (slow model). Keep it, or reset and retake.
+- Case 3: ask once, as a question. "The internet is broken" or the same question twice goes to a person on purpose. The case stays open with "Guest Told · guest_agent"; do not say it closes itself.
+- Case 4: plain "Lindenhof" matches two buildings and Tic asks which; say "front building". Booking.com and Airbnb delivery is mocked and labelled as mocked; each message is stored in ClickHouse. Guests do not see past messages on their page yet, so stay on Tic.
 - Do not click Approve on the Kanalblick knowledge draft: it still says "Vodafone Station".
-- Over 2:30: cut the Knowledge line first, then Anna's staff steps.
+- Any retake of a case: ask for a prod reset first.
+
+### 3. What happens in the backend (for questions)
+- **Radar:** every booking, lock reading, email, chat and repair job is an append-only event in ClickHouse; rules R1–R5, R8, E9 are SQL that rebuild the state at time T; each hit is a case with owner, priority and deadline.
+- **Case 1:** playbook card `lock_battery_before_arrival` (YAML) sets steps, owners, escalation and the guest line. Vonage Messages API sends WhatsApp; inbound webhooks are verified. Gradium speech-to-text auto-detects the language; Gemini reads the meaning. Verify writes `case_events`; nothing closes without a person.
+- **Case 2:** Gemini guest agent with the stay's cases, property memory and approved knowledge; every sentence is checked in code (no codes, money, times, promises, false action claims, unsafe advice); anger, money, a move or a hotel hands over. Recorded eval 42/42, 0 code leaks.
+- **Case 3:** the agent reads unit facts and repair jobs; guest words never change the knowledge base, only a named approver does.
+- **Case 4:** Tic (Gemini with tools over the same engine) finds the building in the data-pack hierarchy and the guests staying today; every write needs a confirm.
 
 ## Partner clips (20–30 s each, for the partner channels)
 
