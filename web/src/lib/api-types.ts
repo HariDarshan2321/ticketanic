@@ -314,6 +314,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/guest-links/{reservation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mint Link */
+        post: operations["mint_link_guest_links__reservation_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/g/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Guest Stay */
+        get: operations["guest_stay_g__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/g/{token}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Guest Report */
+        post: operations["guest_report_g__token__report_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/g/{token}/cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Guest Case */
+        get: operations["guest_case_g__token__cases__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/guest-photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Guest Photo */
+        get: operations["guest_photo_guest_photos__photo_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/voice/token": {
         parameters: {
             query?: never;
@@ -422,6 +507,20 @@ export interface components {
             edited_text?: string | null;
             /** Note */
             note?: string | null;
+        };
+        /** Body_guest_report_g__token__report_post */
+        Body_guest_report_g__token__report_post: {
+            /** Text */
+            text: string;
+            /**
+             * Danger
+             * @default false
+             */
+            danger?: boolean;
+            /** Language */
+            language?: string | null;
+            /** Photo */
+            photo?: string | null;
         };
         /**
          * Card
@@ -742,6 +841,83 @@ export interface components {
              * @default null
              */
             url?: string | null;
+        };
+        /**
+         * GuestCaseStatus
+         * @description What a guest may see of a case: no steps, owners, phones, notes or codes.
+         */
+        GuestCaseStatus: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "received" | "in_progress" | "done";
+            /** Next Update By */
+            next_update_by?: string | null;
+            /** Guest Line */
+            guest_line?: string | null;
+        };
+        /** GuestLink */
+        GuestLink: {
+            /**
+             * Token
+             * @description HMAC-signed reservation id + expiry; opaque to clients.
+             */
+            token: string;
+            /**
+             * Path
+             * @description Web path of the guest page: /g/<token>.
+             */
+            path: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** GuestReportResponse */
+        GuestReportResponse: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "urgent" | "high" | "medium" | "low";
+            /** Next Update By */
+            next_update_by?: string | null;
+            /**
+             * Line
+             * @description Confirmation sentence in the guest's language.
+             */
+            line: string;
+        };
+        /** GuestStay */
+        GuestStay: {
+            /**
+             * Reservation Id
+             * @description Used by the existing chat and voice endpoints.
+             */
+            reservation_id: string;
+            /** Guest Name */
+            guest_name?: string | null;
+            /** Flat Name */
+            flat_name?: string | null;
+            /** Arrival Date */
+            arrival_date?: string | null;
+            /** Departure Date */
+            departure_date?: string | null;
+            /** Check In Time */
+            check_in_time?: string | null;
+            /** Check Out Time */
+            check_out_time?: string | null;
+            /**
+             * Language
+             * @default en
+             */
+            language?: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1908,12 +2084,18 @@ export interface operations {
     };
     chat_chat__reservation_id__post: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                token?: string | null;
+            };
+            header?: {
+                "x-guest-token"?: string | null;
+            };
             path: {
                 reservation_id: string;
             };
-            cookie?: never;
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
         };
         requestBody: {
             content: {
@@ -1928,6 +2110,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mint_link_guest_links__reservation_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservation_id: string;
+            };
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guest_stay_g__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestStay"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guest_report_g__token__report_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_guest_report_g__token__report_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guest_case_g__token__cases__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestCaseStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guest_photo_guest_photos__photo_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: string;
+            };
+            cookie?: {
+                ticketanic_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                    "image/webp": unknown;
                 };
             };
             /** @description Validation Error */

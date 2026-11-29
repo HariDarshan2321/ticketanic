@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 
-from app.auth import session
+from app.auth import guest_link, session
 from app.auth.staff import staff_user
 from app.integrations import gradium
 from app.integrations.gradium import AudioChunk
@@ -36,7 +36,7 @@ def _say(ws, kind: str, text: str) -> None:
 
 
 def test_auto_mode_answers_anna_with_the_next_step(client):
-    with client.websocket_connect(f"/live/{ANNA}") as ws:
+    with client.websocket_connect(f"/live/{ANNA}?token={_guest()}") as ws:
         assert ws.receive_json() == {"type": "mode", "mode": "auto"}
         _say(ws, "transcript_partial", "Any news?")
         assert ws.receive_json() == {"type": "transcript_partial", "text": "Any news?"}
@@ -48,6 +48,10 @@ def test_auto_mode_answers_anna_with_the_next_step(client):
         reply, seen = _until(ws, "agent_reply")
         assert "Kowalczyk" in reply["text"]
         assert not any(m["type"] in ("handover", "agent_audio") for m in seen)
+
+
+def _guest() -> str:
+    return guest_link.sign(ANNA, 4_102_444_800)
 
 
 def _ticket() -> str:
@@ -96,7 +100,7 @@ def test_audio_without_key_reports_once(client):
 
 
 def test_invalid_message_gets_error(client):
-    with client.websocket_connect(f"/live/{ANNA}") as ws:
+    with client.websocket_connect(f"/live/{ANNA}?token={_guest()}") as ws:
         ws.receive_json()
         ws.send_text("{not json")
         assert ws.receive_json() == {"type": "error", "text": "invalid message"}
@@ -108,7 +112,7 @@ def test_server_tts_streams_agent_audio(client, monkeypatch):
             yield AudioChunk(audio_b64=sentence[:4], sample_rate=48000)
 
     monkeypatch.setattr(gradium, "synthesize", fake_synthesize)
-    with client.websocket_connect(f"/live/{ANNA}?tts=server") as ws:
+    with client.websocket_connect(f"/live/{ANNA}?tts=server&token={_guest()}") as ws:
         ws.receive_json()
         _say(ws, "transcript_final", "Any news?")
         audio, _ = _until(ws, "agent_audio")

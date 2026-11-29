@@ -202,11 +202,11 @@ _MAINTENANCE = re.compile(
 NEW_CASE_RULE = "GUEST"
 
 
-def classify_owner(text: str) -> tuple[str, Priority]:
+def classify_owner(text: str, danger: bool = False) -> tuple[str, Priority]:
     """Owner team and priority for a problem the guest reports that no rule has seen."""
     if _MAINTENANCE.search(text):
-        return "property_management_de", "high"
-    return "guest_comm_de_at", "medium"
+        return "property_management_de", "urgent" if danger else "high"
+    return "guest_comm_de_at", "urgent" if danger else "medium"
 
 
 HANDOVER_LINE = {
@@ -311,10 +311,17 @@ class GuestAgent:
                 case.case_id, "escalated", {"reason": reason, "summary": summary, "to": "staff"}
             )
 
-    async def open_guest_case(self, ctx: AgentContext, guest_text: str, reason: str) -> str:
+    async def open_guest_case(
+        self,
+        ctx: AgentContext,
+        guest_text: str,
+        reason: str,
+        danger: bool = False,
+        photo_ids: tuple[str, ...] = (),
+    ) -> str:
         """No case covers what the guest reports: open one with their words as evidence."""
         now = datetime.now(BERLIN)
-        team, priority = classify_owner(guest_text)
+        team, priority = classify_owner(guest_text, danger)
         case_id = case_id_for(NEW_CASE_RULE, [self.reservation_id, self.conversation_id])
         words = mask_secrets(guest_text, ctx.secrets)
         await self.add_case_event(
@@ -337,7 +344,11 @@ class GuestAgent:
                         "label": f"Guest said: {words}",
                         "source_file": "conversations.json",
                         "source_id": self.conversation_id,
-                    }
+                    },
+                    *(
+                        {"label": "Guest photo", "source_file": "guest_photos", "source_id": p}
+                        for p in photo_ids
+                    ),
                 ],
                 "reason": reason,
             },
@@ -347,7 +358,11 @@ class GuestAgent:
         await self.add_case_event(
             case_id,
             "prioritised",
-            {"priority": priority, "due_at": due.isoformat(), "why": "guest report"},
+            {
+                "priority": priority,
+                "due_at": due.isoformat(),
+                "why": "guest reports danger" if danger else "guest report",
+            },
         )
         self._new_case_due = due
         return case_id
