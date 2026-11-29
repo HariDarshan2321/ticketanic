@@ -3,7 +3,10 @@
 [![CI](https://github.com/HariDarshan2321/ticketanic/actions/workflows/ci.yml/badge.svg)](https://github.com/HariDarshan2321/ticketanic/actions/workflows/ci.yml)
 [![Security](https://github.com/HariDarshan2321/ticketanic/actions/workflows/security.yml/badge.svg)](https://github.com/HariDarshan2321/ticketanic/actions/workflows/security.yml)
 
-**Finds guest problems in an apartment operator's data before the guest does, gives each one an owner and a next step, and tracks it until the field team reports it done.** Built at BIG BERLIN HACK 2026, Arbio track "From Guest Problem to Fixed", on Arbio's invented data pack.
+**Finds guest problems in an apartment operator's data before the guest does, gives each one an owner and a next step, and closes it only when a person verifies the fix.** Built at BIG BERLIN HACK 2026, Arbio track "From Guest Problem to Fixed", on Arbio's invented data pack.
+
+## Demo video
+Video (2 min): _link added on submission_ · Screen walkthrough: [docs/demo-script.md](docs/demo-script.md) · Guest page: [before / after](docs/screenshots/)
 
 ## The problem (Arbio)
 From the organizer interview and the data pack at Sat 10:00 ([docs/BUILD_PLAN.md](docs/BUILD_PLAN.md), [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md)):
@@ -16,22 +19,22 @@ Status: **Live** = in `main` and on the public demo (real mode). **Built** = in 
 
 | Part | What it does | Status |
 |---|---|---|
-| Iceberg Radar | Open cases at time T: above water (a guest wrote) and below water (predicted). On the data pack at 10:00 it shows 13 above and 4 below. | Live |
+| Iceberg Radar | Open cases at time T: above water (a guest wrote) and below water (predicted). On the data pack at 10:00 it shows 13 above and 5 below. | Live |
 | Case engine | Rules as SQL at time T: R1 lock battery vs arrival, R2 two sources disagree, R3 ops email changes a fact, R4 bot claim vs data, R5 double booking (two paid stays overlap on one flat), R8 repeat fault, E9 unread chat. Hits become cases with owner, priority, deadline, evidence. Re-plan splits a delayed case. Every change is a `case_events` row. | Live (R1–R5, R8, E9, split); R6–R7 Planned |
 | Dispatch and escalation | `POST /cases/{id}/dispatch` sends a WhatsApp task; reply "1" accepts, a voice note marks steps done; the escalation timer moves a case to the card's team. | Live; fixture mode keeps case state in memory |
 | Live input | `POST /input`: staff add a guest message, device value, booking or note; the engine re-plans. | Built |
-| Playbook cards | 4 active YAML cards (R1 lock battery, R3 building emergency, R4 wifi, R8 own boiler) + 8 drafts in `api/playbooks/drafts/` set team, steps, escalation and guest line. Drafts need approval; most wait for R5–R7. AI never decides. | Built |
+| Playbook cards | 4 active YAML cards (R1 lock battery, R3 building emergency, R4 wifi, R8 own boiler) + 8 drafts in `api/playbooks/drafts/` set team, steps, escalation and guest line. Drafts need approval; some wait for R6–R7. AI never decides. | Built |
 | Guest agent, Auto mode | Answers by chat or voice from the stay's cases and approved knowledge. Guardrails in code: no codes, no money, no unknown times; money, move or hotel hands over. | Live (`/chat`, `/live`) |
 | Copilot, Assist mode | Same live stream; tips for the human on the call (facts, matching case, warnings, candidate hotels from Tavily, next sentence). | Live |
 | Learning loop | KB fixes and card drafts go live only after a named approver; the agent reads an approved fix on its next turn. Guest claims are rejected as evidence. A stale-KB rule hit drafts a KB fix; a case closed without a card drafts a card. | Live (in-memory store) |
 | Ops assistant | Staff ask about cases and command actions by text or voice (`/ops/assistant`); a write runs only after the staff member confirms. | Live |
-| Guest page | Signed link `/g/[token]`: stay view, case status, problem report with photo. | Live |
+| Guest page | Signed link `/g/[token]` in the layout of Arbio's own guest reservation page: stay dates, then a Support section with report a problem (photo, danger flag), chat and call; case status after a report. | Live |
 | Night brief, truth meter, ops metrics | `GET /briefs/night` spoken handover brief; `GET /metrics/truth` how often the bot was wrong vs data; `GET /ops/metrics` case flow numbers (web `/ops/metrics`). | Live |
 | Replay clock | Plays the pack's timed events through the same pipeline; rewind needs no deletes. | Live |
 | 2FA login | bcrypt password + Vonage Verify v2 SMS code + signed session. | Live |
-| Evals | `make eval`: 27-case golden set on recorded Gemini output, runs in CI. Last result: 27/27 pass, 0 code leaks, p50 2.6 s ([docs/evals/results.md](docs/evals/results.md)). | Built |
+| Evals | `make eval`: 42-case golden set on recorded Gemini output, runs in CI. Last result: 42/42 pass, 0 code leaks, p50 1.5 s ([docs/evals/results.md](docs/evals/results.md)). | Built |
 
-How a case closes: when the field person reports all steps done (WhatsApp or voice note), the engine closes it with the card's `close_as` (for example `prevented`). Staff can also close a case by hand. The replay screen labels events "prevented" in the browser from case status.
+How a case closes: when the field person reports all steps done (WhatsApp or voice note), the case shows "Fix reported — verify". A staff member clicks **Verify fix** (and ticks "Guest informed" when the guest was told); the case then closes with the card's `close_as` (for example `prevented`). Known limitation: for guest-reported cases the API does not yet require "guest informed" before closing, and staff can still close a case by hand.
 
 ## Live demo
 - Web: https://ticketanic-web-tjuf7he3ma-ew.a.run.app — staff login needs a password and an SMS code; ask the team for the demo account.
@@ -75,7 +78,7 @@ Engine tests need ClickHouse and the data pack, else they skip:
 ```bash
 make fetch-data
 docker run -d -p 8123:8123 clickhouse/clickhouse-server:24.8
-cd api && uv run pytest     # without ClickHouse and the pack: 375 passed, 95 skipped
+cd api && uv run pytest     # without ClickHouse and the pack, the engine tests skip; CI runs them all with ClickHouse
 ```
 Real ClickHouse path: set `USE_FIXTURES=false` and the `CLICKHOUSE_*` keys, then `make demo` (loads the pack). Fixture 2FA code: `123456`.
 
