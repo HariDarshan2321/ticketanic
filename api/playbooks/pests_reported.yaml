@@ -4,9 +4,10 @@ trigger_rule: E9
 match: {topic: pests}
 scope: reservation
 owner_team: guest_comm_de_at
-pick_person: on_call
+pick_person: cleaner_on_site
 priority: high
 steps:
+  - cleaner on site checks and sends a photo
   - ask the guest for photos of the bites and the bugs
   - hand the unit to Property Management; owners talk only to Property Management
   - check the unit and owner notes before anyone enters; some owners choose the pest control company themselves

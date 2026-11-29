@@ -4,9 +4,10 @@ trigger_rule: E9
 match: {topic: mould}
 scope: reservation
 owner_team: guest_comm_de_at
-pick_person: on_call
+pick_person: cleaner_on_site
 priority: high
 steps:
+  - cleaner on site checks and sends a photo
   - apologise and ask the guest for photos; ask whether anyone has a health problem
   - hand the unit to Property Management; owners talk only to Property Management
   - book a cleaning or repair job for the mould and agree a time with the guest

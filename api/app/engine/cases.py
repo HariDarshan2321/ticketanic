@@ -16,7 +16,7 @@ from app.contracts.common import BERLIN
 from app.engine.cards import match_card
 from app.engine.mask import mask_record, mask_text
 from app.engine.store import Store
-from app.loader.hierarchy import Hierarchy, get_hierarchy
+from app.loader.hierarchy import Hierarchy, entity_type, get_hierarchy
 from app.rules.runner import Hit
 
 ENGINE = "engine"
@@ -157,10 +157,46 @@ def masked(case: Case) -> Case:
 
 
 # --- people -----------------------------------------------------------------------------------
-def pick_person(store: Store, card: Card, t: datetime) -> str | None:
-    """The team member whose availability says on call today (by date, else the plain phrase)."""
-    if card.pick_person != "on_call":
-        return None  # TODO(E7): cleaner_on_site from today's cleaning jobs; named
+def cleaner_on_site(store: Store, t: datetime, unit_ids: list[str]) -> str | None:
+    """First assignee of a job today on the first unit (nearest first) that has one."""
+    today = t.astimezone(BERLIN).date().isoformat()
+    rows = store.query(
+        "SELECT entity_ids, payload FROM events WHERE kind = 'job' "
+        "AND hasAny(entity_ids, {units:Array(String)}) ORDER BY ts, seq",
+        {"units": unit_ids},
+    )
+    jobs = [
+        (r["entity_ids"], p)
+        for r in rows
+        if str((p := json.loads(r["payload"])).get("scheduled_at") or "").startswith(today)
+        and p.get("assignees")
+    ]
+    for unit in unit_ids:
+        for ids, payload in jobs:
+            if unit in ids:
+                return str(payload["assignees"][0])
+    return None
+
+
+def _site_units(h: Hierarchy, anchor: str) -> list[str]:
+    """The anchor's unit first, then the other units of its building."""
+    unit = h.find(anchor, "unit")
+    building = h.find(anchor, "building")
+    siblings = sorted(
+        u for u in h.parents if entity_type(u) == "unit" and h.find(u, "building") == building
+    )
+    return list(dict.fromkeys([*([unit] if unit else []), *(siblings if building else [])]))
+
+
+def pick_person(
+    store: Store, card: Card, t: datetime, site_units: list[str] | None = None
+) -> str | None:
+    """Cleaner on site (cleaner_on_site cards) or the team member on call today."""
+    if card.pick_person == "cleaner_on_site" and site_units:
+        if cleaner := cleaner_on_site(store, t, site_units):
+            return cleaner
+    elif card.pick_person == "named":
+        return None
     rows = store.query(
         "SELECT entity_id, attribute, argMax(value, (ts, seq)) AS value FROM facts "
         "WHERE entity_type = 'person' AND ts <= {t:DateTime64(3)} "
@@ -231,8 +267,8 @@ def _steps(card: Card | None, hit: Hit, person: str | None) -> list[dict[str, An
 
 def _open(w: _Writer, case_id: str, hit: Hit, h: Hierarchy) -> None:
     card = match_card(hit)
-    person = pick_person(w.store, card, w.t) if card else None
     anchor = hit.data.get("unit_id") or hit.scope_ids[0]
+    person = pick_person(w.store, card, w.t, _site_units(h, anchor)) if card else None
     city = h.find(anchor, "city")
     priority: Priority = card.priority if card else hit.data.get("priority") or "medium"
     escalate_at = (
