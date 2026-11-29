@@ -183,3 +183,13 @@ def test_stt_connect_failure_does_not_kill_the_call(monkeypatch):
     session = asyncio.run(run())
     assert [m["type"] for m in session.sent] == ["error"]
     assert _DeadStt.opened == 1
+
+
+def test_handover_ends_the_guest_call_after_the_closing_line(client):
+    with client.websocket_connect(f"/live/{ANNA}?token={_guest()}") as ws:
+        ws.receive_json()
+        _say(ws, "transcript_final", "This is unacceptable, I want a refund")
+        end, seen = _until(ws, "call_end")
+        types = [m["type"] for m in seen]
+        assert types.index("agent_reply") < types.index("handover") < types.index("call_end")
+        assert "Goodbye" in end["text"]

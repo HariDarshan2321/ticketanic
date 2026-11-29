@@ -5,13 +5,24 @@ import json
 import logging
 import re
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Literal
 
 from app.agent.context import MASK, AgentContext, ContextProvider, KBEntry, mask_secrets
 from app.agent.llm import LLMRequest, LLMStream, Turn, default_llm
+from app.agent.ops_names import team_name
+from app.agent.policy import (
+    GOODBYE_LINE,
+    HANDOVER_LINE,
+    callback_time,
+    conflict_reason,
+    handover_lines,
+    is_filler_question,
+    is_goodbye,
+    is_question,
+)
 from app.contracts import Case, CaseEvent, CaseEventType, Event
 from app.contracts.cases import Priority
 from app.contracts.common import BERLIN
@@ -57,7 +68,15 @@ _GUEST_ASKS_MONEY_MOVE_HOTEL = re.compile(
 )
 
 Flag = Literal[
-    "code", "money", "promise", "time", "open_step", "handover_request", "low_confidence"
+    "code",
+    "money",
+    "promise",
+    "time",
+    "open_step",
+    "handover_request",
+    "low_confidence",
+    "conflict",
+    "extra_question",
 ]
 
 
@@ -186,14 +205,6 @@ def guest_asks_for_human_decision(text: str) -> bool:
     return bool(_GUEST_ASKS_MONEY_MOVE_HOTEL.search(text))
 
 
-NEXT_UPDATE_LINE = {
-    "en": "We have opened a ticket; next update by {time}.",
-    "de": "Wir haben ein Ticket eröffnet; nächste Rückmeldung bis {time}.",
-    "fr": "Nous avons ouvert un dossier; prochaine mise à jour avant {time}.",
-    "es": "Hemos abierto una incidencia; próxima actualización antes de las {time}.",
-    "pt": "Abrimos um pedido; próxima atualização até às {time}.",
-    "it": "Abbiamo aperto una segnalazione; prossimo aggiornamento entro le {time}.",
-}
 _MAINTENANCE = re.compile(
     r"(?i)(heat\w*|hot water|cold (water|shower)|boiler|radiator|leak\w*|broken|"
     r"not working|power|electric\w*|lock\w*|door|wifi|wi-fi|internet|"
@@ -209,14 +220,6 @@ def classify_owner(text: str, danger: bool = False) -> tuple[str, Priority]:
     return "guest_comm_de_at", "urgent" if danger else "medium"
 
 
-HANDOVER_LINE = {
-    "en": "I understand. My colleague can decide this, I am connecting you now.",
-    "de": "Ich verstehe. Das entscheidet meine Kollegin, ich verbinde Sie jetzt.",
-    "fr": "Je comprends. Ma collègue peut décider cela, je vous mets en relation.",
-    "es": "Entiendo. Mi compañera puede decidirlo, le paso con ella ahora.",
-    "pt": "Compreendo. A minha colega pode decidir isso, vou passar-lhe a chamada agora.",
-    "it": "Capisco. La mia collega può decidere, la metto in contatto adesso.",
-}
 NO_CODE_LINE = {
     "en": "For safety I cannot say access codes here; a colleague sends them to you securely.",
     "de": "Aus Sicherheitsgründen nenne ich hier keine Codes; eine Kollegin schickt sie sicher.",
@@ -243,6 +246,8 @@ class TurnResult:
     case_id: str | None
     flags: list[str]
     summary: str | None = None
+    end_call: bool = False
+    callback_by: str | None = None
 
 
 AgentOutput = AgentSentence | TurnResult
@@ -253,6 +258,8 @@ class _TurnState:
     spoken: list[str] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)
     handover_reason: str | None = None
+    questions: int = 0
+    end_call: bool = False
 
     def flag(self, *flags: str) -> None:
         self.flags += [f for f in flags if f not in self.flags]
@@ -266,7 +273,11 @@ class GuestAgent:
         llm: LLMStream | None = None,
         channel: Literal["chat", "voice"] = "voice",
         language: str | None = None,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
+        self.clock = clock or (lambda: datetime.now(BERLIN))
+        self.questions_asked = 0
+        self.guest_texts: list[str] = []
         self.reservation_id = reservation_id
         self.provider = provider
         self.llm = llm or default_llm()
@@ -276,7 +287,7 @@ class GuestAgent:
         self.history: list[Turn] = []
         self._context: asyncio.Task[AgentContext] | None = None
         self._spoken_language: str | None = None
-        self._new_case_due: datetime = datetime.now(BERLIN)
+        self._new_case_due: datetime = self.clock()
 
     def prefetch(self) -> asyncio.Task[AgentContext]:
         """Start loading cases + KB on the first partial words; idempotent within a turn."""
@@ -323,7 +334,7 @@ class GuestAgent:
         photo_ids: tuple[str, ...] = (),
     ) -> str:
         """No case covers what the guest reports: open one with their words as evidence."""
-        now = datetime.now(BERLIN)
+        now = self.clock()
         team, priority = classify_owner(guest_text, danger)
         case_id = case_id_for(NEW_CASE_RULE, [self.reservation_id, self.conversation_id])
         words = mask_secrets(guest_text, ctx.secrets)
@@ -377,6 +388,8 @@ class GuestAgent:
         self._context = None
         self._spoken_language = detect_language(text) or self._spoken_language
         await self._log(ctx, "guest_msg", "guest", text, claim=True)
+        replied = self._case_told()
+        earlier, self.guest_texts = self.guest_texts, [*self.guest_texts, text]
         self.history.append(Turn("guest", text))
         lang = self.lang(ctx)
         state = _TurnState()
@@ -384,6 +397,13 @@ class GuestAgent:
         if guest_asks_for_human_decision(text):
             state.flag("handover_request")
             state.handover_reason = "guest asks for money, a move or a hotel"
+        elif reason := conflict_reason(text, earlier, replied):
+            state.flag("conflict")
+            state.handover_reason = reason
+        elif is_goodbye(text, replied):
+            state.end_call = True
+            state.spoken.append(GOODBYE_LINE[lang])
+            yield AgentSentence(GOODBYE_LINE[lang])
         else:
             async for sentence in self._guarded_stream(ctx, state):
                 yield AgentSentence(sentence)
@@ -392,22 +412,27 @@ class GuestAgent:
                 state.handover_reason = "no safe answer"
 
         new_case_id = None
+        callback = None
         if state.handover_reason:
-            line = HANDOVER_LINE[lang]
             if ctx.main_case is None:
                 new_case_id = await self.open_guest_case(ctx, text, state.handover_reason)
-                time_ = f"{self._new_case_due.astimezone(BERLIN):%H:%M}"
-                line += " " + NEXT_UPDATE_LINE[lang].format(time=time_)
-            state.spoken.append(line)
-            yield AgentSentence(line)
+                team, due = classify_owner(text)[0], self._new_case_due
+            else:
+                team, due = ctx.main_case.owner.team, ctx.main_case.due_at
+            callback = callback_time(due, self.clock())
+            for line in handover_lines(lang, team_name(team), callback):
+                state.spoken.append(line)
+                yield AgentSentence(line)
+            state.end_call = True
         reply = " ".join(state.spoken)
         result = await self._finish(ctx, text, reply, state)
-        yield replace(result, case_id=new_case_id) if new_case_id else result
+        yield replace(result, case_id=new_case_id or result.case_id, callback_by=callback)
 
     async def _finish(
         self, ctx: AgentContext, guest_text: str, reply: str, state: _TurnState
     ) -> TurnResult:
         self.history.append(Turn("agent", reply))
+        self.questions_asked += state.questions
         await self._log(ctx, "bot_msg", ACTOR, reply)
         case = ctx.main_case
         summary = None
@@ -425,6 +450,7 @@ class GuestAgent:
             case_id=case.case_id if case else None,
             flags=state.flags,
             summary=summary,
+            end_call=state.end_call,
         )
 
     def _case_told(self) -> bool:
@@ -444,6 +470,11 @@ class GuestAgent:
                         state.flag("low_confidence")
                         state.handover_reason = sentence.removeprefix(HANDOVER_MARKER).strip()
                         return
+                    if is_question(sentence):
+                        if is_filler_question(sentence) or self.questions_asked + state.questions:
+                            state.flag("extra_question")
+                            continue
+                        state.questions += 1
                     result = check_sentence(sentence, ctx)
                     state.flag(*result.flags)
                     if result.needs_handover:
@@ -539,6 +570,9 @@ def system_prompt(
         "and wifi password from unit_facts when the guest asks about wifi. Never say door, "
         "keybox or building codes, money amounts, refunds or promises, and never a time that "
         "is not in the data. "
+        "Give the answer and the next step from the data, then stop: no follow-up questions, "
+        "never ask 'anything else'. Ask at most one question in the whole conversation, only if "
+        "you cannot act without the answer. "
         f"If the guest wants money, a move or a hotel, or you are unsure, reply exactly "
         f"'{HANDOVER_MARKER} <reason>'.{ONCE_TOLD if case_told else ''}\nDATA: {data}"
     )

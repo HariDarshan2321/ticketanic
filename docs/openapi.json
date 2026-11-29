@@ -4998,6 +4998,7 @@
               "agent_reply",
               "tip",
               "handover",
+              "call_end",
               "mode",
               "error"
             ],
@@ -5080,6 +5081,19 @@
             "default": null,
             "description": "guest stopped -> first agent output",
             "title": "Latency Ms"
+          },
+          "callback_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "HH:MM Berlin time staff call back (call_end after a handover)",
+            "title": "Callback By"
           }
         },
         "required": [

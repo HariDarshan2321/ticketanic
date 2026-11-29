@@ -41,19 +41,15 @@ async def test_henrik_gets_stale_router_before_approval_and_fritzbox_after():
     store = _store_with_pending_router_fix()
     agent = GuestAgent(HENRIK, FixtureContextProvider(kb_store=store), llm=MockLLM(_router_from_kb))
 
-    async def ask() -> str:
+    async def ask(question: str = "The internet is down.") -> str:
         return " ".join(
-            [
-                o.text
-                async for o in agent.turn("The internet is down.")
-                if isinstance(o, AgentSentence)
-            ]
+            [o.text async for o in agent.turn(question) if isinstance(o, AgentSentence)]
         )
 
     before = await ask()
     assert "Vodafone Station" in before
 
     review_kb_fix(store, ROUTER_ENTRY, ApprovalRequest(action="approve", approver="Lena Hartmann"))
-    after = await ask()
+    after = await ask("Which router should I restart for the internet?")
     assert "FRITZ!Box" in after
     assert "Vodafone" not in after

@@ -63,6 +63,7 @@ class LiveSession:
         self._tips: asyncio.Task[None] | None = None
         self._sent_tips: set[tuple[str, str]] = set()
         self._last_final: tuple[str, float] | None = None
+        self._ending: TurnResult | None = None
 
     async def send(self, **fields: object) -> None:
         message = LiveServerMessage.model_validate(fields).model_dump(
@@ -141,9 +142,16 @@ class LiveSession:
         if tts:
             with contextlib.suppress(Exception):
                 await tts
+        await self._end_call()
+
+    async def _end_call(self) -> None:
+        ending, self._ending = self._ending, None
+        if ending is not None and not self.staff:
+            await self.send(type="call_end", text=ending.reply, callback_by=ending.callback_by)
 
     async def _after_turn(self, result: TurnResult) -> None:
         await self.send(type="agent_reply", text=result.reply)
+        self._ending = result if result.end_call else None
         if result.handover:
             await self.send(type="handover", text=result.summary or result.reason)
             await self.set_mode("assist")

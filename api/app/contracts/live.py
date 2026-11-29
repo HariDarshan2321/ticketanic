@@ -50,6 +50,7 @@ class LiveServerMessage(Contract):
         "agent_reply",
         "tip",
         "handover",
+        "call_end",
         "mode",
         "error",
     ]
@@ -59,3 +60,6 @@ class LiveServerMessage(Contract):
     audio: str | None = Field(default=None, description="base64 PCM16 mono (agent_audio)")
     sample_rate: int | None = None
     latency_ms: int | None = Field(default=None, description="guest stopped -> first agent output")
+    callback_by: str | None = Field(
+        default=None, description="HH:MM Berlin time staff call back (call_end after a handover)"
+    )

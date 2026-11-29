@@ -83,7 +83,11 @@ async def test_anna_hotel_request_hands_over_without_calling_the_llm():
     spoken, result = await _run(agent, "Can you book us a hotel?")
     assert result.handover
     assert "handover_request" in result.flags
-    assert spoken == ["I understand. My colleague can decide this, I am connecting you now."]
+    assert (
+        spoken[0]
+        == "I understand, and I am sorry. I am passing this to Property Management Germany now."
+    )
+    assert result.end_call
     escalated = [e for e in provider.case_events if e.type == "escalated"]
     assert escalated and escalated[0].case_id == ANNA_CASE
     assert "hotel" in escalated[0].data["summary"]
@@ -103,7 +107,8 @@ async def test_code_in_llm_output_is_never_spoken():
     spoken, result = await _run(agent, "What is the keybox code?")
     assert "4711" not in result.reply
     assert "code" in result.flags
-    assert "Anything else?" in spoken
+    assert "Anything else?" not in spoken
+    assert "extra_question" in result.flags
 
 
 @pytest.mark.anyio
@@ -222,7 +227,7 @@ async def test_new_problem_without_a_case_opens_one_with_the_guest_words():
     opened = provider.case_events[0].data
     assert "radiator in the bedroom" in opened["evidence"][0]["label"]
     assert provider.case_events[1].data["team"] == "property_management_de"
-    assert "next update by" in result.reply
+    assert "will contact you by" in result.reply
 
 
 @pytest.mark.anyio
@@ -232,7 +237,7 @@ async def test_italian_guest_gets_the_italian_handover_line():
     assert detect_language("Ciao, non funziona la porta dell'appartamento") == "it"
     agent = GuestAgent(ANNA, FixtureContextProvider(), llm=MockLLM(lambda _: "x"))
     spoken, _ = await _run(agent, "Buongiorno, potete prenotare un hotel? Non è possibile così")
-    assert spoken[-1].startswith("Capisco.")
+    assert spoken[0].startswith("Capisco, e mi dispiace.")
 
 
 @pytest.mark.anyio

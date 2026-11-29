@@ -49,6 +49,7 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
   const replyOpen = useRef(false);
   const generation = useRef(0);
   const retries = useRef(0);
+  const handedOver = useRef(false);
 
   useEffect(() => () => hangUp(), []);
 
@@ -115,7 +116,11 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
       case "mode":
         if (m.mode) setMode(m.mode);
         break;
+      case "call_end":
+        endAfterPlayback(m.callback_by);
+        break;
       case "handover":
+        handedOver.current = true;
         setMode("assist");
         setHandover(m.text ?? "A colleague joins the call now.");
         break;
@@ -134,6 +139,20 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
       if (socket?.readyState === WebSocket.OPEN) socket.send(e.data);
     };
     ctx.createMediaStreamSource(media).connect(node);
+  }
+
+  function endAfterPlayback(callbackBy?: string | null) {
+    const id = generation.current;
+    if (handedOver.current) {
+      setHandover(callbackBy ? `A colleague will contact you by ${callbackBy}.` : "A colleague will contact you as soon as possible.");
+    }
+    const queued = out.current ? Math.max(0, playAt.current - out.current.currentTime) : 0;
+    setTimeout(() => {
+      if (generation.current !== id) return;
+      generation.current += 1;
+      release();
+      setStatus("ended");
+    }, queued * 1000 + 500);
   }
 
   function openSocket(id: number) {
@@ -161,6 +180,7 @@ export function VoiceCall({ reservationId, guestToken }: { reservationId: string
     const id = ++generation.current;
     retries.current = 0;
     replyOpen.current = false;
+    handedOver.current = false;
     setError(null);
     setHandover(null);
     setTurns([]);
