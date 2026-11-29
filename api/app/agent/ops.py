@@ -11,6 +11,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from app.agent import ops_names
 from app.agent.ops_memory import get_memory_store, memory_block, sanitize
 from app.agent.ops_tone import decide_tone, enforce_tone
 from app.agent.ops_tools import (
@@ -24,7 +25,7 @@ from app.agent.ops_tools import (
     find_case,
     safe_result,
 )
-from app.agent.ops_ui import derive, guard_markers
+from app.agent.ops_ui import compact_citations, derive, guard_markers
 from app.contracts import (
     MemoryItem,
     OpsPending,
@@ -44,10 +45,15 @@ MAX_ROUNDS = 4
 MAX_CONVERSATIONS = 200
 MEMORY_IN_PROMPT = 20
 YES = re.compile(r"(?i)^\W*(yes|yeah|yep|ja|confirm(ed)?|do it|go ahead|ok(ay)?|sure)\b")
+STOP = re.compile(r"(?i)^\W*(ok(ay)?\W+)?(stop|stopp|halt|wait|warte|enough|be quiet)\W*$")
 NO = re.compile(r"(?i)^\W*(no|nope|nein|cancel|stop|don't|do not)\b")
 SYSTEM = """You are Tic, Ticketanic's assistant for apartment operations staff.
 Warm and brief: one to three sentences, suitable to be spoken.
-Use the tools for every fact. Only mention case ids that a tool returned; never guess one.
+Use the tools for every fact. Never write ids (c-..., bld-..., unt-...) or team keys in replies:
+say the guest or case title, the flat and building name, the city and street address, the team's
+display name and the owner's name instead.
+If a case has no steps because no card matched, say so plainly; if the tool lists a draft card,
+say it needs approval and offer to show it.
 Cite facts from tool results as [n], using the "src" numbers in those results; never invent one.
 To act (assign, dispatch, escalate, note, close, approve), call the write tool directly;
 the system asks the staff member to confirm, so do not ask for confirmation yourself.
@@ -121,6 +127,13 @@ class ScriptedOpsLLM:
             ("on call", "who_is_on_call", {"team": "property_management"}),
             ("knowledge", "search_kb", {"query": text}),
         ]
+        if re.search(r"(?i)\bshow\b.*\b(it|draft)\b|\bdraft\b", text):
+            draft = _last_draft(steps)
+            if draft:
+                return [_call("get_draft_card", {"draft_id": draft})]
+        if re.search(r"(?i)clean|repair|maintenance|history", text) and cid:
+            kinds = ["cleaning"] if "clean" in text else None
+            return [_call("get_unit_history", {"unit_or_case_id": cid, "kinds": kinds})]
         for word, name, args in intents:
             if word in text:
                 return [_call(name, args)]
@@ -157,6 +170,15 @@ def _last_case(steps: list[dict[str, Any]]) -> str:
     return ""
 
 
+def _last_draft(steps: list[dict[str, Any]]) -> str | None:
+    for s in reversed(steps):
+        if s.get("type") == "function_result":
+            m = re.search(r'"draft_id": "([^"]+)"', str(s.get("result")))
+            if m:
+                return m.group(1)
+    return None
+
+
 def _ordinal_case(text: str, steps: list[dict[str, Any]]) -> str | None:
     """'the first one' resolves against the last list a tool returned."""
     m = ORDINAL.search(text)
@@ -187,15 +209,29 @@ def _summarise(result: dict[str, Any]) -> str:
         return str(data)
     if "cases" in data:
         rows = data["cases"][:3]
-        listed = "; ".join(f"{c['case_id']} {c['title']} ({c['priority']}){_mark(c)}" for c in rows)
+        listed = "; ".join(f"{c['title']} ({c['priority']}){_mark(c)}" for c in rows)
         return f"{data['count']} open cases. {listed}." if rows else "No open cases match."
+    if "jobs" in data:
+        return _history_sentence(data)
+    if "draft_id" in data and "steps" in data:
+        listed = "; ".join(data["steps"][:3])
+        return f"Draft card {data['draft_id']}{_mark(data)}, not approved yet. Steps: {listed}."
+    if "steps" in data and data.get("no_card"):
+        draft = data.get("draft_card")
+        offer = (
+            f" A draft card exists ({draft['draft_id']}) but needs approval. Want me to show it?"
+            if draft
+            else ""
+        )
+        return (
+            f"{data['title']}{_mark(data)}. No active card matched, "
+            f"so there are no steps yet.{offer}"
+            + "".join(_mark(e) for e in (data.get("evidence") or [])[:3])
+        )
     if "steps" in data:
         owner, nxt = data["owner"], data["next_step"]
         cites = "".join(_mark(e) for e in (data.get("evidence") or [])[:3])
-        return (
-            f"Case {data['case_id']}: {data['title']}{_mark(data)}. Owner {owner}. "
-            f"Next: {nxt}.{cites}"
-        )
+        return f"{data['title']}{_mark(data)}. Owner {owner}. Next: {nxt}.{cites}"
     if "on_call" in data:
         names = ", ".join(p["name"] + _mark(p) for p in data["on_call"]) or "nobody"
         return f"On call: {names}."
@@ -206,6 +242,17 @@ def _summarise(result: dict[str, Any]) -> str:
             f"Found {len(data['entries'])} entries and {len(data['pending_fixes'])} pending fixes."
         )
     return str(data.get("error") or data)
+
+
+def _history_sentence(data: dict[str, Any]) -> str:
+    done = [j for j in data["jobs"] if not j["upcoming"] and j["status"] == "Finished"]
+    if not done:
+        return data.get("note") or "No past jobs for this unit."
+    last = done[-1]
+    return (
+        f"Last {last['kind']}: {last['what']} on {last['date']} by {last['who'] or 'unknown'}, "
+        f"{last['status'].lower()}{_mark(last)}."
+    )
 
 
 def default_ops_llm() -> OpsLLM:
@@ -231,6 +278,7 @@ class Conversation:
     pending: PendingWrite | None = None
     user_texts: list[str] = field(default_factory=list)
     summarised: bool = False
+    writing: bool = False
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -330,23 +378,41 @@ class OpsAssistant:
                 tools.seen.add(case_id)
                 self._note_page_case(tools, case_id)
             state = TurnState(text.strip(), emit, memory=_load_memory(tools.user.name))
-            text = state.text
-            if convo.pending:
-                decision = confirm
-                if decision is None and YES.match(text):
-                    decision = True
-                elif decision is None and NO.match(text):
-                    decision = False
-                if decision is not None or not text:
+            snapshot = (len(convo.steps), len(convo.user_texts), convo.pending)
+            try:
+                return await self._turn_locked(convo, state, confirm, started)
+            except asyncio.CancelledError:
+                if not convo.writing:
+                    del convo.steps[snapshot[0] :], convo.user_texts[snapshot[1] :]
+                    convo.pending = snapshot[2]
+                raise
+
+    async def _turn_locked(
+        self, convo: Conversation, state: TurnState, confirm: bool | None, started: float
+    ) -> OpsTurnResponse:
+        text = state.text
+        if STOP.match(text) and not convo.pending:
+            return self._response(convo, "Okay.", state, started)
+        if convo.pending:
+            decision = confirm
+            if decision is None and YES.match(text):
+                decision = True
+            elif decision is None and NO.match(text):
+                decision = False
+            if decision is not None or not text:
+                convo.writing = bool(decision)
+                try:
                     reply = await self._decide(convo, bool(decision), state)
-                    return self._response(convo, reply, state, started)
-                self._settle(convo, "Cancelled: the staff member changed the subject.")
-            if not text:
-                return self._response(convo, "Say or type what you need.", state, started)
-            convo.user_texts.append(text)
-            convo.steps.append({"type": "user_input", "content": [{"type": "text", "text": text}]})
-            reply = await self._plan(convo, state)
-            return self._response(convo, reply, state, started)
+                finally:
+                    convo.writing = False
+                return self._response(convo, reply, state, started)
+            self._settle(convo, "Cancelled: the staff member changed the subject.")
+        if not text:
+            return self._response(convo, "Say or type what you need.", state, started)
+        convo.user_texts.append(text)
+        convo.steps.append({"type": "user_input", "content": [{"type": "text", "text": text}]})
+        reply = await self._plan(convo, state)
+        return self._response(convo, reply, state, started)
 
     @staticmethod
     def _note_page_case(tools: OpsTools, case_id: str) -> None:
@@ -455,6 +521,10 @@ class OpsAssistant:
         tone = self._tone(convo, state)
         reply = guard_reply(enforce_tone(reply or "Done.", tone), seen)
         reply = guard_markers(reply, tools.sources.numbers())
+        case_ids_in_reply = {c for c in CASE_ID.findall(reply) if c in seen}
+        reply, sources = compact_citations(reply, list(tools.sources.items.values()))
+        reply = ops_names.humanise_reply(reply) or "Done."
+        case_ids_in_reply |= {s.case_id for s in sources if s.kind == "case" and s.case_id}
         pending = convo.pending
         return OpsTurnResponse(
             conversation_id=convo.id,
@@ -463,20 +533,27 @@ class OpsAssistant:
             pending=OpsPending(
                 tool=pending.tool,
                 args=pending.args,
-                prompt=guard_reply(pending.prompt, seen),
+                prompt=ops_names.humanise_reply(guard_reply(pending.prompt, seen)),
                 case_id=pending.case_id,
             )  # type: ignore[arg-type]
             if pending
             else None,
-            case_ids=sorted(
-                {c for c in CASE_ID.findall(reply) if c in seen}
-                | {c.case_id for c in calls if c.case_id}
-            ),
+            case_ids=sorted(case_ids_in_reply | {c.case_id for c in calls if c.case_id}),
             ui_actions=state.ui,
-            sources=list(tools.sources.items.values()),
+            sources=sources,
+            searched_cases=tools.searched,
             tone=tone,
             latency_ms=round((time.perf_counter() - started) * 1000),
         )
+
+    @staticmethod
+    def trim_heard(convo: Conversation, heard: str) -> None:
+        """After an interruption keep only the part of the last reply the user heard."""
+        text = f"{heard.strip()} (interrupted)".strip()
+        for step in reversed(convo.steps):
+            if step.get("type") == "model_output":
+                step["content"] = [{"type": "text", "text": text}]
+                return
 
     def end(self, convo: Conversation) -> MemoryItem | None:
         """Save a one-line conversation summary to memory, once."""

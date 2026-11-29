@@ -18,6 +18,8 @@ OpsTool = Literal[
     "close_case",
     "approve_kb_fix",
     "remember",
+    "get_unit_history",
+    "get_draft_card",
 ]
 
 Tone = Literal["light", "serious"]
@@ -102,6 +104,7 @@ class OpsTurnResponse(Contract):
     case_ids: list[str] = Field(default_factory=list)
     ui_actions: list[UiAction] = Field(default_factory=list)
     sources: list[OpsSource] = Field(default_factory=list)
+    searched_cases: int = Field(default=0, description="Cases the tools looked through.")
     tone: Tone = "light"
     latency_ms: int
 
@@ -110,12 +113,27 @@ class OpsLiveClientMessage(Contract):
     type: Literal["text", "transcript_final", "confirm", "cancel"]
     text: str | None = Field(default=None, max_length=2000)
     case_id: str | None = None
+    turn_id: int | None = Field(default=None, description="Turn a cancel refers to.")
+    heard: str | None = Field(
+        default=None, max_length=2000, description="Part of the reply the user heard before cancel."
+    )
 
 
 class OpsLiveServerMessage(Contract):
     type: Literal[
-        "ready", "transcript_partial", "transcript", "turn", "audio", "error", "ui_action", "tool"
+        "ready",
+        "transcript_partial",
+        "transcript",
+        "turn",
+        "audio",
+        "error",
+        "ui_action",
+        "tool",
+        "cancelled",
     ]
+    turn_id: int | None = Field(
+        default=None, description="Turn this message belongs to; clients drop stale ones."
+    )
     text: str | None = None
     ui_action: UiAction | None = None
     tool: OpsToolCall | None = None
