@@ -3958,7 +3958,9 @@
               "add_note",
               "close_case",
               "approve_kb_fix",
-              "remember"
+              "remember",
+              "get_unit_history",
+              "get_draft_card"
             ],
             "title": "Tool",
             "type": "string"
@@ -4058,7 +4060,9 @@
               "add_note",
               "close_case",
               "approve_kb_fix",
-              "remember"
+              "remember",
+              "get_unit_history",
+              "get_draft_card"
             ],
             "title": "Name",
             "type": "string"
@@ -4196,6 +4200,12 @@
             },
             "title": "Sources",
             "type": "array"
+          },
+          "searched_cases": {
+            "default": 0,
+            "description": "Cases the tools looked through.",
+            "title": "Searched Cases",
+            "type": "integer"
           },
           "tone": {
             "default": "light",
@@ -5167,6 +5177,33 @@
             ],
             "default": null,
             "title": "Case Id"
+          },
+          "turn_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Turn a cancel refers to.",
+            "title": "Turn Id"
+          },
+          "heard": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Part of the reply the user heard before cancel.",
+            "title": "Heard"
           }
         },
         "required": [
@@ -5187,10 +5224,24 @@
               "audio",
               "error",
               "ui_action",
-              "tool"
+              "tool",
+              "cancelled"
             ],
             "title": "Type",
             "type": "string"
+          },
+          "turn_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Turn this message belongs to; clients drop stale ones.",
+            "title": "Turn Id"
           },
           "text": {
             "anyOf": [

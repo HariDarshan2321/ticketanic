@@ -1,5 +1,6 @@
 import type { CaseSummary } from "@/lib/api";
 import { berlinTime } from "@/lib/format";
+import { ownerName } from "@/lib/owner";
 
 const PRIORITY_CLASS: Record<CaseSummary["priority"], string> = {
   urgent: "bg-urgent-soft text-urgent",
@@ -20,7 +21,7 @@ export function PriorityBadge({ priority }: { priority: CaseSummary["priority"] 
 }
 
 export function OwnerChip({ owner }: { owner: CaseSummary["owner"] }) {
-  const name = owner.person ?? owner.team;
+  const name = ownerName(owner);
   return (
     <span className="inline-flex items-center gap-2 text-sm">
       <span aria-hidden className="grid size-6 place-items-center rounded-full bg-brand font-mono text-[0.625rem] text-brand-ink uppercase">

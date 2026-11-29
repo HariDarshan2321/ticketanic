@@ -1344,7 +1344,7 @@ export interface components {
              * Tool
              * @enum {string}
              */
-            tool: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember";
+            tool: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember" | "get_unit_history" | "get_draft_card";
             /** Args */
             args: {
                 [key: string]: string;
@@ -1385,7 +1385,7 @@ export interface components {
              * Name
              * @enum {string}
              */
-            name: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember";
+            name: "list_cases" | "get_case" | "who_is_on_call" | "search_kb" | "assign_owner" | "dispatch" | "escalate" | "add_note" | "close_case" | "approve_kb_fix" | "remember" | "get_unit_history" | "get_draft_card";
             /**
              * Label
              * @description Short human chip text, e.g. 'Dispatched Sophie Wendt'.
@@ -1440,6 +1440,12 @@ export interface components {
             ui_actions?: components["schemas"]["UiAction"][];
             /** Sources */
             sources?: components["schemas"]["OpsSource"][];
+            /**
+             * Searched Cases
+             * @description Cases the tools looked through.
+             * @default 0
+             */
+            searched_cases?: number;
             /**
              * Tone
              * @default light
@@ -1827,6 +1833,18 @@ export interface components {
              * @default null
              */
             case_id?: string | null;
+            /**
+             * Turn Id
+             * @description Turn a cancel refers to.
+             * @default null
+             */
+            turn_id?: number | null;
+            /**
+             * Heard
+             * @description Part of the reply the user heard before cancel.
+             * @default null
+             */
+            heard?: string | null;
         };
         /** OpsLiveServerMessage */
         OpsLiveServerMessage: {
@@ -1834,7 +1852,13 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "ready" | "transcript_partial" | "transcript" | "turn" | "audio" | "error" | "ui_action" | "tool";
+            type: "ready" | "transcript_partial" | "transcript" | "turn" | "audio" | "error" | "ui_action" | "tool" | "cancelled";
+            /**
+             * Turn Id
+             * @description Turn this message belongs to; clients drop stale ones.
+             * @default null
+             */
+            turn_id?: number | null;
             /**
              * Text
              * @default null

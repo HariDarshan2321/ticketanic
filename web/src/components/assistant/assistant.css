@@ -115,3 +115,56 @@
     transition: none !important;
   }
 }
+
+/* Voice orb: lime core, ink ring; scale follows --lvl (mic or speaker RMS). */
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+@keyframes orb-think {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.voice-orb {
+  --lvl: 0;
+}
+.voice-orb-core {
+  position: absolute;
+  inset: 14%;
+  border-radius: 9999px;
+  background: #ddf299;
+  box-shadow: inset 0 0 0 3px #121212;
+  transform: scale(calc(1 + var(--lvl) * 0.22));
+  transition: transform 0.08s linear;
+  animation: orb-breathe 4s ease-in-out infinite;
+}
+.voice-orb-halo {
+  position: absolute;
+  inset: 4%;
+  border-radius: 9999px;
+  background: #ddf299;
+  opacity: 0.35;
+  transform: scale(calc(1 + var(--lvl) * 0.35));
+  transition: transform 0.08s linear;
+}
+.voice-orb[data-voice="thinking"] .voice-orb-core {
+  animation: orb-think 1.6s linear infinite;
+  border-radius: 42% 58% 55% 45% / 50% 45% 55% 50%;
+}
+.voice-orb[data-voice="idle"] .voice-orb-halo {
+  opacity: 0.15;
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb-core,
+  .voice-orb-halo {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

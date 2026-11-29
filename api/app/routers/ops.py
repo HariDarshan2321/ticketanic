@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from pydantic import ValidationError
 
-from app.agent.ops import OpsAssistant, conversation, get_ops_assistant
+from app.agent.ops import STOP, OpsAssistant, conversation, get_ops_assistant
 from app.agent.ops_memory import get_memory_store
 from app.auth import session as staff_session
 from app.auth.session import Staff
@@ -76,6 +76,9 @@ class OpsLiveSession:
         self.case_id: str | None = None
         self._lock = asyncio.Lock()
         self._turn: asyncio.Task[None] | None = None
+        self.turn_id = 0
+        self._reply_ready = False
+        self._muted = False
 
     async def send(self, **fields: object) -> None:
         message = OpsLiveServerMessage.model_validate(fields).model_dump(
@@ -84,29 +87,62 @@ class OpsLiveSession:
         async with self._lock:
             await self.ws.send_json(message)
 
+    async def send_turn(self, turn_id: int, **fields: object) -> None:
+        """Late messages from a cancelled turn are dropped here."""
+        if turn_id == self.turn_id:
+            await self.send(turn_id=turn_id, **fields)
+
     async def on_partial(self, text: str) -> None:
         await self.send(type="transcript_partial", text=text)
 
     async def on_final(self, text: str) -> None:
         await self.send(type="transcript", text=text)
-        self.start(text, None)
+
+    @property
+    def busy(self) -> bool:
+        return bool(self._turn and not self._turn.done())
 
     def start(self, text: str, confirm: bool | None) -> None:
-        if self._turn and not self._turn.done():
+        self.turn_id += 1
+        if self.busy and self._turn:
             self._turn.cancel()
-        self._turn = asyncio.create_task(self._run(text, confirm, time.perf_counter()))
+        self._reply_ready = False
+        self._muted = False
+        self._turn = asyncio.create_task(
+            self._run(self.turn_id, text, confirm, time.perf_counter())
+        )
 
-    async def _run(self, text: str, confirm: bool | None, started: float) -> None:
-        turn = await self.assistant.turn(self.convo, text, confirm, self.case_id, self.emit)
-        await self.send(type="turn", turn=turn, latency_ms=turn.latency_ms)
-        if self.tts:
-            await self._speak(turn.reply, started)
+    async def interrupt(self, heard: str | None = None) -> bool:
+        """Stop the current turn and its TTS; returns False when nothing was running."""
+        if self.convo.writing:
+            self._muted = True
+            return True
+        was_busy = self.busy
+        self.turn_id += 1
+        if self._turn and was_busy:
+            self._turn.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self._turn
+        if self._reply_ready and heard is not None:
+            self.assistant.trim_heard(self.convo, heard)
+            self._reply_ready = False
+        elif not was_busy:
+            return False
+        await self.send(type="cancelled", turn_id=self.turn_id)
+        return True
 
-    async def emit(self, kind: str, payload: object) -> None:
-        field = "ui_action" if kind == "ui_action" else "tool"
-        await self.send(type=kind, **{field: payload})
+    async def _run(self, turn_id: int, text: str, confirm: bool | None, started: float) -> None:
+        async def emit(kind: str, payload: object) -> None:
+            field = "ui_action" if kind == "ui_action" else "tool"
+            await self.send_turn(turn_id, type=kind, **{field: payload})
 
-    async def _speak(self, text: str, started: float) -> None:
+        turn = await self.assistant.turn(self.convo, text, confirm, self.case_id, emit)
+        self._reply_ready = True
+        await self.send_turn(turn_id, type="turn", turn=turn, latency_ms=turn.latency_ms)
+        if self.tts and not self._muted and turn.reply != "Okay.":
+            await self._speak(turn_id, turn.reply, started)
+
+    async def _speak(self, turn_id: int, text: str, started: float) -> None:
         async def sentences() -> AsyncIterator[str]:
             for s in re.split(r"(?<=[.!?])\s+", text):
                 if s.strip():
@@ -115,9 +151,12 @@ class OpsLiveSession:
         first = True
         try:
             async for chunk in gradium.synthesize(sentences(), "en"):
+                if self._muted or turn_id != self.turn_id:
+                    return
                 latency = round((time.perf_counter() - started) * 1000) if first else None
                 first = False
-                await self.send(
+                await self.send_turn(
+                    turn_id,
                     type="audio",
                     audio=chunk.audio_b64,
                     sample_rate=chunk.sample_rate,
@@ -125,7 +164,9 @@ class OpsLiveSession:
                 )
         except Exception as exc:  # voice fails soft; the client shows the text turn
             log.warning("ops TTS failed: %s", exc)
-            await self.send(type="error", text="Voice output is unavailable; read the reply.")
+            await self.send_turn(
+                turn_id, type="error", text="Voice output is unavailable; read the reply."
+            )
 
     async def close(self) -> None:
         if self._turn:
@@ -175,9 +216,13 @@ async def _on_text(session: OpsLiveSession, raw: str) -> None:
         return
     if msg.case_id:
         session.case_id = msg.case_id
-    if msg.type == "confirm":
+    if msg.type == "cancel":
+        stopped = await session.interrupt(msg.heard)
+        if not stopped and session.convo.pending:
+            session.start("", False)
+    elif msg.type == "confirm":
         session.start("", True)
-    elif msg.type == "cancel":
-        session.start("", False)
+    elif msg.text and STOP.match(msg.text) and not (session.convo.pending and not session.busy):
+        await session.interrupt(msg.heard)
     elif msg.text:
         session.start(msg.text, None)

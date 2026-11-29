@@ -12,6 +12,7 @@ import { ChatView } from "./ChatView";
 import { CaseCard } from "../CaseCard";
 import { EvidenceChip } from "../EvidenceChip";
 import { TicMascot, type TicState } from "./TicMascot";
+import { ownerName } from "@/lib/owner";
 
 type Radar = Schemas["RadarResponse"];
 type FullCase = Schemas["Case"];
@@ -31,7 +32,7 @@ export function AssistantPage({ initial }: { initial: Radar }) {
   const now = Date.parse(radar.t);
   const all: CaseSummary[] = [...radar.above, ...radar.below];
   const shown = filterCases(all, a.view.filters, now);
-  const state: TicState = a.talking ? "listening" : a.speaking ? "speaking" : a.busy ? "thinking" : "idle";
+  const state: TicState = a.voice;
 
   return (
     <div className="grid gap-6 lg:h-[calc(100vh-9rem)] lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
@@ -115,7 +116,7 @@ function CaseMini({ id }: { id: string }) {
       </header>
       <div data-hl="owner" className="rounded-lg bg-brand p-3 text-brand-ink">
         <p className="font-mono text-xs uppercase">Owner · next step</p>
-        <p className="mt-1 font-medium">{item.owner.person ?? item.owner.team}</p>
+        <p className="mt-1 font-medium">{ownerName(item.owner)}</p>
         <p className="text-sm">{item.next_step}</p>
       </div>
       <ol className="divide-y divide-line rounded-lg border border-line">

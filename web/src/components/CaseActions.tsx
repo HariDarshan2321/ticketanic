@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { browserApi } from "@/lib/api";
+import { ownerName } from "@/lib/owner";
 
 const POLL_MS = 3000;
 const POLL_FOR_MS = 2 * 60 * 1000;
@@ -39,11 +40,11 @@ export function CaseActions({ caseId }: { caseId: string }) {
     const { data, error } = await browserApi.POST("/cases/{case_id}/dispatch", { ...path, body: {} });
     if (!data) return String(error);
     setPendingUntil(Date.now() + POLL_FOR_MS);
-    return `Sent to ${data.case.owner.person ?? data.case.owner.team}${data.mocked ? " (mock)" : ""}. Waiting for the reply…`;
+    return `Sent to ${ownerName(data.case.owner)}${data.mocked ? " (mock)" : ""}. Waiting for the reply…`;
   }
   async function escalate() {
     const { data } = await browserApi.POST("/cases/{case_id}/escalate", { ...path, body: { reason: "does not answer" } });
-    return data ? `Escalated to ${data.owner.person ?? data.owner.team}` : "Escalation failed";
+    return data ? `Escalated to ${ownerName(data.owner)}` : "Escalation failed";
   }
   async function close() {
     setPendingUntil(null);

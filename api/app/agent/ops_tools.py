@@ -9,7 +9,8 @@ from datetime import datetime
 from typing import Any
 
 from app import fixtures
-from app.agent import learn
+from app.agent import learn, ops_drafts
+from app.agent import ops_names as names
 from app.agent.lookups import _on_duty_score
 from app.agent.ops_memory import get_memory_store, sanitize
 from app.agent.ops_ui import SourceRegistry
@@ -19,7 +20,15 @@ from app.settings import SNAPSHOT_AT, get_settings
 
 log = logging.getLogger("ticketanic.ops")
 
-READ_TOOLS = ("list_cases", "get_case", "who_is_on_call", "search_kb", "remember")
+READ_TOOLS = (
+    "list_cases",
+    "get_case",
+    "get_unit_history",
+    "get_draft_card",
+    "who_is_on_call",
+    "search_kb",
+    "remember",
+)
 WRITE_TOOLS = ("assign_owner", "dispatch", "escalate", "add_note", "close_case", "approve_kb_fix")
 CASE_ID = re.compile(r"\bc-[0-9a-f]{6,}\b")
 
@@ -42,6 +51,33 @@ DECLARATIONS: list[dict[str, Any]] = [
         "name": "get_case",
         "description": "Full case: steps, owner, evidence, guest line, SLA.",
         "parameters": {"type": "object", "properties": {"case_id": _STR}, "required": ["case_id"]},
+    },
+    {
+        "name": "get_unit_history",
+        "description": (
+            "Cleanings, repairs and maintenance jobs (dates, who, outcome, notes) and past cases "
+            "for the unit of a case or a unit. Use for 'was it cleaned before', 'last repair'."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "unit_or_case_id": _STR,
+                "kinds": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": ["cleaning", "repair"]},
+                },
+            },
+            "required": ["unit_or_case_id"],
+        },
+    },
+    {
+        "name": "get_draft_card",
+        "description": "Show a draft playbook card (not approved yet) by its draft id.",
+        "parameters": {
+            "type": "object",
+            "properties": {"draft_id": _STR},
+            "required": ["draft_id"],
+        },
     },
     {
         "name": "who_is_on_call",
@@ -244,7 +280,9 @@ def _brief(case: Case) -> dict[str, Any]:
         "priority": case.priority,
         "lane": case.lane,
         "status": case.status,
-        "owner": case.owner.person or f"team {case.owner.team}",
+        "owner": case.owner.person or f"the {names.team_name(case.owner.team)} team",
+        "team": names.team_name(case.owner.team),
+        **names.case_place(case),
         "due_at": case.due_at.isoformat() if case.due_at else None,
         "next_step": case.next_step,
     }
@@ -264,6 +302,7 @@ class OpsTools:
     sources: SourceRegistry = field(default_factory=SourceRegistry)
     risk: dict[str, tuple[str, str]] = field(default_factory=dict)
     last_list: list[str] = field(default_factory=list)
+    searched: int = 0
 
     @property
     def actor(self) -> str:
@@ -303,6 +342,7 @@ class OpsTools:
             found = [c for c in found if c.due_at and c.due_at < now]
         found.sort(key=lambda c: (order[c.priority], c.due_at or now, c.case_id))
         self.seen.update(c.case_id for c in found)
+        self.searched = max(self.searched, len(found))
         rows = [{**_brief(c), "src": self._track(c)} for c in found[:10]]
         self.last_list = [r["case_id"] for r in rows]
         return ToolOutcome(
@@ -328,10 +368,96 @@ class OpsTools:
             "recent_events": [
                 {"type": e.type, "actor": e.actor, "data": e.data} for e in case.history[-5:]
             ],
+            **self._card_status(case),
         }
         return ToolOutcome(
             json.dumps(data, default=str), f"Looked up case {case.case_id}", True, case.case_id
         )
+
+    @staticmethod
+    def _card_status(case: Case) -> dict[str, Any]:
+        if case.card_id:
+            return {}
+        out: dict[str, Any] = {
+            "no_card": "No active playbook card matched this case. Say so plainly."
+        }
+        draft = ops_drafts.draft_for(f"{case.title} {case.guest_line or ''}")
+        if draft:
+            out["draft_card"] = {
+                "draft_id": draft["id"],
+                "needs_approval": True,
+                "instruction": "Say a draft card exists but needs approval, and offer to show it.",
+            }
+        return out
+
+    def get_draft_card(self, draft_id: str) -> ToolOutcome:
+        draft = ops_drafts.draft_by_id((draft_id or "").strip())
+        if draft is None:
+            raise ToolError("There is no draft card with that id.")
+        n = self.sources.add("record", f"draft/{draft['id']}", f"Draft card: {draft['id']}")
+        data = {
+            "src": n,
+            "draft_id": draft["id"],
+            "status": "draft, needs approval before it can be used",
+            "owner_team": names.team_name(draft.get("owner_team")),
+            "steps": draft.get("steps") or [],
+        }
+        return ToolOutcome(json.dumps(data), f"Draft card {draft['id']}")
+
+    def get_unit_history(self, unit_or_case_id: str, kinds: list[str] | None = None) -> ToolOutcome:
+        ident = (unit_or_case_id or "").strip()
+        case: Case | None = None
+        if ident.startswith("c-"):
+            case = self._known_case(ident)
+            unit_id = names.unit_of(case)
+        else:
+            unit_id = ident if ident in names.records()["units.json"] else None
+        if not unit_id:
+            raise ToolError("I cannot tell which unit that is, so I have no history for it.")
+        where = names.place(unit_id)
+        jobs = names.unit_jobs(unit_id, kinds if isinstance(kinds, list) else None)
+        shown = {f"{e.source_file}/{e.source_id}" for e in (case.evidence if case else [])}
+        today = _now().date().isoformat()
+        rows, refs = [], []
+        for j in jobs[-12:]:
+            ref = f"cleaning_and_repairs.json/{j['jobId']}"
+            src = self.sources.add("record", ref, f"{j.get('name')} ({j.get('scheduledDate')})")
+            rows.append(
+                {
+                    "src": src,
+                    "kind": names.kinds_of(j.get("department")),
+                    "what": j.get("name"),
+                    "date": j.get("scheduledDate"),
+                    "time": j.get("scheduledTime"),
+                    "status": j.get("statusName") or j.get("status"),
+                    "finished_at": j.get("finishedAt"),
+                    "upcoming": (j.get("scheduledDate") or "") > today,
+                    "who": ", ".join(j.get("assignees") or []),
+                    "notes": j.get("notes"),
+                }
+            )
+            if ref in shown:
+                refs.append(ref)
+        past = []
+        for c in all_cases():
+            if (case and c.case_id == case.case_id) or names.unit_of(c) != unit_id:
+                continue
+            self.seen.add(c.case_id)
+            past.append(
+                {"case_id": c.case_id, "title": c.title, "status": c.status, "src": self._track(c)}
+            )
+        data = {
+            **where,
+            "case_id": case.case_id if case else None,
+            "jobs": rows,
+            "past_cases": past[:5],
+            "shown_refs": refs,
+            "note": None if rows else "No cleaning or repair records for this unit in the data.",
+        }
+        label = (
+            f"{where.get('unit', 'Unit')} history: {len(rows)} job{'s' if len(rows) != 1 else ''}"
+        )
+        return ToolOutcome(json.dumps(data), label, True, case.case_id if case else None)
 
     def who_is_on_call(self, team: str, at: str | None = None) -> ToolOutcome:
         try:
@@ -425,7 +551,7 @@ class OpsTools:
                 raise ToolError(f"I do not know a person called {args.get('person')}.")
             return (
                 {"case_id": cid, "person": person},
-                f"Assign {person} as owner of case {cid} ({title})?",
+                f"Assign {person} as owner of “{title}”?",
                 cid,
             )
         if name == "dispatch":
@@ -434,23 +560,23 @@ class OpsTools:
                 raise ToolError(f"Case {cid} has nobody to dispatch to. Assign an owner first.")
             return (
                 {"case_id": cid, "person": person},
-                f"Dispatch {person} for case {cid} ({title}) by WhatsApp?",
+                f"Dispatch {person} for “{title}” by WhatsApp?",
                 cid,
             )
         if name == "escalate":
-            return {"case_id": cid}, f"Escalate case {cid} ({title}) to the team lead?", cid
+            return {"case_id": cid}, f"Escalate “{title}” to the team lead?", cid
         if name == "add_note":
             text = mask_text(str(args.get("text", "")).strip())[:500]
             if not text:
                 raise ToolError("The note is empty.")
-            return {"case_id": cid, "text": text}, f"Add this note to case {cid}: “{text}”?", cid
+            return {"case_id": cid, "text": text}, f"Add this note to “{title}”: “{text}”?", cid
         if name == "close_case":
             outcome = str(args.get("outcome", "closed"))
             if outcome not in ("prevented", "closed"):
                 raise ToolError("Outcome must be prevented or closed.")
             return (
                 {"case_id": cid, "outcome": outcome},
-                f"Close case {cid} ({title}) as {outcome}?",
+                f"Close “{title}” as {outcome}?",
                 cid,
             )
         raise ToolError(f"Unknown action {name}.")
