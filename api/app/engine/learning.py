@@ -32,6 +32,11 @@ KB_RULES = frozenset({"R2", "R3", "R4"})
 NOT_EVIDENCE = learn.GUEST_CLAIM_SOURCES | {"knowledge.json"}
 
 
+def _own_client() -> GeminiClient:
+    # _sync runs on a throwaway event loop; the shared client's pool would stay bound to it.
+    return GeminiClient()
+
+
 def _sync[T](coro: Coroutine[Any, Any, T]) -> T:
     try:
         asyncio.get_running_loop()
@@ -87,6 +92,7 @@ def draft_kb_fixes(
     store: Store, hits: list[Hit], kb: KBStore, gemini: GeminiClient | None = None
 ) -> list[KBFix]:
     """One draft per (entry, evidence); a pending or decided draft for the same evidence wins."""
+    gemini = gemini or _own_client()
     fixes = []
     for stale in stale_hits(store, hits, kb):
         if _seen(kb, stale):
@@ -108,6 +114,6 @@ def draft_card_for(case: Case, cards: CardStore, gemini: GeminiClient | None = N
     if any(case.case_id in r.card.source for r in cards.card_records()):
         return
     try:
-        _sync(learn.draft_card(case, cards, gemini=gemini))
+        _sync(learn.draft_card(case, cards, gemini=gemini or _own_client()))
     except Exception:
         log.exception("card draft failed for %s", case.case_id)
