@@ -16,7 +16,11 @@ def _guest_token() -> str:
 
 
 # Multipart upload and binary photo routes; covered in tests/agent/test_guest_link.py.
-NON_JSON_ROUTES = {("POST", "/g/{token}/report"), ("GET", "/guest-photos/{photo_id}")}
+NON_JSON_ROUTES = {
+    ("POST", "/g/{token}/report"),
+    ("GET", "/guest-photos/{photo_id}"),
+    ("GET", "/auth/demo"),
+}
 
 CALLS = [
     ("GET", "/health", None),

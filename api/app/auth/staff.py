@@ -25,6 +25,8 @@ class StaffSettings(BaseSettings):
     staff_phone: str = ""
     verify_brand: str = "Ticketanic"
     session_ttl_minutes: int = 480
+    # One-click jury login without 2FA; off while empty. Share only in the submission form.
+    demo_login_token: SecretStr = SecretStr("")
 
 
 @lru_cache
